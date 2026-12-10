@@ -1296,7 +1296,7 @@ const SAFE=(()=>{let DEAD=new Set(store.get('erh.dead',[]).map(String)),setReady
   while(h.length){try{localStorage.setItem('erh.drafthist',JSON.stringify(h));return}catch(e){h.pop()}}};
  const stat=(t,bad)=>{['#bkStat','#stBk'].forEach(k=>{const e=$(k);if(e){e.textContent=t;e.style.color=bad?'#e33326':'#1a7f37'}})};
  const hm=()=>new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
- const cloud=(path,rec,isDraft)=>{if(!db){if(isDraft){lastKey='';if(ready)stat('Saved on phone only',1)}return}busy=busy.then(()=>db.doc(path).set(rec)).then(()=>{if(isDraft)stat('✓ Backed up '+hm())}).catch(err=>{lastKey='';if(isDraft){stat('⚠ Not backed up',1);try{localStorage.setItem('erh.bkErr',String(err&&(err.code||err.message)||err))}catch(x){}}})};
+ const cloud=(path,rec,isDraft)=>{if(!db){if(isDraft){lastKey='';if(ready)stat(('Saved on this '+(DEV==='computer'?'device':DEV)+' only'),1)}return}busy=busy.then(()=>db.doc(path).set(rec)).then(()=>{if(isDraft)stat('✓ Backed up '+hm())}).catch(err=>{lastKey='';if(isDraft){stat('⚠ Not backed up',1);try{localStorage.setItem('erh.bkErr',String(err&&(err.code||err.message)||err))}catch(x){}}})};
  const setFlush=()=>{if(!db||!setReady)return;const s0=JSON.parse(JSON.stringify(set0));const k=JSON.stringify(s0);if(k===setKey)return;setKey=k;busy=busy.then(()=>db.doc('work/settings/items/main').set({at:Date.now(),s:s0})).catch(()=>{setKey=''})};
  window.__setSoon=()=>{clearTimeout(setT);setT=setTimeout(setFlush,2000)};
  const flush=()=>{if(!hasContent(draft))return;const rec=lite({id:draft.id,inv:I,cost:C});const key=JSON.stringify(rec);if(key===lastKey)return;
@@ -1317,7 +1317,7 @@ const SAFE=(()=>{let DEAD=new Set(store.get('erh.dead',[]).map(String)),setReady
     try{localStorage.setItem('erh.settings2',JSON.stringify(set0))}catch(e){}if(!hasContent(draft)){I.no=String(hi);C.no=String(hi);I.svcPrice=set0.svcRT||I.svcPrice;I.mechRate=set0.rtRate||I.mechRate}
     try{drawTiers()}catch(e){}try{drawPB()}catch(e){}fill()}
    setReady=1;if(!cs||LOCAL_AT_LOAD.settings)setFlush()}catch(e){setReady=1}
-  if(!db){stat('Saved on phone only',1);$('#safeJobsNote').textContent='Every change is saved on this phone. Save the PDF to keep a permanent copy.';return}
+  if(!db){stat(('Saved on this '+(DEV==='computer'?'device':DEV)+' only'),1);$('#safeJobsNote').textContent='Every change is saved on this phone. Save the PDF to keep a permanent copy.';return}
   stat('✓ Backup on');
   // bring back saved jobs this phone lost
   // two-way: every device ends up with the same saved jobs (deleted ones stay deleted)
