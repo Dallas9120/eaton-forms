@@ -1129,6 +1129,7 @@ if(!Array.isArray(set0.book))set0.book=[];
 const CFR_G='Commercial flat rate',isCFR=it=>(it&&it.g)===CFR_G;
 const CFR_BOOK=[];
 if(!set0.seedCfr3){const have=new Set(set0.book.map(it=>it.k).filter(Boolean));const add=CFR_BOOK.filter(it=>!have.has(it.k)).map(it=>Object.assign({},it));const j=set0.book.findIndex(it=>it.k==='CFR-SD2');set0.book.splice(j<0?set0.book.length:j+1,0,...add);set0.seedCfr3=1;try{localStorage.setItem('erh.settings2',JSON.stringify(set0))}catch(e){}}
+if(!set0.seedCfr4){const have=new Set(set0.book.map(it=>it.k).filter(Boolean));CFR_BOOK.forEach(it=>{if(!have.has(it.k))set0.book.push(Object.assign({},it))});set0.seedCfr4=1;try{localStorage.setItem('erh.settings2',JSON.stringify(set0))}catch(e){}}
 
 
 if(!set0.seedIgn5){const C={'EL-ZB3':18.24,'IGN-PKG':75.16,'IGN-PKG-R':118.36};set0.book.forEach(it=>{if(C[it.k]!=null){it.c=C[it.k];if(it.k==='EL-ZB3')delete it.fl;if(it.k==='IGN-PKG')it.fl='Fixed $485. Parts $27.45 + $29.47 (Ed\'s Supply 12/8/26) + $18.24 breaker (Bryant ZB-ZK003)'}});set0.seedIgn5=1;try{localStorage.setItem('erh.settings2',JSON.stringify(set0))}catch(e){}}
@@ -1696,10 +1697,10 @@ const frRate=()=>frBase()*(MULT[I.rt]||1);
 const frExtra=it=>$('#frHard').checked?n(it.x??.5):0;
 /* card fee built into flat-rate prices (person, 2026-12-09): gross up for Square cardPct% + $0.30, round up to $5; PM prices excluded */
 const feeOn=()=>!!n(set0.feeIn),feeUp=v=>feeOn()&&v?ceil5((v+0.30)/(1-n(set0.cardPct)/100)):v;
-const flatPrice=(it,x)=>{if(it.sv||it.lab)return ceil5(n(it.f)*(MULT[I.rt]||1));const v=n(it.f)?n(it.f):ceil5(taxed(n(it.c))*multFor(taxed(n(it.c)))+(n(it.h)+x)*frRate());return /^PM/.test(it.g||'')?v:feeUp(v)};
+const flatPrice=(it,x)=>{if(it.mat)return n(it.f);if(it.sv||it.lab)return ceil5(n(it.f)*(MULT[I.rt]||1));const v=n(it.f)?n(it.f):ceil5(taxed(n(it.c))*multFor(taxed(n(it.c)))+(n(it.h)+x)*frRate());return /^PM/.test(it.g||'')?v:feeUp(v)};
 const saveBook=()=>store.set('erh.settings2',set0);
 /* flat line from a book item. sv items = service call + diagnosis bundle: all labor (no tax), service call line not charged */
-const flatLine=(it,x,nm)=>{const pr=flatPrice(it,x);if(it.sv||it.lab){const r={q:'1',c:'0',d:nm,p:String(pr),fr:String(n(it.h)),ch:String(n(it.h)),lp:String(pr),lpr:String(pr)};if(it.sv)r.sv='1';return r}
+const flatLine=(it,x,nm)=>{const pr=flatPrice(it,x);if(it.sv||it.lab||it.mat){const r={q:'1',c:'0',d:nm,p:String(pr),fr:String(n(it.h)),ch:String(n(it.h)),lp:String(pr),lpr:String(pr)};if(it.sv)r.sv='1';return r}
  return {q:'1',c:String(it.c),d:nm,p:String(pr),fr:String(n(it.f)?0:n(it.h)+x),ch:String(n(it.h)+x),lp:String(n(it.f)?0:feeUp(ceil5((n(it.h)+x)*frRate()))),lpr:String(n(it.f)?0:ceil5((n(it.h)+x)*frRate()))}};
 const svNote=it=>it.sv?' (service call included, not charged twice)':'';
 const drawFlat=()=>{const q=$('#frQ').value.trim().toLowerCase(),com=I.jobClass==='Com';$('#frTitle').textContent=com?'Add commercial flat rate or part':'Add flat-rate repair';$('#frHard').closest('.chips').hidden=com;$('#frComNote').hidden=!com;$('#frRate').textContent=(I.rt||'RT')+' '+m(frRate())+'/hr';
@@ -1721,8 +1722,8 @@ $('#iMats').addEventListener('change',e=>{const t=e.target;if(t.dataset.cp==null
  drawRows('iMats');totals();save();toast(t.checked?(n(r.fr)?'Customer part: billing labor only, '+m(r.p):'Customer provided: listed at $0'):'Billing this line again')});
 /* ---------- price book tab ---------- */
 const PBM={RT:1,OT:1.5,DT:2};
-const pbPrice=(it,mu,x)=>{if(it.sv||it.lab)return ceil5(n(it.f)*mu);const v=n(it.f)?n(it.f):ceil5(taxed(n(it.c))*multFor(taxed(n(it.c)))+(n(it.h)+x)*frBase()*mu);return /^PM/.test(it.g||'')?v:feeUp(v)};
-const pbPr=it=>{if(n(it.f)&&!it.sv&&!it.lab)return `<span>Customer pays <b>${m(pbPrice(it,1,0))}</b> (same at RT, OT, DT)</span>`;const dx=n(it.x);return Object.entries(PBM).map(([k,mu])=>`<span>${k} <b>${m(pbPrice(it,mu,0))}</b></span>`).join('')+(dx?`<span class="muted">Difficult access (+${dx} h): RT ${m(pbPrice(it,1,dx))} · OT ${m(pbPrice(it,1.5,dx))} · DT ${m(pbPrice(it,2,dx))}</span>`:'')+`<span class="muted">Markup ${multFor(n(it.c))}× on parts</span>`};
+const pbPrice=(it,mu,x)=>{if(it.mat)return n(it.f);if(it.sv||it.lab)return ceil5(n(it.f)*mu);const v=n(it.f)?n(it.f):ceil5(taxed(n(it.c))*multFor(taxed(n(it.c)))+(n(it.h)+x)*frBase()*mu);return /^PM/.test(it.g||'')?v:feeUp(v)};
+const pbPr=it=>{if(n(it.f)&&!it.sv&&!it.lab||it.mat)return `<span>Customer pays <b>${m(pbPrice(it,1,0))}</b> (same at RT, OT, DT)</span>`;const dx=n(it.x);return Object.entries(PBM).map(([k,mu])=>`<span>${k} <b>${m(pbPrice(it,mu,0))}</b></span>`).join('')+(dx?`<span class="muted">Difficult access (+${dx} h): RT ${m(pbPrice(it,1,dx))} · OT ${m(pbPrice(it,1.5,dx))} · DT ${m(pbPrice(it,2,dx))}</span>`:'')+`<span class="muted">Markup ${multFor(n(it.c))}× on parts</span>`};
 const pbCats=()=>[...new Set(set0.book.map(it=>it.g||'Other'))].sort();
 const FLAG='__flag';
 const pbOpts=()=>{const cs=pbCats(),sel=$('#pbCat'),cur=sel.value,nf=set0.book.filter(it=>it.fl).length;
@@ -1738,7 +1739,7 @@ const pbBody=(it)=>`<div class="pb">
   <label class="f w2">Your part cost $<input class="num" inputmode="decimal" data-pf="c" value="${esc(it.c)}"></label>
   <label class="f w2">Book hours<input class="num" inputmode="decimal" data-pf="h" value="${esc(it.h)}"></label>
   <label class="f w2">Difficult access + hours<input class="num" inputmode="decimal" data-pf="x" value="${esc(it.x??'')}"></label>
-  <label class="f w2">${it.sv||it.lab?'Price $ (customer pays this)':'Fixed price $ (optional, card fee added)'}<input class="num" inputmode="decimal" data-pf="f" value="${esc(it.f||'')}" placeholder="none"></label>
+  <label class="f w2">${it.sv||it.lab||it.mat?'Price $ (customer pays this)':'Fixed price $ (optional, card fee added)'}<input class="num" inputmode="decimal" data-pf="f" value="${esc(it.f||'')}" placeholder="none"></label>
   <div class="pr">${pbPr(it)}</div>
   <div class="act"><button class="b" type="button" data-pbinv>${I.jobClass==='Com'&&!isCFR(it)?'Add part to invoice (commercial)':'Add to invoice ('+esc(I.rt||'RT')+')'}</button><button class="x" type="button" data-pbdel aria-label="Delete repair">×</button></div></div>`;
 let pbShow=60;
