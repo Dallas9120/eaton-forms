@@ -284,6 +284,7 @@ button.dgb.none{border:1px dashed var(--rule)}
     <p class="muted full" style="margin:0">Tap RT, OT or DT under Job and the service call and hourly rates fill in for you (OT ×1.5, DT ×2). You can still type over them.</p>
     <p id="labWarn" class="full" style="margin:0;color:var(--red);font-weight:800" hidden></p>
     <label class="f full">Service call / dispatch price<input class="num" inputmode="decimal" data-i="svcPrice" placeholder="0.00"></label>
+    <p id="svDiagNote" class="full" style="margin:0;color:var(--acc);font-weight:700" hidden>Service call is included in your "Service call + diagnosis" line, so it is not charged separately. Delete that line to charge the service call again.</p>
     <p id="pmNote" class="full" style="margin:0;color:var(--acc);font-weight:700" hidden>Preventive maintenance invoice: PM items only, no service call and no labor. List any repairs you find under Recommended repairs, then tap Start repair invoice once the customer approves.</p>
     <button class="b full" id="labMore" type="button" hidden>+ Extra labor beyond the flat-rate repair (optional)</button>
     <div id="labRows" class="g g3 full" style="padding:0;margin:0">
@@ -1127,6 +1128,7 @@ if(!Array.isArray(set0.book))set0.book=[];
 const CFR_G='Commercial flat rate',isCFR=it=>(it&&it.g)===CFR_G;
 const CFR_BOOK=[];
 
+
 if(!set0.seedIgn5){const C={'EL-ZB3':18.24,'IGN-PKG':75.16,'IGN-PKG-R':118.36};set0.book.forEach(it=>{if(C[it.k]!=null){it.c=C[it.k];if(it.k==='EL-ZB3')delete it.fl;if(it.k==='IGN-PKG')it.fl='Fixed $485. Parts $27.45 + $29.47 (Ed\'s Supply 12/8/26) + $18.24 breaker (Bryant ZB-ZK003)'}});set0.seedIgn5=1;try{localStorage.setItem('erh.settings2',JSON.stringify(set0))}catch(e){}}
 
 
@@ -1149,7 +1151,7 @@ const save=()=>{try{if(view!=='cost')syncCost()}catch(e){}draft.at=Date.now();st
 function snapSoon(){clearTimeout(snapSoon.t);snapSoon.t=setTimeout(()=>{try{snapFlush()}catch(e){}},1200)}
 
 /* ---------- calculations ---------- */
-const svcAmt=()=>I.pm||I.bid||I.noSvc?0:n(I.svcPrice);const bidBal=()=>I.bid?Math.max(0,n(I.bidTotal)-n(I.bidPaid)):0;
+const svDiag=()=>(I.mats||[]).some(r=>r.sv&&n(r.p));const svcAmt=()=>I.pm||I.bid||I.noSvc||svDiag()?0:n(I.svcPrice);const bidBal=()=>I.bid?Math.max(0,n(I.bidTotal)-n(I.bidPaid)):0;
 const inclH=()=>svcAmt()?n(set0.svcIncl):0;
 const mechBill=()=>Math.max(0,n(I.mechHrs)-inclH());
 const calcI=()=>{const mat=I.mats.reduce((s,r)=>s+n(r.q)*n(r.p),0),tmat=I.mats.reduce((s,r)=>s+(r.cp?0:n(r.q)*Math.max(0,n(r.p)-(n(r.fr)&&r.lp!=null&&r.lp!==''?n(r.lp):0))),0),svc=svcAmt(),mech=I.pm||I.bid?0:mechBill()*n(I.mechRate),help=I.pm||I.bid?0:n(I.helpHrs)*n(I.helpRate),ot=I.pm||I.bid?0:Math.round(n(I.otHrs)*n(I.mechRate)*1.5*100)/100,lab=mech+help+ot,
@@ -1190,7 +1192,7 @@ const tgt=(pr,chg)=>{if(!chg)return '';const pc=pr/chg*100,lo=n(set0.tLo),hi=n(s
  const [col,msg]=pc<lo?['var(--red)','Below your '+lo+'–'+hi+'% target. To hit '+lo+'%, this job needed to bring in '+m(need)+' (+'+m(need-chg)+').']:pc>hi?['#1a7f37','Above your '+lo+'–'+hi+'% target.']:['#1a7f37','On target ('+lo+'–'+hi+'%).'];
  return `<p style="text-align:right;font-weight:800;margin:4px 0 0;color:${col}">${msg}</p>`};
 const totals=()=>{const t=calcI();{const ih=inclH(),e=$('#inclNote');e.textContent=ih?'Type total time on site. The first '+ih+' h is included in the service call'+(n(I.mechHrs)?', so '+mechBill()+' h is billed.':'.'):n(I.svcPrice)?'Service call is diagnosis only, so every mechanic hour is billed.':'No service call price, so every mechanic hour is billed.'}
- $('#pmNote').hidden=!I.pm;$('#bidBox').hidden=!I.bid;{const cp=custPM();$('#custPMNote').textContent=cp?'Saved PM price for '+I.billTo+': '+m(n(cp))+' per visit (used automatically when you add a seasonal PM).':'Select customer with a special price? Type it on the PM line, then tap Remember.'}$('#pmBox').hidden=!I.pm;$('#apprBox').hidden=!I.fromPm;{const com=I.jobClass==='Com';$('#bFlat').textContent=I.pm?'+ Add PM item':com?'+ Add part from price book':'+ Add flat-rate repair'}
+ $('#pmNote').hidden=!I.pm;$('#svDiagNote').hidden=!svDiag()||!!I.pm||!!I.bid;$('#bidBox').hidden=!I.bid;{const cp=custPM();$('#custPMNote').textContent=cp?'Saved PM price for '+I.billTo+': '+m(n(cp))+' per visit (used automatically when you add a seasonal PM).':'Select customer with a special price? Type it on the PM line, then tap Remember.'}$('#pmBox').hidden=!I.pm;$('#apprBox').hidden=!I.fromPm;{const com=I.jobClass==='Com';$('#bFlat').textContent=I.pm?'+ Add PM item':com?'+ Add part from price book':'+ Add flat-rate repair'}
  $('#oMech').value=m(t.mech);$('#oHelp').value=m(t.help);$('#oOt').value=m(t.ot);$('#oOtRate').value=m(n(I.mechRate)*1.5);
  $('#iTot').innerHTML=tl([...(I.bid?[['Contract total',m(I.bidTotal)],['Less payments received','−'+m(I.bidPaid)],['Balance on contract',m(t.bal)]]:[]),['Total materials'+(I.bid?' / extras':''),m(t.mat)],['Service call',m(t.svc)],['Total labor',m(t.lab)],...(I.jobClass==='Com'?[['Tax ('+n(I.taxRate)+'%'+(I.taxLabor?' on all':' on parts')+')',m(t.tax)]]:[]),['Total',m(t.total),'big']]);
  $('#taxNote').textContent=I.jobClass==='Com'?'Commercial job: parts are taxed.':'Residential job (real property repair in KY): no sales tax. Tax settings below apply to commercial jobs only.';
@@ -1537,7 +1539,7 @@ function pdfInvoice(o={},I=o.blank?blankPrintInv():curI()){const{jsPDF}=window.j
  y+=6;d.setTextColor(...RED);d.setFont('helvetica','bold');d.setFontSize(13);d.text('No Return On Electrical Parts',L+50,y+12);d.text('Due Upon Receipt',L+50,y+30);d.setTextColor(0);y+=40;
  const tx=430,ly=y;navyBar(d,L,y,tx-L,15);d.setFontSize(7);d.text('HOURS',L+4,y+10.5);d.text('LABOR',L+50,y+10.5);d.text('AMOUNT',tx-6,y+10.5,{align:'right'});d.setTextColor(0);y+=15;
  d.setFont('helvetica','normal');d.setFontSize(9.5);
- d.rect(L,y,tx-L,20);d.line(L+44,y,L+44,y+20);d.line(tx-80,y,tx-80,y+20);d.setFontSize(8);d.text('SERVICE CALL / DISPATCH'+(I.pm?' (NONE - PREVENTIVE MAINTENANCE)':I.bid?' (NONE - BID JOB)':I.noSvc?' (NOT CHARGED)':'')+(inclH_()?' (INCL. FIRST '+(inclH_()===1?'HOUR':inclH_()+' HRS')+')':''),L+50,y+14);d.setFontSize(9.5);if(t.svc)d.text(M(t.svc),tx-4,y+14,{align:'right'});y+=20;
+ d.rect(L,y,tx-L,20);d.line(L+44,y,L+44,y+20);d.line(tx-80,y,tx-80,y+20);d.setFontSize(8);d.text('SERVICE CALL / DISPATCH'+(I.pm?' (NONE - PREVENTIVE MAINTENANCE)':I.bid?' (NONE - BID JOB)':I.noSvc?' (NOT CHARGED)':svDiag()?' (INCLUDED IN DIAGNOSIS PRICE ABOVE)':'')+(inclH_()?' (INCL. FIRST '+(inclH_()===1?'HOUR':inclH_()+' HRS')+')':''),L+50,y+14);d.setFontSize(9.5);if(t.svc)d.text(M(t.svc),tx-4,y+14,{align:'right'});y+=20;
  [['MECHANICS',n(I.mechHrs)?String(mechBill()):'',I.mechRate,t.mech],...(n(I.otHrs)?[['AFTER HOURS 1.5x',I.otHrs,String(n(I.mechRate)*1.5),t.ot]]:[]),['HELPERS',I.helpHrs,I.helpRate,t.help]].filter(([s,h,r,a])=>B||n(h)||n(a)).forEach(([s,h,r,a])=>{d.rect(L,y,tx-L,20);d.line(L+44,y,L+44,y+20);d.line(tx-80,y,tx-80,y+20);
   d.text(String(h||''),L+40,y+14,{align:'right'});d.setFontSize(8);d.text(s,L+50,y+14);d.setFontSize(9.5);d.text(I.bid&&!B?'':'@ '+(r!==''&&!B?M(r)+' /hr':B?'$________ /hr':''),L+150,y+14);if(n(h))d.text(M(a),tx-4,y+14,{align:'right'});y+=20});
  d.rect(L,y,tx-L,20);d.line(tx-80,y,tx-80,y+20);d.setFont('helvetica','bold');d.setFontSize(8);d.text('SERVICE CALL + LABOR',tx-86,y+14,{align:'right'});d.setFontSize(9.5);d.text(M(t.svc+t.lab),tx-4,y+14,{align:'right'});y+=20;
@@ -1650,10 +1652,14 @@ const frRate=()=>frBase()*(MULT[I.rt]||1);
 const frExtra=it=>$('#frHard').checked?n(it.x??.5):0;
 /* card fee built into flat-rate prices (person, 2026-12-09): gross up for Square cardPct% + $0.30, round up to $5; PM prices excluded */
 const feeOn=()=>!!n(set0.feeIn),feeUp=v=>feeOn()&&v?ceil5((v+0.30)/(1-n(set0.cardPct)/100)):v;
-const flatPrice=(it,x)=>{const v=n(it.f)?n(it.f):ceil5(taxed(n(it.c))*multFor(taxed(n(it.c)))+(n(it.h)+x)*frRate());return /^PM/.test(it.g||'')?v:feeUp(v)};
+const flatPrice=(it,x)=>{if(it.sv)return ceil5(n(it.f)*(MULT[I.rt]||1));const v=n(it.f)?n(it.f):ceil5(taxed(n(it.c))*multFor(taxed(n(it.c)))+(n(it.h)+x)*frRate());return /^PM/.test(it.g||'')?v:feeUp(v)};
 const saveBook=()=>store.set('erh.settings2',set0);
+/* flat line from a book item. sv items = service call + diagnosis bundle: all labor (no tax), service call line not charged */
+const flatLine=(it,x,nm)=>{const pr=flatPrice(it,x);if(it.sv)return {q:'1',c:'0',d:nm,p:String(pr),fr:String(n(it.h)),ch:String(n(it.h)),lp:String(pr),lpr:String(pr),sv:'1'};
+ return {q:'1',c:String(it.c),d:nm,p:String(pr),fr:String(n(it.f)?0:n(it.h)+x),ch:String(n(it.h)+x),lp:String(n(it.f)?0:feeUp(ceil5((n(it.h)+x)*frRate()))),lpr:String(n(it.f)?0:ceil5((n(it.h)+x)*frRate()))}};
+const svNote=it=>it.sv?' (service call included, not charged twice)':'';
 const drawFlat=()=>{const q=$('#frQ').value.trim().toLowerCase(),com=I.jobClass==='Com';$('#frTitle').textContent=com?'Add commercial flat rate or part':'Add flat-rate repair';$('#frHard').closest('.chips').hidden=com;$('#frComNote').hidden=!com;$('#frRate').textContent=(I.rt||'RT')+' '+m(frRate())+'/hr';
- $('#frList').innerHTML=set0.book.map((it,i)=>[it,i]).filter(([it])=>!I.pm||/^PM/.test(it.g||'')).sort((a,b)=>com?(isCFR(b[0])-isCFR(a[0])):0).filter(([it])=>!q||(it.n+' '+(it.g||'')+' '+(it.k||'')).toLowerCase().includes(q)).slice(0,q?80:40).map(([it,i])=>{const x=frExtra(it);return `<li><div><b>${esc(it.n)}</b><small>your cost ${m(it.c)} · ${n(it.h)+x} h</small></div><b style="white-space:nowrap">${com&&!isCFR(it)?(n(it.c)?m(priceFor(n(it.c)))+' part':'—'):m(flatPrice(it,x))+(com?' flat':'')}</b><button class="b p" data-fr="${i}" type="button">Add</button></li>`}).join('')||'<li class="muted">No match. Add it on the Price book tab.</li>'};
+ $('#frList').innerHTML=set0.book.map((it,i)=>[it,i]).filter(([it])=>!I.pm||/^PM/.test(it.g||'')).sort((a,b)=>(!!b[0].sv-!!a[0].sv)||(com?(isCFR(b[0])-isCFR(a[0])):0)).filter(([it])=>!q||(it.n+' '+(it.g||'')+' '+(it.k||'')).toLowerCase().includes(q)).slice(0,q?80:40).map(([it,i])=>{const x=frExtra(it);return `<li><div><b>${esc(it.n)}</b><small>your cost ${m(it.c)} · ${n(it.h)+x} h</small></div><b style="white-space:nowrap">${com&&!isCFR(it)?(n(it.c)?m(priceFor(n(it.c)))+' part':'—'):m(flatPrice(it,x))+(com?' flat':'')}</b><button class="b p" data-fr="${i}" type="button">Add</button></li>`}).join('')||'<li class="muted">No match. Add it on the Price book tab.</li>'};
 $('#bFlat').onclick=()=>{$('#frQ').value='';$('#frHard').checked=false;drawFlat();$('#dFlat').showModal()};
 $('#frEditLink').onclick=()=>$('#dFlat').close();
 $('#frClose').onclick=()=>$('#dFlat').close();
@@ -1661,8 +1667,8 @@ $('#frClose').onclick=()=>$('#dFlat').close();
 const addPart=it=>{I.mats=I.mats.filter(r=>r.d||n(r.q)||n(r.p));const p=n(it.f)?String(n(it.f)):n(it.c)?priceFor(n(it.c)):'';I.mats.push({q:'1',c:String(it.c||''),d:it.n,p});drawRows('iMats');totals();save();toast('Part added: '+it.n+(p?' '+m(p):' (enter your cost)')+'. Bill labor by the hour.')};
 $('#frList').onclick=e=>{const b=e.target.closest('[data-fr]');if(!b)return;let it=set0.book[+b.dataset.fr];if(I.pm&&custPM()!=null&&n(it.f))it=Object.assign({},it,{f:n(custPM())});const x=frExtra(it),nm=it.n+(x?' (difficult access)':'');
  if(I.jobClass==='Com'&&!isCFR(it)){addPart(it);$('#dFlat').close();return}
- I.mats=I.mats.filter(r=>r.d||n(r.q)||n(r.p));I.mats.push({q:'1',c:String(it.c),d:nm,p:String(flatPrice(it,x)),fr:String(n(it.f)?0:n(it.h)+x),ch:String(n(it.h)+x),lp:String(n(it.f)?0:feeUp(ceil5((n(it.h)+x)*frRate()))),lpr:String(n(it.f)?0:ceil5((n(it.h)+x)*frRate()))});
- drawRows('iMats');totals();save();$('#dFlat').close();toast('Added: '+nm+' '+m(flatPrice(it,x)))};
+ I.mats=I.mats.filter(r=>r.d||n(r.q)||n(r.p));I.mats.push(flatLine(it,x,nm));
+ drawRows('iMats');totals();save();$('#dFlat').close();toast('Added: '+nm+' '+m(flatPrice(it,x))+svNote(it))};
 /* ---------- customer-provided material ---------- */
 const cpPrice=r=>{const h=n(r.fr),base=r.lpr!=null&&r.lpr!==''?n(r.lpr):r.lp!=null&&r.lp!==''?n(r.lp):h*frRate();return feeUp(ceil5(Math.max(h,n(set0.cpMinH))*(base/h)*(1+n(set0.cpPct)/100)))};
 $('#iMats').addEventListener('change',e=>{const t=e.target;if(t.dataset.cp==null)return;const r=I.mats[+t.dataset.cp];if(!r)return;
@@ -1708,7 +1714,7 @@ $('#pbList').addEventListener('click',e=>{if(e.target.id==='pbMore'){pbShow+=100
  if(e.target.closest('[data-pbok]')){delete it.fl;saveBook();e.target.closest('p').remove();card.querySelector('summary').innerHTML=pbSum(it);pbOpts();return}
  if(e.target.closest('[data-pbdel]')){const b=e.target.closest('[data-pbdel]');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Delete?';b.style.width='auto';return}set0.book.splice(i,1);saveBook();drawPB();toast('Deleted: '+it.n);return}
  if(e.target.closest('[data-pbinv]')&&I.jobClass==='Com'){addPart(it);return}
- if(e.target.closest('[data-pbinv]')){I.mats=I.mats.filter(r=>r.d||n(r.q)||n(r.p));const pr=flatPrice(it,0);I.mats.push({q:'1',c:String(it.c),d:it.n,p:String(pr),fr:String(n(it.f)?0:n(it.h)),ch:String(n(it.h)),lp:String(n(it.f)?0:feeUp(ceil5(n(it.h)*frRate()))),lpr:String(n(it.f)?0:ceil5(n(it.h)*frRate()))});drawRows('iMats');totals();save();toast('Added to invoice: '+it.n+' '+m(pr))}});
+ if(e.target.closest('[data-pbinv]')){I.mats=I.mats.filter(r=>r.d||n(r.q)||n(r.p));const pr=flatPrice(it,0);I.mats.push(flatLine(it,0,it.n));drawRows('iMats');totals();save();toast('Added to invoice: '+it.n+' '+m(pr)+svNote(it))}});
 $('#pbAdd').onclick=()=>{const cat=$('#pbCat').value,g=cat&&cat!==FLAG?cat:'Other';set0.book.push({n:'',g,c:'',h:'.25',x:'.5'});saveBook();$('#pbQ').value='';$('#pbCat').value='';pbShow=1e9;drawPB();
  const c=$('#pbList').querySelector(`[data-pb="${set0.book.length-1}"]`);if(c){c.open=true;c.scrollIntoView({block:'center'});setTimeout(()=>{const i=c.querySelector('input[data-pf=n]');i&&i.focus()},50)}};
 $('#labMore').onclick=()=>{totals.labOpen=1;totals();const i=document.querySelector('[data-i="mechHrs"]');i&&i.focus()};
