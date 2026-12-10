@@ -1318,6 +1318,7 @@ const SAFE=(()=>{let DEAD=new Set(store.get('erh.dead',[]).map(String)),setReady
     try{drawTiers()}catch(e){}try{drawPB()}catch(e){}fill()}
    setReady=1;if(!cs||LOCAL_AT_LOAD.settings)setFlush()}catch(e){setReady=1}
   if(!db){stat('Saved on phone only',1);$('#safeJobsNote').textContent='Every change is saved on this phone. Save the PDF to keep a permanent copy.';return}
+  stat('✓ Backup on');
   // bring back saved jobs this phone lost
   // two-way: every device ends up with the same saved jobs (deleted ones stay deleted)
   try{const q=await db.collection('work/jobs/items').orderBy('at','desc').limit(300).get();const cl=q.docs.map(d=>JSON.parse(JSON.stringify(d.data()||{}))).filter(v=>v&&v.id),cm=new Map(cl.map(v=>[String(v.id),v]));
