@@ -117,6 +117,7 @@ dialog::backdrop{background:#0007}
 .crow.tot{font-weight:900;border-bottom:3px solid var(--acc)}
 .jobs li .amt{font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums}
 .jobs li .ic{font-size:20px}
+.jobs li.jh{border:0;padding:6px 2px 0;font-weight:900;color:var(--acc);text-transform:uppercase;font-size:13px;letter-spacing:.04em}.jobs li.open{border:2px solid #e8912d;background:#fff7ec}.jobs .tag{display:inline-block;background:#e8912d;color:#fff;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:800;margin-right:6px}
 .otbox{border:2px solid var(--acc);border-radius:12px;padding:12px;margin-bottom:6px;background:var(--field)}.otrow{display:flex;gap:8px}.otrow input{flex:1;font-size:22px!important;font-weight:800}.otrow button{flex:none}
 .bizrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:2px 0 10px}.bizrow .cats{display:flex;gap:6px}
 [hidden]{display:none!important}
@@ -588,7 +589,7 @@ button.dgb.none{border:1px dashed var(--rule)}
   <ul class="finl" id="finChk"></ul>
   <div class="step"><button class="b p" id="finMe" type="button">1. Send the PDF to me to review</button><span class="muted" id="finMeHint"></span></div>
   <div class="step"><button class="b p" id="finText" type="button">2. Text the PDF to the customer</button><span class="muted">The share menu opens. Pick <b>Messages</b> and the customer. <a href="#" id="finMail">Email it instead (Gmail draft)</a></span></div>
-  <div class="step"><button class="b p" id="finDone" type="button">3. Done: save it and start the next job</button></div>
+  <div class="step"><button class="b p" id="finDone" type="button">3. Done: mark it finished and start the next job</button></div>
   <button class="b" id="finClose" type="button">Close</button>
 </dialog>
 
@@ -1264,13 +1265,19 @@ addEventListener('hashchange',route);
 
 /* ---------- jobs ---------- */
 const jobs=()=>store.get('erh.jobs',[]);
-const listJobs=()=>{const j=jobs();$('#jobList').innerHTML=j.length?j.map((x,i)=>`<li><div><b>I-${esc(x.inv.no)} ${esc(x.inv.billTo||'(no name)')}</b><small>${esc(x.inv.jobName||'')} · ${m(x.total)} · saved ${esc(new Date(x.at).toLocaleString())}</small></div><button class="b" data-open="${i}">Open</button><button class="x" data-rm="${i}" aria-label="Delete">×</button></li>`).join(''):'<li class="muted">No saved jobs yet.</li>'};
+const isOpenJob=x=>!!(x&&x.inv&&x.inv.open);
+const openBadge=()=>{try{const k=jobs().filter(isOpenJob).length;$('#bJobs').textContent='Saved jobs'+(k?' ('+k+' open)':'')}catch(e){}};
+const jobRow=(x,i)=>`<li class="${isOpenJob(x)?'open':''}"><div><b>${isOpenJob(x)?'<span class="tag">OPEN</span>':''}${x.inv.no?'I-'+esc(x.inv.no):'No # yet'} ${esc(x.inv.billTo||'(no name)')}</b><small>${esc(x.inv.jobName||'')}${isOpenJob(x)&&x.inv.datePromised?' · planned '+esc(fmtD(x.inv.datePromised)):''} · ${m(x.total)} · saved ${esc(new Date(x.at).toLocaleString())}</small></div><button class="b" data-open="${i}">Open</button>${isOpenJob(x)?`<button class="b" data-done="${i}">✓ Finished</button>`:''}<button class="x" data-rm="${i}" aria-label="Delete">×</button></li>`;
+const listJobs=()=>{const j=jobs(),op=j.map((x,i)=>[x,i]).filter(([x])=>isOpenJob(x)),dn=j.map((x,i)=>[x,i]).filter(([x])=>!isOpenJob(x));openBadge();
+ $('#jobList').innerHTML=j.length?(op.length?'<li class="jh">Open jobs (not finished yet)</li>'+op.map(([x,i])=>jobRow(x,i)).join('')+(dn.length?'<li class="jh">Finished</li>':''):'')+dn.map(([x,i])=>jobRow(x,i)).join(''):'<li class="muted">No saved jobs yet.</li>'};
+const markDone=(id,on)=>{const j=jobs(),x=j.find(v=>v.id===id);if(!x)return;x.inv.open=!on;if(on)x.inv.doneAt=Date.now();else delete x.inv.doneAt;x.at=Date.now();store.set('erh.jobs',j);try{SAFE.job(x)}catch(e){}if(draft.id===id){I.open=!on;if(on)I.doneAt=x.inv.doneAt;else delete I.doneAt;save()}listJobs()};
 const saveJob=()=>{const j=jobs().filter(x=>x.id!==draft.id);j.unshift({id:draft.id,at:Date.now(),total:calcI().total,inv:I,cost:C});store.set('erh.jobs',j.slice(0,200));
- set0.nextInv=Math.max(set0.nextInv,n(I.no)+1);set0.nextCost=Math.max(set0.nextCost,n(C.no)+1);store.set('erh.settings2',set0);try{BK.fromJob(draft.id,I,C,calcI().total)}catch(e){}try{SAFE.job(j[0])}catch(e){}};
+ set0.nextInv=Math.max(set0.nextInv,n(I.no)+1);set0.nextCost=Math.max(set0.nextCost,n(C.no)+1);store.set('erh.settings2',set0);try{BK.fromJob(draft.id,I,C,calcI().total)}catch(e){}try{SAFE.job(j[0])}catch(e){}openBadge()};
 $('#bJobs').onclick=()=>{listJobs();$('#dJobs').showModal()};$('#dClose').onclick=()=>$('#dJobs').close();
 $('#bSaveJob').onclick=()=>{saveJob();listJobs();toast('Job saved on this device')};
 $('#jobList').onclick=e=>{const o=e.target.closest('[data-open]'),r=e.target.closest('[data-rm]');
- if(o){const x=jobs()[+o.dataset.open];draft={id:x.id,inv:x.inv,cost:x.cost};I=draft.inv;C=draft.cost;save();fill();$('#dJobs').close();toast('Opened #'+I.no)}
+ const dn=e.target.closest('[data-done]');if(dn){const x=jobs()[+dn.dataset.done];if(!x)return;if(!dn.dataset.sure){dn.dataset.sure=1;dn.textContent='Tap again: finished';return}markDone(x.id,true);undoBar('I-'+(x.inv.no||'')+' '+(x.inv.billTo||'')+' marked finished.',()=>markDone(x.id,false));return}
+ if(o){const x=jobs()[+o.dataset.open];if(hasContent(draft)&&draft.id!==x.id)saveJob();draft={id:x.id,inv:x.inv,cost:x.cost||blankCost()};I=draft.inv;C=draft.cost;if(!I.no){I.no=String(n(set0.nextInv)||1);C.no=I.no}save();fill();$('#dJobs').close();scrollTo(0,0);toast('Opened I-'+I.no+' '+(I.billTo||'')+(I.open?' (open job)':''))}
  if(r){const li=r.closest('li');if(r.dataset.sure){const j=jobs();try{BK.dropJob(j[+r.dataset.rm].id)}catch(e){}try{SAFE.dropJob(j[+r.dataset.rm].id)}catch(e){}const gone=j[+r.dataset.rm];j.splice(+r.dataset.rm,1);store.set('erh.jobs',j);giveBack(gone);listJobs()}else{r.dataset.sure=1;r.textContent='Delete?';r.style.width='auto';r.style.fontSize='14px'}}};
 const giveBack=g=>{try{const no=n(g&&g.inv&&g.inv.no);if(!no)return;const hi=Math.max(0,...jobs().map(x=>n(x.inv&&x.inv.no)));
  if(no>hi&&n(set0.nextInv)===no+1&&!(hasContent(draft)&&n(I.no)>=no&&draft.id!==g.id)){set0.nextInv=no;set0.nextCost=Math.min(n(set0.nextCost),no)||no;store.set('erh.settings2',set0);if(!hasContent(draft)||draft.id===g.id){I.no=C.no=String(no)}fill();toast('I-'+no+' deleted. The next new invoice is I-'+no+' again.')}}catch(e){}};
@@ -1296,7 +1303,7 @@ const SAFE=(()=>{let DEAD=new Set(store.get('erh.dead',[]).map(String)),setReady
   while(h.length){try{localStorage.setItem('erh.drafthist',JSON.stringify(h));return}catch(e){h.pop()}}};
  const stat=(t,bad)=>{['#bkStat','#stBk'].forEach(k=>{const e=$(k);if(e){e.textContent=t;e.style.color=bad?'#e33326':'#1a7f37'}})};
  const hm=()=>new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
- const cloud=(path,rec,isDraft)=>{if(!db){if(isDraft){lastKey='';if(ready)stat('Saved on phone only',1)}return}busy=busy.then(()=>db.doc(path).set(rec)).then(()=>{if(isDraft)stat('✓ Backed up '+hm())}).catch(err=>{lastKey='';if(isDraft){stat('⚠ Not backed up',1);try{localStorage.setItem('erh.bkErr',String(err&&(err.code||err.message)||err))}catch(x){}}})};
+ const cloud=(path,rec,isDraft)=>{if(!db){if(isDraft){lastKey='';if(ready)stat(('Saved on this '+(DEV==='computer'?'device':DEV)+' only'),1)}return}busy=busy.then(()=>db.doc(path).set(rec)).then(()=>{if(isDraft)stat('✓ Backed up '+hm())}).catch(err=>{lastKey='';if(isDraft){stat('⚠ Not backed up',1);try{localStorage.setItem('erh.bkErr',String(err&&(err.code||err.message)||err))}catch(x){}}})};
  const setFlush=()=>{if(!db||!setReady)return;const s0=JSON.parse(JSON.stringify(set0));const k=JSON.stringify(s0);if(k===setKey)return;setKey=k;busy=busy.then(()=>db.doc('work/settings/items/main').set({at:Date.now(),s:s0})).catch(()=>{setKey=''})};
  window.__setSoon=()=>{clearTimeout(setT);setT=setTimeout(setFlush,2000)};
  const flush=()=>{if(!hasContent(draft))return;const rec=lite({id:draft.id,inv:I,cost:C});const key=JSON.stringify(rec);if(key===lastKey)return;
@@ -1317,7 +1324,8 @@ const SAFE=(()=>{let DEAD=new Set(store.get('erh.dead',[]).map(String)),setReady
     try{localStorage.setItem('erh.settings2',JSON.stringify(set0))}catch(e){}if(!hasContent(draft)){I.no=String(hi);C.no=String(hi);I.svcPrice=set0.svcRT||I.svcPrice;I.mechRate=set0.rtRate||I.mechRate}
     try{drawTiers()}catch(e){}try{drawPB()}catch(e){}fill()}
    setReady=1;if(!cs||LOCAL_AT_LOAD.settings)setFlush()}catch(e){setReady=1}
-  if(!db){stat('Saved on phone only',1);$('#safeJobsNote').textContent='Every change is saved on this phone. Save the PDF to keep a permanent copy.';return}
+  if(!db){stat(('Saved on this '+(DEV==='computer'?'device':DEV)+' only'),1);$('#safeJobsNote').textContent='Every change is saved on this phone. Save the PDF to keep a permanent copy.';return}
+  stat('✓ Backup on');
   // bring back saved jobs this phone lost
   // two-way: every device ends up with the same saved jobs (deleted ones stay deleted)
   try{const q=await db.collection('work/jobs/items').orderBy('at','desc').limit(300).get();const cl=q.docs.map(d=>JSON.parse(JSON.stringify(d.data()||{}))).filter(v=>v&&v.id),cm=new Map(cl.map(v=>[String(v.id),v]));
@@ -1342,7 +1350,7 @@ const SAFE=(()=>{let DEAD=new Set(store.get('erh.dead',[]).map(String)),setReady
   // if the screen is blank but an unsaved job exists, bring it back
   try{if(!hasContent(draft)){const js=jobs(),list=await all();const x=list.find(v=>hasContent(v)&&!DEAD.has(String(v.id))&&!js.some(j=>j.id===v.id&&(j.at||0)>=(v.at||0)-2000));
     if(x&&!hasContent(draft)&&Date.now()-(x.at||0)<4*864e5){load(x);toast('Brought back your unsaved job: I-'+(x.inv.no||'')+' '+(x.inv.billTo||''))}}}catch(e){}
-  flush();try{OTHER.check()}catch(e){}};
+  flush();openBadge();try{OTHER.check()}catch(e){}};
  setTimeout(start,0);
  const force=()=>{lastKey='';flush()};
  return{flush,all,load,job,dropJob,force,db:()=>db}})();
@@ -1374,7 +1382,8 @@ const parseEvent=ev=>{const title=String(ev.summary||'').trim(),notes=stripHtml(
  const st=ev.start||{},dt=st.dateTime||st.date||'',day=dt.slice(0,10),hr=st.dateTime?parseInt(dt.slice(11,13),10):NaN;
  const all=title+' '+notes,bid=/\bbid\b|contract/i.test(title),pm=!bid&&/\bPM\b|preventive|preventative|maintenance|tune[\s-]?up/i.test(title),com=/commercial/i.test(all);
  return{bid,cust,job:rest,address:lp[0]||'',city:lp.slice(1).join(', '),phone,email,prob,day,ampm:isNaN(hr)?'':hr<12?'AM':'PM',pm,com}};
-const fromAppt=ev=>{const e=parseEvent(ev);const had=I.billTo||I.address||I.mats.some(r=>r.d||n(r.p)),keepClk=!I.billTo&&I.clock&&Object.keys(I.clock).length?I.clock:null;if(had)saveJob();
+const fromAppt=ev=>{const e=parseEvent(ev);{const k=String(e.cust||'').trim().toLowerCase(),oj=k&&jobs().find(x=>isOpenJob(x)&&String(x.inv.billTo||'').trim().toLowerCase()===k);
+  if(oj){if(hasContent(draft)&&draft.id!==oj.id)saveJob();if(draft.id!==oj.id){draft={id:oj.id,inv:oj.inv,cost:oj.cost||blankCost()};I=draft.inv;C=draft.cost}if(!I.no){I.no=String(n(set0.nextInv)||1);C.no=I.no}save();fill();scrollTo(0,0);$('#dAppt').close();toast('Opened your open job for '+(I.billTo||'')+' (I-'+I.no+'). It stays in Saved jobs until you mark it finished.');return}}const had=I.billTo||I.address||I.mats.some(r=>r.d||n(r.p)),keepClk=!I.billTo&&I.clock&&Object.keys(I.clock).length?I.clock:null;if(had)saveJob();
  const ni=blankInv();Object.assign(ni,{billTo:e.cust,address:e.address,city:e.city,phone:e.phone,email:e.email,jobName:e.job,desc:e.prob,datePromised:e.day,ampm:e.ampm,dateCompleted:e.day||today(),jobClass:e.com?'Com':'Res',pm:e.pm,bid:e.bid,svc:!e.pm&&!e.bid,svcPrice:e.pm||e.bid?'':ni.svcPrice});
  if(keepClk)ni.clock=keepClk;draft={id:Date.now(),inv:ni,cost:blankCost()};draft.cost.no=ni.no;I=draft.inv;C=draft.cost;if(keepClk)applyClock();save();fill();scrollTo(0,0);$('#dAppt').close();
  const miss=[['address',e.address],['phone',e.phone],['problem',e.prob]].filter(x=>!x[1]).map(x=>x[0]);toast('Invoice I-'+ni.no+' started for '+(e.cust||'(no name)')+(had?'. Previous job saved.':'.')+(miss.length?' Not in the event: '+miss.join(', ')+'.':''))};
@@ -2235,7 +2244,7 @@ const HO=(()=>{
   store.set('erh.settings2',set0);save();try{drawTiers()}catch(e){}try{drawPB()}catch(e){}try{showCost(!!set0.showCost)}catch(e){}
   try{$('#bizEmail').value=set0.bizEmail||'';$('#zelleOn').checked=!!ZEL();$('#checkPayee').value=PAYEE()}catch(e){}
   BK.after();fill();route();unwarn();try{SAFE.force()}catch(e){}$('#dSw').close();
-  toast('Loaded: '+nj+' saved jobs and '+cnt+' records updated, plus your rates and price book.'+opened)};
+  const tj=jobs().length;toast('✓ Loaded. '+tj+' saved job'+(tj===1?'':'s')+' here now'+(nj?' ('+nj+' new or changed)':', already up to date')+'. Rates, price book and invoice numbers loaded'+(cnt?', '+cnt+' miles/expense records added':'')+'.'+opened)};
  $('#hoFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)load(f)};
  $('#stSwitch').onclick=()=>{$('#swTitle').textContent=APP_COPY==='claude'?'Switch to the red E copy':'Switch back to the Claude app';
   $('#swInfo').textContent=APP_COPY==='claude'?'Use this when you need to work without Claude. One file carries everything: the job on screen, saved jobs, price book, rates, invoice numbers, miles and expenses.':'Use this when Claude is working again. One file carries everything back: the job on screen, saved jobs, price book, rates, invoice numbers, miles and expenses.';
@@ -2276,9 +2285,9 @@ const FIN=(()=>{
  $('#finText').onclick=async()=>{if(!(I.fin&&I.fin.me)&&!$('#finText').dataset.sure){$('#finText').dataset.sure=1;$('#finText').textContent='You haven\'t sent yourself a review copy. Tap again to text the customer anyway';setTimeout(()=>{delete $('#finText').dataset.sure;draw()},4000);return}
   delete $('#finText').dataset.sure;if(await savePdf())mark('cust')};
  $('#finMail').onclick=async e=>{e.preventDefault();if(await gmailDraft())mark('cust')};
- $('#finDone').onclick=()=>{$('#dFin').close();newJob()};
+ $('#finDone').onclick=()=>{$('#dFin').close();if(I.open){I.open=false;I.doneAt=Date.now()}newJob()};
  return{open,draw}})();
-showCost(!!set0.showCost);stNext();drawHand();
+showCost(!!set0.showCost);stNext();drawHand();openBadge();
 drawTiers();fill();route();
 if(!set0.book.length&&!localStorage.getItem('erh.skipStart')){const fr=$('#firstRun');fr.hidden=false;$('#bkFile').addEventListener('change',()=>fr.remove())}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
