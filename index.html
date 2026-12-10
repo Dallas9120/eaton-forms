@@ -200,11 +200,18 @@ button.dgb.none{border:1px dashed var(--rule)}
     <label class="f" style="width:140px">Invoice # (I-)<input data-i="no" class="num" inputmode="numeric"></label></div>
   <div class="chips" style="margin:0 0 10px"><button class="b p" id="bAppt" type="button">Start invoice from appointment</button><button class="b" id="bBlank" type="button">Print blank forms</button></div>
   <fieldset id="clkBox"><legend>Job clock</legend>
-    <div class="chips" style="align-items:center"><button class="b p" id="clkBtn" type="button" style="font-size:1.1em;padding:14px 18px">🚚 Leave for job</button><button class="b" id="clkUndo" type="button">Undo</button></div>
+    <div class="chips" style="align-items:center"><button class="b p" id="clkBtn" type="button" style="font-size:1.1em;padding:14px 18px">🚚 Leave for job</button><button class="b" id="clkSide" type="button" hidden>⏸ Side stop</button><button class="b" id="clkUndo" type="button">Undo</button></div>
     <p class="muted" id="clkSum" style="margin:6px 0 0"></p>
+    <div id="clkOdo" hidden style="margin-top:8px">
+      <div class="g"><label class="f">Odometer leaving shop<input class="num" inputmode="decimal" data-ck="os"></label><label class="f">Odometer back at shop<input class="num" inputmode="decimal" data-ck="oe"></label></div>
+      <div id="clkStops"></div>
+      <p id="clkMi" style="margin:6px 0 0;font-weight:700"></p>
+      <label class="chip" id="clkDelBox" hidden style="margin-top:6px"><input type="checkbox" id="clkDel">Log side-stop miles under Delivery</label>
+    </div>
     <details style="margin-top:6px"><summary class="muted">Fix or type times</summary>
       <div class="g" style="margin-top:6px"><label class="f">Left for job<input type="time" data-clk="leave"></label><label class="f">Arrived<input type="time" data-clk="arrive"></label><label class="f">Left job<input type="time" data-clk="depart"></label><label class="f">Back home / next stop<input type="time" data-clk="home"></label></div>
-      <p class="muted" style="margin:4px 0 0">Drive time goes to the cost sheet as unbilled time. Time on site fills Mechanics hours (hourly jobs) or the cost sheet labor (flat-rate and PM jobs).</p>
+      <div id="clkStopT"></div>
+      <p class="muted" style="margin:4px 0 0">Side stops (DoorDash, personal errands) pause the clock and their miles stay off the job. Drive time goes to the cost sheet as unbilled time. Time on site fills Mechanics hours (hourly jobs) or the cost sheet labor (flat-rate and PM jobs).</p>
     </details>
   </fieldset>
 
@@ -1401,26 +1408,49 @@ $('#apDay').onchange=apLoad;$('#apPrev').onclick=()=>{$('#apDay').value=isoDay($
 $('#apList').onclick=e=>{const b=e.target.closest('[data-ap]');if(b)fromAppt(apEvents[+b.dataset.ap])};$('#apClose').onclick=()=>$('#dAppt').close();
 /* ---------- job clock: leave / arrive / depart / home ---------- */
 const CLK=[['leave','🚚 Leave for job','Left'],['arrive','📍 Arrived at job','Arrived'],['depart','🔧 Leaving job','Left job'],['home','🏠 Back home / next stop','Back']];
-const clkH=()=>{const k=I.clock||{},h=(a,b)=>k[a]&&k[b]&&k[b]>k[a]?(k[b]-k[a])/36e5:0;return{out:h('leave','arrive'),site:h('arrive','depart'),back:h('depart','home')}};
+const stops=()=>{const k=I.clock||{};return Array.isArray(k.stops)?k.stops:[]};
+const paused=(a,b)=>stops().reduce((t,s)=>{const x=Math.max(a,s.a||0),y=Math.min(b,s.b||Date.now());return t+(y>x?y-x:0)},0);
+const onStop=()=>{const s=stops(),l=s[s.length-1];return l&&!l.b?l:null};
+const clkH=()=>{const k=I.clock||{},h=(a,b)=>k[a]&&k[b]&&k[b]>k[a]?Math.max(0,k[b]-k[a]-paused(k[a],k[b]))/36e5:0;return{out:h('leave','arrive'),site:h('arrive','depart'),back:h('depart','home')}};
+const clkMi=()=>{const k=I.clock||{},st=stops(),os=n(k.os),oe=n(k.oe),side=st.reduce((t,s)=>t+(n(s.oa)&&n(s.ob)>n(s.oa)?n(s.ob)-n(s.oa):0),0),bad=st.some(s=>s.b&&!(n(s.oa)&&n(s.ob)>n(s.oa)));
+ const tot=os&&oe>os?Math.round((oe-os)*10)/10:0;return{tot,side:Math.round(side*10)/10,biz:tot?Math.max(0,Math.round((tot-side)*10)/10):0,bad}};
 const hm=h=>{const t=Math.round(h*60);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 const tm=ms=>new Date(ms).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 const applyClock=()=>{const c=clkH(),trav=Math.round((c.out+c.back)*100)/100,site=Math.round(c.site*100)/100;
  C.travelHrs=trav?String(trav):(C.clkTrav?'':C.travelHrs);C.clkTrav=!!trav;
+ const mi=clkMi();C.miles=mi.biz?String(mi.biz):(C.clkMi?'':C.miles);C.clkMi=!!mi.biz;
  const flat=I.pm||I.bid||I.mats.some(r=>n(r.fr)||n(r.ch));C.lab=C.lab.filter(r=>r.src!=='clk');
  if(site){if(flat)C.lab.push({date:I.dateCompleted||today(),tech:I.mechanic||'Mechanic',d:'On site (job clock)',h:String(site),r:'0',src:'clk'});
   else if(!n(I.mechHrs)||I.mechHrs===I.mechClkV){I.mechHrs=String(site);I.mechClkV=I.mechHrs}}
  if(!C.job)C.job=[I.billTo,I.jobName].filter(Boolean).join(' / ')};
-const drawClock=()=>{const k=I.clock||{},i=CLK.findIndex(x=>!k[x[0]]),b=$('#clkBtn');
- if(i<0){b.textContent='✓ Trip done';b.disabled=true}else{b.textContent=CLK[i][1];b.disabled=false}
+const drawClock=()=>{const k=I.clock||{},i=CLK.findIndex(x=>!k[x[0]]),b=$('#clkBtn'),ps=onStop(),st=stops();
+ if(ps){b.textContent='▶ Back on the road';b.disabled=false}else if(i<0){b.textContent='✓ Trip done';b.disabled=true}else{b.textContent=CLK[i][1];b.disabled=false}
+ $('#clkSide').hidden=!!ps||!k.leave||!!k.home||(!!k.arrive&&!k.depart);
  $('#clkUndo').hidden=!CLK.some(x=>k[x[0]]);
- const c=clkH(),now=Date.now(),parts=CLK.filter(x=>k[x[0]]).map(x=>x[2]+' '+tm(k[x[0]]));
- let live='';if(k.leave&&!k.arrive)live='Driving '+hm((now-k.leave)/36e5);else if(k.arrive&&!k.depart)live='On site '+hm((now-k.arrive)/36e5);else if(k.depart&&!k.home)live='Driving back '+hm((now-k.depart)/36e5);
+ $('#clkOdo').hidden=!k.leave&&!k.os;
+ const sx=(s,j)=>'<div class="g" style="margin-top:8px"><label class="f">Side stop '+(st.length>1?j+1+' ':'')+'odometer start<input class="num" inputmode="decimal" data-cs="oa" data-n="'+j+'" value="'+esc(s.oa||'')+'"></label><label class="f">'+(s.b?'Odometer back on the road':'Odometer when you head back')+'<input class="num" inputmode="decimal" data-cs="ob" data-n="'+j+'" value="'+esc(s.ob||'')+'"></label></div>';
+ const ae=document.activeElement,keep=ae&&ae.dataset&&ae.dataset.cs;if(!keep)$('#clkStops').innerHTML=st.map(sx).join('');
+ const tt=t=>t?new Date(t).toTimeString().slice(0,5):'';if(!(ae&&ae.dataset&&ae.dataset.cst))$('#clkStopT').innerHTML=st.map((s,j)=>'<div class="g" style="margin-top:6px"><label class="f">Side stop '+(j+1)+' started<input type="time" data-cst="a" data-n="'+j+'" value="'+tt(s.a)+'"></label><label class="f">Side stop '+(j+1)+' ended<input type="time" data-cst="b" data-n="'+j+'" value="'+tt(s.b)+'"></label><button class="b" type="button" data-cdel="'+j+'" style="grid-column:1/-1">Remove side stop '+(j+1)+'</button></div>').join('');
+ $$('[data-ck]').forEach(e=>{if(document.activeElement!==e)e.value=k[e.dataset.ck]||''});
+ const m=clkMi();$('#clkMi').textContent=m.tot?'Job miles: '+m.biz+(m.side?' ('+m.tot+' on the odometer − '+m.side+' side-stop miles)':'')+(m.bad?' · Fill in both side-stop odometers':''):(st.length&&m.side?'Side-stop miles: '+m.side:'');
+ try{const lo=BK.hvOdo();$('[data-ck="os"]').placeholder=lo?'last logged '+lo:''}catch(e){}
+ $('#clkDelBox').hidden=!m.side;$('#clkDel').checked=k.delLog!==false;
+ const c=clkH(),now=Date.now(),parts=CLK.filter(x=>k[x[0]]).map(x=>x[2]+' '+tm(k[x[0]])).concat(st.length?[st.length+' side stop'+(st.length>1?'s':'')+' '+hm(paused(0,now)/36e5)]:[]);
+ const dv=a=>hm(Math.max(0,now-a-paused(a,now))/36e5);let live='';if(ps)live='Side stop '+hm((now-ps.a)/36e5)+' (clock paused)';else if(k.leave&&!k.arrive)live='Driving '+dv(k.leave);else if(k.arrive&&!k.depart)live='On site '+hm((now-k.arrive)/36e5);else if(k.depart&&!k.home)live='Driving back '+dv(k.depart);
  const tot=k.home?'Drive '+hm(c.out+c.back)+' (unbilled) · On site '+hm(c.site):k.depart?'Drive out '+hm(c.out)+' · On site '+hm(c.site):'';
  $('#clkSum').textContent=parts.length?[parts.join(' · '),live,tot].filter(Boolean).join('  —  '):'Tap when you leave for the job. Tap again when you arrive, leave, and get back.';
  $$('[data-clk]').forEach(e=>{const v=k[e.dataset.clk];if(document.activeElement!==e)e.value=v?new Date(v).toTimeString().slice(0,5):''})};
-$('#clkBtn').onclick=()=>{I.clock=I.clock||{};const x=CLK.find(x=>!I.clock[x[0]]);if(!x)return;I.clock[x[0]]=Date.now();applyClock();save();drawClock();if(x[0]==='depart'&&!(I.fin&&I.fin.cust))setTimeout(()=>{try{FIN.open()}catch(e){}},700);
+$('#clkBtn').onclick=()=>{I.clock=I.clock||{};const ps=onStop();if(ps){ps.b=Date.now();applyClock();save();drawClock();toast('Back on the road at '+tm(ps.b)+'. Side stop '+hm((ps.b-ps.a)/36e5)+' left off the job.'+(n(ps.oa)&&!n(ps.ob)?' Type the odometer now.':''));if(n(ps.oa)&&!n(ps.ob))setTimeout(()=>{const e=$('[data-cs="ob"][data-n="'+(stops().length-1)+'"]');if(e)e.focus()},300);return}
+ const x=CLK.find(x=>!I.clock[x[0]]);if(!x)return;I.clock[x[0]]=Date.now();applyClock();save();drawClock();if(x[0]==='depart'&&!(I.fin&&I.fin.cust))setTimeout(()=>{try{FIN.open()}catch(e){}},700);if(x[0]==='home'&&n(I.clock.os)&&!n(I.clock.oe))setTimeout(()=>{const e=$('[data-ck="oe"]');if(e)e.focus()},300);
  const c=clkH();toast(x[2]+' at '+tm(I.clock[x[0]])+(x[0]==='arrive'?'. Drive out: '+hm(c.out):x[0]==='depart'?'. On site: '+hm(c.site):x[0]==='home'?'. Total drive (unbilled): '+hm(c.out+c.back):'')+'.')};
-$('#clkUndo').onclick=()=>{const k=I.clock||{},x=[...CLK].reverse().find(x=>k[x[0]]);if(!x)return;delete k[x[0]];applyClock();save();drawClock();toast('Removed "'+x[2]+'" time')};
+$('#clkUndo').onclick=()=>{const k=I.clock||{},x=[...CLK].reverse().find(x=>k[x[0]]),st=stops(),ls=st[st.length-1],lt=ls?(ls.b||ls.a):0;
+ if(ls&&(!x||lt>=k[x[0]])){if(ls.b){ls.b=null;toast('Side stop is running again')}else{st.pop();toast('Removed the side stop')}applyClock();save();drawClock();return}
+ if(!x)return;delete k[x[0]];applyClock();save();drawClock();toast('Removed "'+x[2]+'" time')};
+$('#clkSide').onclick=()=>{const k=I.clock=I.clock||{};if(!k.leave||k.home||onStop())return;k.stops=stops().concat([{a:Date.now(),b:null,oa:'',ob:''}]);applyClock();save();drawClock();
+ toast('Side stop at '+tm(Date.now())+'. Clock paused. Tap "Back on the road" when you head back.');setTimeout(()=>{const e=$('[data-cs="oa"][data-n="'+(stops().length-1)+'"]');if(e&&n(k.os))e.focus()},300)};
+$('#clkOdo').addEventListener('input',e=>{const t=e.target,k=I.clock=I.clock||{};if(t.dataset.ck){k[t.dataset.ck]=t.value.replace(/[^\d.]/g,'')}else if(t.dataset.cs){const s=stops()[+t.dataset.n];if(s)s[t.dataset.cs]=t.value.replace(/[^\d.]/g,'')}else if(t.id==='clkDel'){k.delLog=t.checked}else return;applyClock();save();drawClock()});
+$('#clkStopT').addEventListener('change',e=>{const t=e.target,s=stops()[+t.dataset.n];if(!s||!t.dataset.cst)return;if(!t.value){if(t.dataset.cst==='b')s.b=null}else{const[h,mi]=t.value.split(':').map(Number),d=new Date(s.a||I.clock.leave||Date.now());d.setHours(h,mi,0,0);if(t.dataset.cst==='b'&&d.getTime()<s.a)d.setDate(d.getDate()+1);s[t.dataset.cst]=d.getTime()}applyClock();save();drawClock()});
+$('#clkStopT').addEventListener('click',e=>{const b=e.target.closest('[data-cdel]');if(!b)return;stops().splice(+b.dataset.cdel,1);applyClock();save();drawClock();toast('Side stop removed')});
 $$('[data-clk]').forEach(e=>e.onchange=()=>{I.clock=I.clock||{};const key=e.dataset.clk;if(!e.value){delete I.clock[key]}else{
   const prev=CLK.slice(0,CLK.findIndex(x=>x[0]===key)).map(x=>I.clock[x[0]]).filter(Boolean).pop(),base=prev?new Date(prev):new Date((I.dateCompleted||today())+'T00:00');
   const[h,mi]=e.value.split(':').map(Number),d=new Date(base);d.setHours(h,mi,0,0);if(prev&&d.getTime()<prev)d.setDate(d.getDate()+1);I.clock[key]=d.getTime()}
@@ -1963,14 +1993,17 @@ $('#bkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
 const fromJob=(jid,Iv,Cv,total)=>{const d=Iv.dateCompleted||today(),who=[Iv.billTo,Iv.jobName].filter(Boolean).join(' / ');Y(yr(d));
  const up=(id,want)=>{const r=raw(id);if(r&&r.man)return;if(!want){if(r&&!r.del)rm(id);return}
   const ent={...(r&&!r.del?r:{}),...want,id,src:'job'};delete ent.del;
-  if(r&&!r.del&&['d','mi','why','amt','who','k'].every(k=>String(r[k]??'')===String(ent[k]??'')))return;save(ent)};
- up('jm'+jid,n(Cv.miles)>0?{k:'mile',biz:'hvac',d,mi:n(Cv.miles),why:'Job I-'+Iv.no+(who?': '+who:'')}:null);
+  if(r&&!r.del&&['d','mi','why','amt','who','k','os','oe','biz'].every(k=>String(r[k]??'')===String(ent[k]??'')))return;save(ent)};
+ const ck=Iv.clock||{},cst=Array.isArray(ck.stops)?ck.stops:[],odo=n(ck.os)&&n(ck.oe)>n(ck.os)&&Cv.clkMi,side=Math.round(cst.reduce((t,s)=>t+(n(s.oa)&&n(s.ob)>n(s.oa)?n(s.ob)-n(s.oa):0),0)*10)/10;
+ up('jm'+jid,n(Cv.miles)>0?{k:'mile',biz:'hvac',d,mi:n(Cv.miles),why:'Job I-'+Iv.no+(who?': '+who:'')+(odo&&side?' (side stops left out)':''),...(odo?{os:String(n(ck.os)),oe:String(n(ck.oe))}:{})}:null);
+ up('jd'+jid,side>0&&ck.delLog!==false?{k:'mile',biz:'del',d,mi:side,why:'DoorDash / side stop during job I-'+Iv.no+' trip'}:null);
  up('ji'+jid,(Iv.billTo&&total>0)?{k:'inc',biz:'hvac',d,amt:r2(total),who:'Invoice I-'+Iv.no+' · '+Iv.billTo}:null)};
-const dropJob=jid=>{rm('jm'+jid);rm('ji'+jid)};
+const dropJob=jid=>{rm('jm'+jid);rm('ji'+jid);rm('jd'+jid)};
 const refresh=()=>{if(view==='log')renderLog();if(view==='reports')renderRep()};
 Y(cy);Y(cy-1);setBiz(biz);$('#rBiz').value=biz;['#mDate','#eDate','#iDate'].forEach(k=>$(k).value=today());setMode(mode);syncNote();
 const mergeBooks=books=>{let cnt=0;Object.entries(books||{}).forEach(([y,items])=>{if(!/^\d{4}$/.test(y))return;const b=Y(y);Object.values(items||{}).forEach(it=>{if(!it||!it.id||!/^[\w.~:@+-]+$/.test(it.id))return;const cur=b.items[it.id];if(!cur||(it.u||0)>(cur.u||0)){b.items[it.id]=it;b.pend[it.id]=1;cnt++;push(y,it.id)}});keep(y)});return cnt};
- return{renderLog,renderRep,fromJob,dropJob,mergeBooks,allBooks,after:()=>{try{syncNote();refresh()}catch(e){}}}})();
+ const hvOdo=()=>{let best=0;Object.values(B).forEach(b=>Object.values(b.items).forEach(e=>{if(!e.del&&e.k==='mile'&&bizOf(e)==='hvac')best=Math.max(best,n(e.oe))}));return best};
+ return{hvOdo,renderLog,renderRep,fromJob,dropJob,mergeBooks,allBooks,after:()=>{try{syncNote();refresh()}catch(e){}}}})();
 
 /* ================= DIAGNOSTIC REPORT (MeasureQuick-style, with photos) ================= */
 const DG=(()=>{
