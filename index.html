@@ -158,6 +158,20 @@ button.dgb.none{border:1px dashed var(--rule)}
 .dgph .x{flex:none}
 @media(max-width:640px){.dgr{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}.dgr .nm{grid-column:1/-1}.dgr.cus .cnm{grid-column:1/-1}}
 #vDiag a.b,#vInv a.b{font-weight:800;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--rule);background:var(--field);color:var(--ink)}
+#stBar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;background:#eef2f8;color:var(--navy,#1f3864);padding:8px max(3vw,10px);font-size:15px;font-weight:700;border-bottom:1px solid var(--rule)}
+#stBar .b{min-height:40px;padding:6px 14px;font-size:15px}
+#stBk{font-weight:800}
+.stWarn{background:#fff1ef;border-bottom:2px solid #e33326;color:#7a1b12;padding:10px max(3vw,10px);font-weight:700;font-size:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;text-align:center}
+.stWarn .b{min-height:44px}
+.custsug{display:flex;flex-wrap:wrap;gap:8px;margin:-2px 0 4px}
+.custsug button{min-height:48px;text-align:left;line-height:1.2}
+.custsug small{display:block;font-weight:400;color:#555;font-size:13px}
+#undoBar{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 8px 8px 16px;border-radius:12px;font-weight:700;z-index:10;display:flex;gap:12px;align-items:center;max-width:94vw;box-shadow:0 4px 18px rgba(0,0,0,.3)}
+#undoBar .b{min-height:44px;background:#fff;color:#1f3864;font-weight:800}
+.finl{list-style:none;margin:8px 0;padding:0}.finl li{padding:6px 0;border-bottom:1px solid var(--rule);display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:16px}
+.finl .ok{color:#1a7f37;font-weight:800}.finl .no{color:#e33326;font-weight:800}
+#dFin .b.p,#dSw .b.p{width:100%;font-size:17px;min-height:52px}
+#dFin .step{margin:10px 0}
 </style>
 </head>
 <body>
@@ -175,6 +189,8 @@ button.dgb.none{border:1px dashed var(--rule)}
   <p class="addr">3873 Austin Tracy Rd. Austin, KY 42123 · (270) 681-2925 · (270) 404-1613 · Master License HM06251</p></div></div>
   <nav class="tabs"><a href="#invoice" id="tInv">Job invoice</a><a href="#diag" id="tDiag">Diagnostic report</a><a href="#cost" id="tCost">Job cost sheet</a><a href="#log" id="tLog">Miles + expenses</a><a href="#reports" id="tRep">Reports</a><a href="#book" id="tBook">Price book</a></nav>
 </header>
+<div id="stBar"><span id="stWhere"></span><span id="stNext"></span><span id="stBk"></span><button class="b" id="stSwitch" type="button">⇄ Switch app</button></div>
+<div id="stWarn" class="stWarn" hidden></div>
 
 <main>
 <!-- ================= INVOICE ================= -->
@@ -201,6 +217,7 @@ button.dgb.none{border:1px dashed var(--rule)}
 
   <fieldset><legend>Customer</legend><div class="g">
     <label class="f full">Bill to<input data-i="billTo" autocomplete="off"></label>
+    <div id="custSug" class="full custsug" hidden></div>
     <label class="f full">Address<input data-i="address"></label>
     <label class="f">City<input data-i="city"></label>
     <label class="f">Phone<input type="tel" data-i="phone"></label>
@@ -542,13 +559,14 @@ button.dgb.none{border:1px dashed var(--rule)}
 
 <div class="dock">
   <span class="sum" id="dockSum">Total $0.00</span><span id="bkStat" style="font-size:12px;font-weight:700;color:#6b7178;white-space:nowrap"></span>
+  <button class="b p" id="bFin">✓ Finish job</button>
   <button class="b" id="bJobs">Saved jobs</button>
   <button class="b" id="bNew">New</button>
   <button class="b" id="bText">Text</button>
   <button class="b" id="bMail">Email</button>
   <button class="b" id="bBoth">Text + Email</button>
   <button class="b" id="bMe">Send to me first</button>
-  <button class="b p" id="bPdf">Save PDF</button>
+  <button class="b" id="bPdf">Save PDF</button>
 </div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -563,6 +581,25 @@ button.dgb.none{border:1px dashed var(--rule)}
   <label class="f" style="margin:8px 0">Make checks payable to<input id="checkPayee"></label>
   <button class="b" id="payeeCo" type="button">Use company name</button> <button class="b" id="payeeMe" type="button">Use Dallas Eaton</button></fieldset>
   <button class="b" id="dClose">Close</button>
+</dialog>
+
+<dialog id="dFin">
+  <h3 style="margin:0" id="finTitle">Finish job</h3>
+  <ul class="finl" id="finChk"></ul>
+  <div class="step"><button class="b p" id="finMe" type="button">1. Send the PDF to me to review</button><span class="muted" id="finMeHint"></span></div>
+  <div class="step"><button class="b p" id="finText" type="button">2. Text the PDF to the customer</button><span class="muted">The share menu opens. Pick <b>Messages</b> and the customer. <a href="#" id="finMail">Email it instead (Gmail draft)</a></span></div>
+  <div class="step"><button class="b p" id="finDone" type="button">3. Done: save it and start the next job</button></div>
+  <button class="b" id="finClose" type="button">Close</button>
+</dialog>
+
+<dialog id="dSw">
+  <h3 style="margin:0" id="swTitle">Switch app</h3>
+  <p class="muted" id="swInfo"></p>
+  <p><button class="b p" id="swGo" type="button">Hand off</button></p>
+  <p class="muted" id="swGoHint"></p>
+  <p style="margin-top:14px"><label class="b" for="hoFile" id="swLoad" style="display:flex;align-items:center;justify-content:center;min-height:52px">Load handoff file</label><input id="hoFile" type="file" accept=".json,application/json" hidden></p>
+  <p class="muted" id="swLoadHint"></p>
+  <button class="b" id="swClose" type="button">Close</button>
 </dialog>
 
 <dialog id="dRec">
@@ -1089,7 +1126,7 @@ let draft=store.get('erh.draft2',null)||{id:Date.now(),inv:blankInv(),cost:blank
 if(!set0.feeIn1){set0.feeIn1=1;if(set0.feeIn==null)set0.feeIn='1';if(n(set0.svcRT)===150)set0.svcRT='160';store.set('erh.settings2',set0);if(draft.inv&&!draft.inv.billTo&&n(draft.inv.svcPrice)===150){draft.inv.svcPrice=set0.svcRT;store.set('erh.draft2',draft)}}
 if(!set0.rates3d){set0.rates3d=1;store.set('erh.settings2',set0);if(draft.inv&&!draft.inv.billTo&&n(draft.inv.svcPrice)===98){draft.inv.svcPrice=set0.svcRT;store.set('erh.draft2',draft)}}
 let I=draft.inv,C=draft.cost;
-const save=()=>{try{if(view!=='cost')syncCost()}catch(e){}store.set('erh.draft2',draft);set0.taxRate=I.taxRate;store.set('erh.settings2',set0);snapSoon()};
+const save=()=>{try{if(view!=='cost')syncCost()}catch(e){}draft.at=Date.now();store.set('erh.draft2',draft);try{stNext()}catch(e){}set0.taxRate=I.taxRate;store.set('erh.settings2',set0);snapSoon()};
 function snapSoon(){clearTimeout(snapSoon.t);snapSoon.t=setTimeout(()=>{try{snapFlush()}catch(e){}},1200)}
 
 /* ---------- calculations ---------- */
@@ -1113,7 +1150,7 @@ const multFor=c=>(set0.tiers.find(t=>c<=t[0])||set0.tiers[set0.tiers.length-1])[
 const priceFor=c=>{c=taxed(c);return (Math.round(c*multFor(c)*100)/100).toFixed(2)};
 const drawTiers=()=>{let lo=0;$('#tierBox').innerHTML=set0.tiers.map((t,i)=>{const lab=t[0]>=1e9?'Over $'+lo.toLocaleString():'$'+(lo?(lo+0.01).toFixed(2):'0')+' to $'+t[0].toLocaleString();lo=t[0];return `<label class="f">${lab}<input class="num" inputmode="decimal" data-tier="${i}" value="${t[1]}"></label>`}).join('')};
 const showCost=on=>{document.body.classList.toggle('showcost',on);$('#costToggle').textContent=on?'Hide my cost':'Show my cost (private)'};
-$('#costToggle').onclick=()=>showCost(!document.body.classList.contains('showcost'));
+$('#costToggle').onclick=()=>{const on=!document.body.classList.contains('showcost');set0.showCost=on;store.set('erh.settings2',set0);showCost(on)};
 
 /* ---------- rows ---------- */
 const defs={
@@ -1203,7 +1240,7 @@ function loadSig(){const r=cv.getBoundingClientRect();if(!r.width)return;if(!I.s
 const sizeCv=()=>{const r=cv.getBoundingClientRect();if(!r.width)return;const d=window.devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;cx.setTransform(d,0,0,d,0,0);loadSig()};
 const lockSig=on=>{box.classList.toggle('on',!on);$('#sigLock').hidden=!on;$('#sigDone').hidden=on};
 $('#sigLock').onclick=()=>{showCost(false);if(!I.strokes&&I.sig){I.strokes=[];I.sig=''}lockSig(false);loadSig()};
-$('#sigDone').onclick=()=>{lockSig(true);exportSig();loadSig();save()};
+$('#sigDone').onclick=()=>{lockSig(true);exportSig();loadSig();save();showCost(!!set0.showCost)};
 const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
 cv.addEventListener('pointerdown',e=>{if(!box.classList.contains('on'))return;e.preventDefault();drawing=true;cv.setPointerCapture(e.pointerId);I.strokes=I.strokes||[];cur=[pt(e)];I.strokes.push(cur);loadSig();$('#sigHint').hidden=true});
 cv.addEventListener('pointermove',e=>{if(!drawing)return;cur.push(pt(e));const r=cv.getBoundingClientRect(),a=cur[cur.length-2],b=cur[cur.length-1];cx.strokeStyle='#111';cx.lineWidth=2.4;cx.lineCap='round';cx.beginPath();cx.moveTo(a[0]*r.width,a[1]*r.height);cx.lineTo(b[0]*r.width,b[1]*r.height);cx.stroke()});
@@ -1220,7 +1257,7 @@ const route=()=>{const h=location.hash;view=h==='#diag'?'diag':h==='#book'?'book
  [['invoice','#vInv','#tInv'],['diag','#vDiag','#tDiag'],['cost','#vCost','#tCost'],['log','#vLog','#tLog'],['reports','#vRep','#tRep'],['book','#vBook','#tBook']].forEach(([v,sec,tab])=>{$(sec).hidden=view!==v;if(view===v)$(tab).setAttribute('aria-current','page');else $(tab).removeAttribute('aria-current')});
  $('.dock').hidden=view==='log'||view==='reports'||view==='book';if(view==='book')drawPB(true);{const a=$('nav.tabs [aria-current=page]');if(a)a.parentNode.scrollLeft=a.offsetLeft-a.parentNode.offsetLeft-8}
  if(view==='cost'){try{syncCost();store.set('erh.draft2',draft);fill()}catch(e){console.error(e)}}
- $('#bMail').hidden=view!=='invoice'&&view!=='diag';$('#bMe').hidden=view!=='invoice'&&view!=='diag';$('#bBoth').hidden=view!=='invoice'&&view!=='diag';$('#bText').hidden=view!=='invoice'&&view!=='diag';totals();if(view==='invoice')requestAnimationFrame(sizeCv);
+ $('#bMail').hidden=view!=='invoice'&&view!=='diag';$('#bFin').hidden=view!=='invoice'&&view!=='diag';$('#bMe').hidden=view!=='invoice'&&view!=='diag';$('#bBoth').hidden=view!=='invoice'&&view!=='diag';$('#bText').hidden=view!=='invoice'&&view!=='diag';totals();if(view==='invoice')requestAnimationFrame(sizeCv);
  if(view==='log')BK.renderLog(true);if(view==='reports')BK.renderRep();if(view==='diag'||view==='invoice'){try{DG.draw()}catch(e){console.error(e)}}};
 addEventListener('hashchange',route);
 
@@ -1241,8 +1278,12 @@ $('#bRepInv').onclick=()=>{if(!I.billTo&&!I.address)return toast('Fill in the cu
  ['billTo','address','city','phone','email','jobName','mechanic','helper','jobClass','rt','custOrder'].forEach(k=>ni[k]=pv[k]);
  Object.assign(ni,{no:String(Math.max(n(set0.nextInv),n(pv.no)+1)),pm:false,svc:false,svcPrice:'',fromPm:pv.no,approved:false,desc:'Repairs found during preventive maintenance (invoice I-'+pv.no+'), approved by customer:\n'+(pv.recs||'')});
  draft={id:Date.now(),inv:ni,cost:blankCost()};draft.cost.no=ni.no;I=draft.inv;C=draft.cost;save();fill();scrollTo(0,0);toast('PM invoice I-'+pv.no+' saved. Repair invoice I-'+ni.no+' started (no service call; type one if it applies).')};
-$('#bNew').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to start new';setTimeout(()=>{delete b.dataset.sure;b.textContent='New'},3000);return}
- delete b.dataset.sure;b.textContent='New';saveJob();draft={id:Date.now(),inv:blankInv(),cost:blankCost()};I=draft.inv;C=draft.cost;save();fill();scrollTo(0,0);toast('Previous job saved. New blank started.')};
+const undoBar=(msg,fn)=>{let u=$('#undoBar');if(u)u.remove();u=document.createElement('div');u.id='undoBar';u.setAttribute('role','status');u.innerHTML='<span></span><button class="b" type="button">Undo</button>';u.firstChild.textContent=msg;try{u.style.bottom=(($('.dock')||{}).offsetHeight||70)+12+'px'}catch(e){}document.body.appendChild(u);
+ const t=setTimeout(()=>u.remove(),9000);u.querySelector('button').onclick=()=>{clearTimeout(t);u.remove();fn()}};
+const newJob=()=>{const had=hasContent(draft),prev=draft;if(had)saveJob();draft={id:Date.now(),inv:blankInv(),cost:blankCost()};I=draft.inv;C=draft.cost;save();fill();scrollTo(0,0);
+ if(had)undoBar('Saved I-'+(prev.inv.no||'')+(prev.inv.billTo?' '+prev.inv.billTo:'')+'. New job I-'+I.no+' started.',()=>{draft=prev;I=draft.inv;C=draft.cost;save();fill();scrollTo(0,0);toast('Back to I-'+(I.no||'')+' '+(I.billTo||''))});
+ else toast('New job I-'+I.no+' started.')};
+$('#bNew').onclick=newJob;
 
 /* ---------- draft safety net: local history + Claude account backup ---------- */
 const lite=r=>{const o=JSON.parse(JSON.stringify(r));if(o.inv)delete o.inv.strokes;return o};
@@ -1250,13 +1291,13 @@ const SAFE=(()=>{let setReady=0,setT=0,setKey='',ready=0,db=null,lastKey='',busy
  const histGet=()=>store.get('erh.drafthist',[]);
  const histPut=rec=>{let h=histGet().filter(x=>x.id!==rec.id);h.unshift(rec);h=h.slice(0,10);
   while(h.length){try{localStorage.setItem('erh.drafthist',JSON.stringify(h));return}catch(e){h.pop()}}};
- const stat=(t,bad)=>{const e=$('#bkStat');if(e){e.textContent=t;e.style.color=bad?'#e33326':'#1a7f37'}};
+ const stat=(t,bad)=>{['#bkStat','#stBk'].forEach(k=>{const e=$(k);if(e){e.textContent=t;e.style.color=bad?'#e33326':'#1a7f37'}})};
  const hm=()=>new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
  const cloud=(path,rec,isDraft)=>{if(!db){if(isDraft){lastKey='';if(ready)stat('Saved on phone only',1)}return}busy=busy.then(()=>db.doc(path).set(rec)).then(()=>{if(isDraft)stat('✓ Backed up '+hm())}).catch(err=>{lastKey='';if(isDraft){stat('⚠ Not backed up',1);try{localStorage.setItem('erh.bkErr',String(err&&(err.code||err.message)||err))}catch(x){}}})};
  const setFlush=()=>{if(!db||!setReady)return;const s0=JSON.parse(JSON.stringify(set0));const k=JSON.stringify(s0);if(k===setKey)return;setKey=k;busy=busy.then(()=>db.doc('work/settings/items/main').set({at:Date.now(),s:s0})).catch(()=>{setKey=''})};
  window.__setSoon=()=>{clearTimeout(setT);setT=setTimeout(setFlush,2000)};
  const flush=()=>{if(!hasContent(draft))return;const rec=lite({id:draft.id,inv:I,cost:C});const key=JSON.stringify(rec);if(key===lastKey)return;
-  rec.at=Date.now();rec.total=calcI().total;histPut(rec);lastKey=key;cloud('work/drafts/items/'+draft.id,rec,1)};
+  rec.at=Date.now();rec.dev=DEV;rec.copy=APP_COPY;rec.total=calcI().total;histPut(rec);lastKey=key;cloud('work/drafts/items/'+draft.id,rec,1)};
  const all=async()=>{const m={};histGet().forEach(x=>{if(x&&x.id)m[x.id]=x});
   if(db){try{const q=await db.collection('work/drafts/items').orderBy('at','desc').limit(30).get();q.docs.forEach(d=>{const v=d.data();if(v&&v.inv&&(!m[v.id]||(v.at||0)>(m[v.id].at||0)))m[v.id]=JSON.parse(JSON.stringify(v))})}catch(e){}}
   return Object.values(m).sort((a,b)=>(b.at||0)-(a.at||0))};
@@ -1298,11 +1339,12 @@ const SAFE=(()=>{let setReady=0,setT=0,setKey='',ready=0,db=null,lastKey='',busy
   // if the screen is blank but an unsaved job exists, bring it back
   try{if(!hasContent(draft)){const js=jobs(),list=await all();const x=list.find(v=>hasContent(v)&&!js.some(j=>j.id===v.id&&(j.at||0)>=(v.at||0)-2000));
     if(x&&!hasContent(draft)&&Date.now()-(x.at||0)<4*864e5){load(x);toast('Brought back your unsaved job: I-'+(x.inv.no||'')+' '+(x.inv.billTo||''))}}}catch(e){}
-  flush()};
+  flush();try{OTHER.check()}catch(e){}};
  setTimeout(start,0);
- return{flush,all,load,job,dropJob}})();
+ const force=()=>{lastKey='';flush()};
+ return{flush,all,load,job,dropJob,force,db:()=>db}})();
 const snapFlush=()=>SAFE.flush();
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){try{store.set('erh.draft2',draft);SAFE.flush()}catch(e){}}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){try{store.set('erh.draft2',draft);SAFE.flush()}catch(e){}}else{try{OTHER.check()}catch(e){}}});
 addEventListener('pagehide',()=>{try{store.set('erh.draft2',draft);SAFE.flush()}catch(e){}});
 const listRec=async()=>{const ul=$('#recList');$('#recMsg').textContent='Looking…';ul.innerHTML='';const list=await SAFE.all();REC=list;
  $('#recMsg').textContent=list.length?'':'Nothing to recover yet. From now on every job you type is kept here.';
@@ -1364,7 +1406,7 @@ const drawClock=()=>{const k=I.clock||{},i=CLK.findIndex(x=>!k[x[0]]),b=$('#clkB
  const tot=k.home?'Drive '+hm(c.out+c.back)+' (unbilled) · On site '+hm(c.site):k.depart?'Drive out '+hm(c.out)+' · On site '+hm(c.site):'';
  $('#clkSum').textContent=parts.length?[parts.join(' · '),live,tot].filter(Boolean).join('  —  '):'Tap when you leave for the job. Tap again when you arrive, leave, and get back.';
  $$('[data-clk]').forEach(e=>{const v=k[e.dataset.clk];if(document.activeElement!==e)e.value=v?new Date(v).toTimeString().slice(0,5):''})};
-$('#clkBtn').onclick=()=>{I.clock=I.clock||{};const x=CLK.find(x=>!I.clock[x[0]]);if(!x)return;I.clock[x[0]]=Date.now();applyClock();save();drawClock();
+$('#clkBtn').onclick=()=>{I.clock=I.clock||{};const x=CLK.find(x=>!I.clock[x[0]]);if(!x)return;I.clock[x[0]]=Date.now();applyClock();save();drawClock();if(x[0]==='depart'&&!(I.fin&&I.fin.cust))setTimeout(()=>{try{FIN.open()}catch(e){}},700);
  const c=clkH();toast(x[2]+' at '+tm(I.clock[x[0]])+(x[0]==='arrive'?'. Drive out: '+hm(c.out):x[0]==='depart'?'. On site: '+hm(c.site):x[0]==='home'?'. Total drive (unbilled): '+hm(c.out+c.back):'')+'.')};
 $('#clkUndo').onclick=()=>{const k=I.clock||{},x=[...CLK].reverse().find(x=>k[x[0]]);if(!x)return;delete k[x[0]];applyClock();save();drawClock();toast('Removed "'+x[2]+'" time')};
 $$('[data-clk]').forEach(e=>e.onchange=()=>{I.clock=I.clock||{};const key=e.dataset.clk;if(!e.value){delete I.clock[key]}else{
@@ -1915,7 +1957,8 @@ const fromJob=(jid,Iv,Cv,total)=>{const d=Iv.dateCompleted||today(),who=[Iv.bill
 const dropJob=jid=>{rm('jm'+jid);rm('ji'+jid)};
 const refresh=()=>{if(view==='log')renderLog();if(view==='reports')renderRep()};
 Y(cy);Y(cy-1);setBiz(biz);$('#rBiz').value=biz;['#mDate','#eDate','#iDate'].forEach(k=>$(k).value=today());setMode(mode);syncNote();
-return{renderLog,renderRep,fromJob,dropJob}})();
+const mergeBooks=books=>{let cnt=0;Object.entries(books||{}).forEach(([y,items])=>{if(!/^\d{4}$/.test(y))return;const b=Y(y);Object.values(items||{}).forEach(it=>{if(!it||!it.id||!/^[\w.~:@+-]+$/.test(it.id))return;const cur=b.items[it.id];if(!cur||(it.u||0)>(cur.u||0)){b.items[it.id]=it;b.pend[it.id]=1;cnt++;push(y,it.id)}});keep(y)});return cnt};
+ return{renderLog,renderRep,fromJob,dropJob,mergeBooks,allBooks,after:()=>{try{syncNote();refresh()}catch(e){}}}})();
 
 /* ================= DIAGNOSTIC REPORT (MeasureQuick-style, with photos) ================= */
 const DG=(()=>{
@@ -2139,6 +2182,100 @@ const DG=(()=>{
  return{draw,has,pdf,warm,save:save_,invSt,rows,checks,overall}})();
 window.__dg=DG;window.__dgx=()=>({I,draft,hasContent:hasContent(draft),inv:()=>watermark(DG.pdf({d:pdfInvoice({raw:1})}))});
 
+/* ---------- 2026-12-10 workflow: where am I, other device, handoff, customers, finish job ---------- */
+const APP_COPY='phone';
+const COPY_NAME={claude:'Claude app',phone:'Eaton Forms (red E)',offline:'Offline copy'}[APP_COPY];
+const OTHER_NAME=APP_COPY==='claude'?'Eaton Forms (red E)':'Claude app';
+const DEV=(()=>{const u=navigator.userAgent;if(/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))return 'iPad';if(/iPhone|iPod/.test(u))return 'iPhone';if(/Android/.test(u))return 'Android';return 'computer'})();
+const hmT=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const dayT=t=>{const d=new Date(t),td=new Date();return d.toDateString()===td.toDateString()?hmT(t):d.toLocaleDateString([],{month:'short',day:'numeric'})+' '+hmT(t)};
+function stNext(){const e=$('#stNext');if(!e)return;const nx=Math.max(n(set0.nextInv),hasContent(draft)?n(I.no)+1:0);e.textContent='On screen I-'+(I.no||'?')+' · next new I-'+nx}
+$('#stWhere').textContent='📍 '+COPY_NAME+' on '+(DEV==='computer'?'computer':'your '+DEV);
+const warn=(html,btns)=>{const w=$('#stWarn');w.innerHTML='<span>'+html+'</span>';(btns||[]).forEach(([t,fn,p])=>{const b=document.createElement('button');b.type='button';b.className='b'+(p?' p':'');b.textContent=t;b.onclick=fn;w.appendChild(b)});w.hidden=false};
+const unwarn=()=>{const w=$('#stWarn');w.hidden=true;w.innerHTML=''};
+/* handoff banner: this copy gave the work to the other copy */
+const drawHand=()=>{const h=set0.handoff;if(!h||!h.at)return false;
+ warn('Handed off to '+esc(OTHER_NAME)+' at '+esc(dayT(h.at))+'. Don\'t invoice here until you load its handoff file back.',[['Load handoff file',()=>$('#hoFile').click(),1],['I\'m working here again',()=>{delete set0.handoff;store.set('erh.settings2',set0);unwarn();toast('OK. This copy is the one you\'re using now.')}]]);return true};
+/* a newer version on your other device (Claude app only: needs your account) */
+const OTHER=(()=>{let busy=0;const seen=new Set();
+ const check=async()=>{const db=SAFE.db&&SAFE.db();if(!db||busy)return;if(set0.handoff){drawHand();return}busy=1;try{
+  const mine=draft.at||0;let cur=null;
+  if(hasContent(draft)){try{const sn=await db.doc('work/drafts/items/'+draft.id).get();cur=sn&&sn.exists?JSON.parse(JSON.stringify(sn.data())):null}catch(e){}}
+  if(cur&&cur.inv&&cur.dev&&cur.dev!==DEV&&(cur.at||0)>mine+3000&&!seen.has(cur.id+':'+cur.at)){const k=cur.id+':'+cur.at;
+   warn('I-'+esc(cur.inv.no||'')+' '+esc(cur.inv.billTo||'')+' was changed on your '+esc(cur.dev)+' at '+esc(dayT(cur.at))+', after this '+esc(DEV)+'\'s copy.',
+    [['Load the '+cur.dev+' version',()=>{seen.add(k);unwarn();SAFE.load(cur);toast('Loaded the '+cur.dev+' version of I-'+(I.no||''))},1],['Keep this one',()=>{seen.add(k);unwarn();save();SAFE.force();toast('Kept this '+DEV+'\'s version')}]]);return}
+  const q=await db.collection('work/drafts/items').orderBy('at','desc').limit(5).get();const js=jobs();
+  const x=q.docs.map(d=>JSON.parse(JSON.stringify(d.data()||{}))).find(v=>v&&v.inv&&v.id!==draft.id&&hasContent(v));
+  if(x&&x.dev&&x.dev!==DEV&&(x.at||0)>mine+3000&&Date.now()-(x.at||0)<4*864e5&&!js.some(j=>j.id===x.id&&(j.at||0)>=(x.at||0)-2000)&&!seen.has(x.id+':'+x.at)){const k=x.id+':'+x.at;
+   warn('Your '+esc(x.dev)+' has a newer job open: I-'+esc(x.inv.no||'')+' '+esc(x.inv.billTo||'')+' ('+esc(dayT(x.at))+').',
+    [['Open it here',()=>{seen.add(k);unwarn();SAFE.load(x);toast('Opened I-'+(I.no||'')+' from your '+x.dev)},1],['Not now',()=>{seen.add(k);unwarn()}]])}
+ }catch(e){}finally{busy=0}};
+ return{check}})();
+/* switch app: hand the work to the other copy with one file */
+const HO=(()=>{
+ const pack=()=>({app:'Eaton Field Forms',version:1,saved:new Date().toISOString(),handoff:{from:APP_COPY,dev:DEV,at:Date.now()},settings:Object.assign({},set0,{bizEmail:set0.bizEmail||BIZ(),handoff:undefined}),jobs:jobs(),books:BK.allBooks(),draft:hasContent(draft)?{id:draft.id,at:draft.at||Date.now(),inv:I,cost:C}:null});
+ const go=async()=>{if(hasContent(draft))saveJob();const data=pack(),st=new Date(),nm='Eaton HANDOFF from '+COPY_NAME.replace(/[^\w ]+/g,'').trim()+' '+today()+' '+st.toTimeString().slice(0,5).replace(':','-')+'.json';
+  if(!dl)return toast('Saving files is not available in this view.');
+  try{await dl.save({filename:nm,data:new Blob([JSON.stringify(data)],{type:'application/json'})})}catch(e){return toast(e&&e.code==='declined'?'Handoff cancelled. Nothing changed.':'Could not save the handoff file ('+(e&&e.code||'error')+')')}
+  set0.handoff={at:Date.now()};store.set('erh.settings2',set0);$('#dSw').close();drawHand();toast('Handoff file saved. Now open '+OTHER_NAME+' and load it.')};
+ const load=async f=>{let j;try{j=JSON.parse(await f.text())}catch(e){j=null}if(!j||j.app!=='Eaton Field Forms')return toast('That file is not an Eaton handoff or backup file');
+  const cnt=BK.mergeBooks(j.books);
+  const have=jobs();let nj=0;(j.jobs||[]).forEach(x=>{if(!x||!x.id||!x.inv)return;const k=have.findIndex(h=>h.id===x.id);if(k<0){have.push(x);nj++;try{SAFE.job(x)}catch(e){}}else if((x.at||0)>(have[k].at||0)){have[k]=x;nj++;try{SAFE.job(x)}catch(e){}}});
+  have.sort((a,b)=>(b.at||0)-(a.at||0));store.set('erh.jobs',have.slice(0,200));
+  const fs=j.settings&&typeof j.settings==='object'?j.settings:null;
+  if(fs&&Array.isArray(fs.book)&&fs.book.length){const hi=Math.max(n(set0.nextInv),n(fs.nextInv)),hc=Math.max(n(set0.nextCost),n(fs.nextCost));Object.keys(set0).forEach(k=>{if(!(k in fs))delete set0[k]});Object.assign(set0,fs,{nextInv:hi,nextCost:hc})}
+  delete set0.handoff;
+  const fd=j.draft;let opened='';
+  if(fd&&fd.inv&&hasContent(fd)){if(hasContent(draft)&&draft.id!==fd.id)saveJob();draft={id:fd.id,inv:fd.inv,cost:fd.cost||blankCost()};I=draft.inv;C=draft.cost;opened=' Opened I-'+(I.no||'')+' '+(I.billTo||'')+'.'}
+  else if(!hasContent(draft)){I.no=C.no=String(set0.nextInv);I.svcPrice=set0.svcRT||I.svcPrice;I.mechRate=set0.rtRate||I.mechRate}
+  set0.nextInv=Math.max(n(set0.nextInv),...jobs().map(x=>n(x.inv&&x.inv.no)+1));
+  store.set('erh.settings2',set0);save();try{drawTiers()}catch(e){}try{drawPB()}catch(e){}try{showCost(!!set0.showCost)}catch(e){}
+  try{$('#bizEmail').value=set0.bizEmail||'';$('#zelleOn').checked=!!ZEL();$('#checkPayee').value=PAYEE()}catch(e){}
+  BK.after();fill();route();unwarn();try{SAFE.force()}catch(e){}$('#dSw').close();
+  toast('Loaded: '+nj+' saved jobs and '+cnt+' records updated, plus your rates and price book.'+opened)};
+ $('#hoFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)load(f)};
+ $('#stSwitch').onclick=()=>{$('#swTitle').textContent=APP_COPY==='claude'?'Switch to the red E copy':'Switch back to the Claude app';
+  $('#swInfo').textContent=APP_COPY==='claude'?'Use this when you need to work without Claude. One file carries everything: the job on screen, saved jobs, price book, rates, invoice numbers, miles and expenses.':'Use this when Claude is working again. One file carries everything back: the job on screen, saved jobs, price book, rates, invoice numbers, miles and expenses.';
+  $('#swGo').textContent=APP_COPY==='claude'?'Hand off to Eaton Forms (red E)':'Hand back to the Claude app';
+  $('#swGoHint').textContent='Save the file to Files (or Google Drive). Then open '+OTHER_NAME+', tap ⇄ Switch app, then Load handoff file, and pick the newest "Eaton HANDOFF" file. This copy then shows a red reminder not to invoice here.';
+  $('#swLoad').textContent='Load handoff file from '+OTHER_NAME;
+  $('#swLoadHint').textContent='Pick the newest "Eaton HANDOFF" file. Your rates, price book and the job on screen come over, and saved jobs and records merge (newest copy wins). A regular backup file works here too.';
+  $('#dSw').showModal()};
+ $('#swGo').onclick=go;$('#swClose').onclick=()=>$('#dSw').close();
+ return{pack,load}})();
+/* repeat customers: type 2+ letters of Bill to, tap the customer */
+const CUST=(()=>{const box=$('#custSug'),inp=$('[data-i="billTo"]');let list=[];
+ const all=()=>{const m=new Map();jobs().slice().sort((a,b)=>(b.at||0)-(a.at||0)).forEach(j=>{const v=j.inv||{},k=String(v.billTo||'').trim().toLowerCase();if(k&&!m.has(k))m.set(k,v)});return[...m.values()]};
+ const hide=()=>{box.hidden=true;box.innerHTML=''};
+ const show=()=>{const q=String(inp.value||'').trim().toLowerCase();if(q.length<2||I.address){hide();return}
+  list=all().filter(v=>String(v.billTo).toLowerCase().split(/[\s,&/-]+/).some(w=>w.startsWith(q))||String(v.billTo).toLowerCase().startsWith(q)).slice(0,5);
+  if(!list.length||(list.length===1&&String(list[0].billTo).trim().toLowerCase()===q&&I.address)){hide();return}
+  box.innerHTML=list.map((v,i)=>`<button type="button" class="b" data-cu="${i}">${esc(v.billTo)}<small>${esc([v.address,v.city].filter(Boolean).join(', ')||v.phone||'')}</small></button>`).join('');box.hidden=false};
+ inp.addEventListener('input',show);inp.addEventListener('focus',show);
+ box.addEventListener('click',e=>{const b=e.target.closest('[data-cu]');if(!b)return;const v=list[+b.dataset.cu];if(!v)return;
+  ['billTo','address','city','phone','email','jobName','jobClass'].forEach(k=>{if(v[k])I[k]=v[k]});if(v.mechanic&&!I.mechanic)I.mechanic=v.mechanic;
+  if(I.jobClass!==v.jobClass){}save();fill();hide();toast('Filled in '+v.billTo+' from I-'+(v.no||'')+'. Check the job name.')});
+ return{all,hide}})();
+/* finish job: check it, send it to me, send it to the customer, start the next one */
+const FIN=(()=>{
+ const items=()=>{const t=calcI();return[['Customer name',!!I.billTo,'billTo'],['Phone or email',!!(I.phone||I.email),'phone'],['Description of work',!!String(I.desc||'').trim(),'desc'],['Total '+m(t.total),t.total>0,'mats'],['Customer signature',!!(I.sig||(I.strokes&&I.strokes.length)),'sig']]};
+ const draw=()=>{const f=I.fin||{};$('#finTitle').textContent='Finish job I-'+(I.no||'')+(I.billTo?' · '+I.billTo:'');
+  $('#finChk').innerHTML=items().map(([l,ok,k])=>`<li><span>${esc(l)}</span>${ok?'<span class="ok">✓</span>':`<button class="b" type="button" data-fx="${k}">Fix ⚠</button>`}</li>`).join('');
+  $('#finMe').textContent=(f.me?'✓ ':'')+'1. Send the PDF to me to review'+(f.me?' (sent '+hmT(f.me)+')':'');
+  $('#finMeHint').textContent='The share menu opens. Pick Mail and send it to '+(BIZ()||'yourself')+'. Check it before step 2.';
+  $('#finText').textContent=(f.cust?'✓ ':'')+'2. Text the PDF to the customer'+(f.cust?' (sent '+hmT(f.cust)+')':'')};
+ const open=()=>{if(view!=='invoice')location.hash='#invoice';draw();if(!$('#dFin').open)$('#dFin').showModal()};
+ const mark=k=>{I.fin=Object.assign({},I.fin||{},{[k]:Date.now()});save();draw()};
+ $('#bFin').onclick=open;$('#finClose').onclick=()=>$('#dFin').close();
+ $('#finChk').onclick=e=>{const b=e.target.closest('[data-fx]');if(!b)return;const k=b.dataset.fx;$('#dFin').close();
+  const el=k==='sig'?$('#sigLock')||$('canvas'):k==='mats'?$('#iMats'):$('[data-i="'+k+'"]');if(el){el.scrollIntoView({block:'center'});try{if(el.focus&&k!=='mats'&&k!=='sig')el.focus()}catch(x){}}};
+ $('#finMe').onclick=async()=>{if(await savePdf())mark('me')};
+ $('#finText').onclick=async()=>{if(!(I.fin&&I.fin.me)&&!$('#finText').dataset.sure){$('#finText').dataset.sure=1;$('#finText').textContent='You haven\'t sent yourself a review copy. Tap again to text the customer anyway';setTimeout(()=>{delete $('#finText').dataset.sure;draw()},4000);return}
+  delete $('#finText').dataset.sure;if(await savePdf())mark('cust')};
+ $('#finMail').onclick=async e=>{e.preventDefault();if(await gmailDraft())mark('cust')};
+ $('#finDone').onclick=()=>{$('#dFin').close();newJob()};
+ return{open,draw}})();
+showCost(!!set0.showCost);stNext();drawHand();
 drawTiers();fill();route();
 if(!set0.book.length&&!localStorage.getItem('erh.skipStart')){const fr=$('#firstRun');fr.hidden=false;$('#bkFile').addEventListener('change',()=>fr.remove())}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
