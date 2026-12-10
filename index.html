@@ -584,6 +584,7 @@ button.dgb.none{border:1px dashed var(--rule)}
   <h3 style="margin:0">Saved jobs</h3>
   <p class="muted" id="safeJobsNote">Every change is saved on this phone and backed up to your Claude account a second later. Save the PDF to keep a permanent copy.</p>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="b p" id="bSaveJob">Save current job</button><button class="b" id="bRecover">Recover lost draft</button></div>
+  <div class="calq" style="margin-top:10px;padding:10px 12px;border:1px solid #c9d3e6;border-radius:8px;background:#f4f7fc"><b>📅 Work orders from your calendar</b><p class="muted" style="margin:4px 0 8px">New timed events (next 30 days) titled “Customer – job” show up here as OPEN jobs automatically when you open the app. No invoice number until you open the job to work it.</p><button class="b" id="bCalq" type="button">Check calendar now</button> <small id="calqMsg" class="muted"></small></div>
   <ul class="jobs" id="jobList"></ul>
   <label class="f" style="margin:8px 0">Business email (printed on PDFs and used for Zelle). Change only if it changes.<input type="email" id="bizEmail"></label>
   <fieldset style="margin:8px 0;border:1px solid #ccd;border-radius:6px"><legend><b>Payment options shown to customers</b></legend>
@@ -1289,7 +1290,7 @@ const isOpenJob=x=>!!(x&&x.inv&&x.inv.open);
 const openBadge=()=>{try{const k=jobs().filter(isOpenJob).length;$('#bJobs').textContent='Saved jobs'+(k?' ('+k+' open)':'')}catch(e){}};
 const isCxl=x=>!!(x&&x.inv&&x.inv.canceled);
 const cxlDay=c=>{try{return new Date(c.at).toLocaleDateString('en-US')}catch(e){return''}};
-const jobRow=(x,i)=>isCxl(x)?`<li class="cxl"><div><b><span class="tag">${x.inv.no?'VOID':'CANCELED'}</span>${x.inv.no?'I-'+esc(x.inv.no):'No # used'} ${esc(x.inv.billTo||'(no name)')}</b><small>Canceled ${esc(cxlDay(x.inv.canceled))}${x.inv.canceled.why?' · '+esc(x.inv.canceled.why):''} · not billed</small></div><button class="b" data-open="${i}">Open</button><button class="b" data-reopen="${i}">Reopen</button></li>`:`<li class="${isOpenJob(x)?'open':''}"><div><b>${isOpenJob(x)?'<span class="tag">OPEN</span>':''}${x.inv.no?'I-'+esc(x.inv.no):'No # yet'} ${esc(x.inv.billTo||'(no name)')}</b><small>${esc(x.inv.jobName||'')}${isOpenJob(x)&&x.inv.datePromised?' · planned '+esc(fmtD(x.inv.datePromised)):''} · ${m(x.total)} · saved ${esc(new Date(x.at).toLocaleString())}</small></div><button class="b" data-open="${i}">Open</button>${isOpenJob(x)?`<button class="b" data-done="${i}">✓ Finished</button><button class="b" data-cxl="${i}">✕ Cancel job</button>`:''}<button class="x" data-rm="${i}" aria-label="Delete">×</button></li>`;
+const jobRow=(x,i)=>isCxl(x)?`<li class="cxl"><div><b><span class="tag">${x.inv.no?'VOID':'CANCELED'}</span>${x.inv.no?'I-'+esc(x.inv.no):'No # used'} ${esc(x.inv.billTo||'(no name)')}</b><small>Canceled ${esc(cxlDay(x.inv.canceled))}${x.inv.canceled.why?' · '+esc(x.inv.canceled.why):''} · not billed</small></div><button class="b" data-open="${i}">Open</button><button class="b" data-reopen="${i}">Reopen</button></li>`:`<li class="${isOpenJob(x)?'open':''}"><div><b>${isOpenJob(x)?'<span class="tag">OPEN</span>':''}${x.inv.no?'I-'+esc(x.inv.no):'No # yet'} ${esc(x.inv.billTo||'(no name)')}</b><small>${x.inv.calId&&isOpenJob(x)?'📅 ':''}${esc(x.inv.jobName||'')}${isOpenJob(x)&&x.inv.datePromised?' · planned '+esc(fmtD(x.inv.datePromised)):''} · ${m(x.total)} · saved ${esc(new Date(x.at).toLocaleString())}</small></div><button class="b" data-open="${i}">Open</button>${isOpenJob(x)?`<button class="b" data-done="${i}">✓ Finished</button><button class="b" data-cxl="${i}">✕ Cancel job</button>`:''}<button class="x" data-rm="${i}" aria-label="Delete">×</button></li>`;
 const listJobs=()=>{const j=jobs(),op=j.map((x,i)=>[x,i]).filter(([x])=>isOpenJob(x)),dn=j.map((x,i)=>[x,i]).filter(([x])=>!isOpenJob(x)&&!isCxl(x)),cx=j.map((x,i)=>[x,i]).filter(([x])=>isCxl(x));openBadge();
  $('#jobList').innerHTML=j.length?(op.length?'<li class="jh">Open jobs (not finished yet)</li>'+op.map(([x,i])=>jobRow(x,i)).join('')+(dn.length?'<li class="jh">Finished</li>':''):'')+dn.map(([x,i])=>jobRow(x,i)).join('')+(cx.length?'<li class="jh">Canceled (not billed)</li>'+cx.map(([x,i])=>jobRow(x,i)).join(''):''):'<li class="muted">No saved jobs yet.</li>'};
 const markDone=(id,on)=>{const j=jobs(),x=j.find(v=>v.id===id);if(!x)return;x.inv.open=!on;if(on)x.inv.doneAt=Date.now();else delete x.inv.doneAt;x.at=Date.now();store.set('erh.jobs',j);try{SAFE.job(x)}catch(e){}if(draft.id===id){I.open=!on;if(on)I.doneAt=x.inv.doneAt;else delete I.doneAt;save()}listJobs()};
@@ -1388,7 +1389,7 @@ const SAFE=(()=>{let DEAD=new Set(store.get('erh.dead',[]).map(String)),setReady
   // if the screen is blank but an unsaved job exists, bring it back
   try{if(!hasContent(draft)){const js=jobs(),list=await all();const x=list.find(v=>hasContent(v)&&!DEAD.has(String(v.id))&&!js.some(j=>j.id===v.id&&(j.at||0)>=(v.at||0)-2000));
     if(x&&!hasContent(draft)&&Date.now()-(x.at||0)<4*864e5){load(x);toast('Brought back your unsaved job: I-'+(x.inv.no||'')+' '+(x.inv.billTo||''))}}}catch(e){}
-  flush();openBadge();try{OTHER.check()}catch(e){}};
+  flush();openBadge();try{OTHER.check()}catch(e){}try{window.__calq&&window.__calq.run(1)}catch(e){}};
  setTimeout(start,0);
  const force=()=>{lastKey='';flush()};
  return{flush,all,load,job,dropJob,force,db:()=>db}})();
@@ -1437,6 +1438,48 @@ const apLoad=async()=>{const day=$('#apDay').value||today(),msg=$('#apMsg'),ul=$
 $('#bAppt').onclick=()=>{if(!$('#apDay').value)$('#apDay').value=today();$('#dAppt').showModal();apLoad()};
 $('#apDay').onchange=apLoad;$('#apPrev').onclick=()=>{$('#apDay').value=isoDay($('#apDay').value||today(),-1);apLoad()};$('#apNext').onclick=()=>{$('#apDay').value=isoDay($('#apDay').value||today(),1);apLoad()};
 $('#apList').onclick=e=>{const b=e.target.closest('[data-ap]');if(b)fromAppt(apEvents[+b.dataset.ap])};$('#apClose').onclick=()=>$('#dAppt').close();
+/* ---------- calendar work orders -> open jobs (automatic) ---------- */
+const CALQ=(()=>{let busy=0,last=0;const DAYS=30;
+ const hash=s=>{let h=5381;for(const ch of String(s))h=((h*33)^ch.charCodeAt(0))>>>0;return h};
+ // same event = same job id on every device, so iPad and iPhone never make two copies
+ const jid=evId=>9e12+(hash(evId)%1e11)*10+7;
+ const isWO=ev=>{if(!ev||ev.status==='cancelled'||ev.recurringEventId)return false;const t=String(ev.summary||'').trim();if(!t||/^order feed$/i.test(t))return false;
+  const st=ev.start||{};if(!st.dateTime)return false; // all-day items (bills, reminders) are not work orders
+  if(ev.organizer&&ev.organizer.self===false)return false;if(ev.eventType&&ev.eventType!=='DEFAULT')return false;
+  const notes=stripHtml(ev.description);return /\s[–—-]\s/.test(t)||/^\s*(phone|problem)\s*:/im.test(notes)||/\bWO[-\s]?\d/i.test(t)};
+ const seen=()=>Array.isArray(set0.calSeen)?set0.calSeen:(set0.calSeen=[]);
+ const mark=id=>{const s=seen();if(!s.includes(id)){s.push(id);set0.calSeen=s.slice(-400);store.set('erh.settings2',set0)}};
+ const key=s=>String(s||'').trim().toLowerCase();
+ const build=ev=>{const e=parseEvent(ev),ni=blankInv();Object.assign(ni,{no:'',billTo:e.cust,address:e.address,city:e.city,phone:e.phone,email:e.email,jobName:e.job,desc:e.prob,datePromised:e.day,ampm:e.ampm,dateOrdered:today(),dateCompleted:e.day||today(),jobClass:e.com?'Com':'Res',pm:e.pm,bid:e.bid,svc:!e.pm&&!e.bid,svcPrice:e.pm||e.bid?'':ni.svcPrice,open:true,calId:ev.id,fromCal:Date.now()});
+  const wo=String(ev.summary||'').match(/\bWO[-\s]?[\w-]+/i);if(wo)ni.custOrder=wo[0];
+  const c=blankCost();c.no='';c.job=[e.cust,e.job].filter(Boolean).join(' / ');return{id:jid(ev.id),at:Date.now(),total:0,inv:ni,cost:c}};
+ const run=async(manual)=>{if(busy)return;if(!manual&&Date.now()-last<5*60e3)return;busy=1;last=Date.now();const msg=$('#calqMsg');const say=t=>{if(msg)msg.textContent=t};
+  try{const mc=await getMcp();if(!mc){say('Calendar check needs the app opened in Claude.');return}
+   if(!manual&&set0.calqOff){say('Automatic calendar check is off.');return}
+   if(manual)say('Checking your calendar…');
+   const d0=today(),inp={startTime:d0+'T00:00:00',endTime:isoDay(d0,DAYS)+'T00:00:00',orderBy:'startTime',pageSize:100};
+   const r=unwrap(typeof mc.server==='function'?await (await mc.server('Google Calendar')).list_events(inp):await mc.callTool('Google Calendar','list_events',inp));
+   const evs=(r.events||[]).filter(isWO);let js=jobs(),added=[],moved=0,linked=0;
+   for(const ev of evs){const e=parseEvent(ev),id=jid(ev.id);
+    let x=js.find(j=>j.inv&&j.inv.calId===ev.id)||js.find(j=>j.id===id);
+    if(!x&&e.cust){const k=key(e.cust);x=js.find(j=>j.inv&&!j.inv.calId&&key(j.inv.billTo)===k&&(isOpenJob(j)||(j.inv.datePromised&&j.inv.datePromised===e.day)))}
+    if(x){if(!x.inv.calId){x.inv.calId=ev.id;x.at=Date.now();linked++;try{SAFE.job(x)}catch(err){}}
+     // rescheduled before you worked it: move the planned date
+     else if(isOpenJob(x)&&!x.inv.no&&e.day&&x.inv.datePromised!==e.day){x.inv.datePromised=e.day;x.inv.ampm=e.ampm;x.inv.dateCompleted=e.day;x.at=Date.now();moved++;try{SAFE.job(x)}catch(err){}if(draft.id===x.id){I.datePromised=e.day;I.ampm=e.ampm;save()}}
+     mark(ev.id);continue}
+    if(seen().includes(ev.id))continue; // you deleted or canceled it once: don't bring it back
+    const nj=build(ev);js.unshift(nj);added.push(nj);mark(ev.id);try{SAFE.job(nj)}catch(err){}}
+   if(added.length||moved||linked){store.set('erh.jobs',js.slice(0,200));openBadge();if($('#dJobs').open)listJobs()}
+   set0.calqAt=Date.now();store.set('erh.settings2',set0);try{window.__setSoon&&window.__setSoon()}catch(err){}
+   const nm=added.map(j=>j.inv.billTo||'(no name)').join(', ');
+   if(added.length)toast('📅 '+added.length+' new job'+(added.length>1?'s':'')+' from your calendar: '+nm+'. See Saved jobs.');
+   say(added.length?'Added '+added.length+' open job'+(added.length>1?'s':'')+': '+nm+'.':(manual?'Up to date. No new work orders in the next '+DAYS+' days.':'Calendar checked '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.')+(moved?' '+moved+' moved to a new date.':''))}
+  catch(err){const c=err&&err.code;say(c==='declined'||c==='consent_declined'?'Calendar access was not allowed. Tap "Check calendar now" and choose Allow.':c==='server_not_connected'?'Google Calendar is not connected to your Claude account.':'Could not read the calendar ('+(c||(err&&err.message)||'error')+').')}
+  finally{busy=0}};
+ return{run,isWO,jid}})();
+window.__calq=CALQ;
+$('#bCalq').onclick=()=>CALQ.run(true);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){try{CALQ.run()}catch(e){}}});
 /* ---------- job clock: leave / arrive / depart / home ---------- */
 const CLK=[['leave','🚚 Leave for job','Left'],['arrive','📍 Arrived at job','Arrived'],['depart','🔧 Leaving job','Left job'],['home','🏠 Back home / next stop','Back']];
 const stops=()=>{const k=I.clock||{};return Array.isArray(k.stops)?k.stops:[]};
