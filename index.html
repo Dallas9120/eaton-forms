@@ -117,7 +117,7 @@ dialog::backdrop{background:#0007}
 .crow.tot{font-weight:900;border-bottom:3px solid var(--acc)}
 .jobs li .amt{font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums}
 .jobs li .ic{font-size:20px}
-.jobs li.jh{border:0;padding:6px 2px 0;font-weight:900;color:var(--acc);text-transform:uppercase;font-size:13px;letter-spacing:.04em}.jobs li.open{border:2px solid #e8912d;background:#fff7ec}.jobs .tag{display:inline-block;background:#e8912d;color:#fff;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:800;margin-right:6px}
+.jobs li.jh{border:0;padding:6px 2px 0;font-weight:900;color:var(--acc);text-transform:uppercase;font-size:13px;letter-spacing:.04em}.jobs li.open{border:2px solid #e8912d;background:#fff7ec}.jobs li.cxl{background:#f1f1f1;color:#555}.jobs li.cxl .tag{background:#777}#cxlBan{background:#fdecea;border:2px solid #c62828;border-radius:8px;padding:10px 12px;margin:0 0 10px;font-weight:700;color:#8e1b1b;display:flex;gap:10px;align-items:center;flex-wrap:wrap}#cxlBan[hidden]{display:none}#cxlBan button{margin-left:auto}#cxlWhy .b{margin:4px 6px 0 0}#cxlWhy .b.on{background:var(--acc);color:#fff}.jobs .tag{display:inline-block;background:#e8912d;color:#fff;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:800;margin-right:6px}
 .otbox{border:2px solid var(--acc);border-radius:12px;padding:12px;margin-bottom:6px;background:var(--field)}.otrow{display:flex;gap:8px}.otrow input{flex:1;font-size:22px!important;font-weight:800}.otrow button{flex:none}
 .bizrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:2px 0 10px}.bizrow .cats{display:flex;gap:6px}
 [hidden]{display:none!important}
@@ -196,6 +196,7 @@ button.dgb.none{border:1px dashed var(--rule)}
 <main>
 <!-- ================= INVOICE ================= -->
 <section id="vInv" class="sheet">
+  <div id="cxlBan" hidden><span id="cxlBanT"></span><button class="b" type="button" id="cxlBanRe">Reopen job</button></div>
   <div class="bar"><div><h2>Job invoice</h2><span class="muted" id="savedNote">Draft saves on this device as you type.</span></div>
     <label class="f" style="width:140px">Invoice # (I-)<input data-i="no" class="num" inputmode="numeric"></label></div>
   <div class="chips" style="margin:0 0 10px"><button class="b p" id="bAppt" type="button">Start invoice from appointment</button><button class="b" id="bBlank" type="button">Print blank forms</button></div>
@@ -589,6 +590,15 @@ button.dgb.none{border:1px dashed var(--rule)}
   <label class="f" style="margin:8px 0">Make checks payable to<input id="checkPayee"></label>
   <button class="b" id="payeeCo" type="button">Use company name</button> <button class="b" id="payeeMe" type="button">Use Dallas Eaton</button></fieldset>
   <button class="b" id="dClose">Close</button>
+</dialog>
+
+<dialog id="dCxl">
+  <h3 style="margin:0">Cancel this job?</h3>
+  <p id="cxlWho" style="font-weight:700;margin:6px 0"></p>
+  <p class="muted" id="cxlNum" style="margin:0 0 6px"></p>
+  <div id="cxlWhy"><b>Why?</b><br><button class="b" type="button">Customer canceled</button><button class="b" type="button">Fixed it themselves</button><button class="b" type="button">Went with someone else</button><button class="b" type="button">Will call back later</button><button class="b" type="button">Duplicate work order</button></div>
+  <label class="f" style="margin:8px 0">Reason (you can type your own)<input id="cxlTxt" placeholder="Customer canceled"></label>
+  <div class="qbtns"><button class="b p wide" type="button" id="cxlGo" style="background:#c62828;border-color:#c62828">Cancel job (not billed)</button><button class="b" type="button" id="cxlNo">Keep job</button></div>
 </dialog>
 
 <dialog id="dFin">
@@ -1196,7 +1206,7 @@ const totals=()=>{const t=calcI();{const ih=inclH(),e=$('#inclNote');e.textConte
  $('#dockSum').textContent=view==='cost'?'Profit '+m(pr):'Total '+m(t.total)};
 
 /* ---------- bind fixed fields ---------- */
-const fill=()=>{setTimeout(()=>{try{drawClock()}catch(e){}try{DG.draw()}catch(e){}},0);if(!I.jobClass)I.jobClass='Res';totals.labOpen=0;if(!C.lab.length)C.lab.push({date:today(),tech:'',d:'',h:'',r:''});$$('[data-i]').forEach(e=>{const k=e.dataset.i;if(e.type==='checkbox')e.checked=!!I[k];else if(e.type==='radio')e.checked=I[k]===e.value;else e.value=I[k]??''});
+const fill=()=>{setTimeout(()=>{try{cxlBan()}catch(e){}try{drawClock()}catch(e){}try{DG.draw()}catch(e){}},0);if(!I.jobClass)I.jobClass='Res';totals.labOpen=0;if(!C.lab.length)C.lab.push({date:today(),tech:'',d:'',h:'',r:''});$$('[data-i]').forEach(e=>{const k=e.dataset.i;if(e.type==='checkbox')e.checked=!!I[k];else if(e.type==='radio')e.checked=I[k]===e.value;else e.value=I[k]??''});
  $$('[data-c]').forEach(e=>{const k=e.dataset.c;if(e.type==='checkbox')e.checked=!!C[k];else if(e.type==='radio')e.checked=(C[k]||'RT')===e.value;else e.value=C[k]??''});$$('[data-s]').forEach(e=>e.value=set0[e.dataset.s]??'');Object.keys(defs).forEach(drawRows);lockSig(true);loadSig();totals()};
 document.addEventListener('input',e=>{const t=e.target;
  if(t.dataset.i){const k=t.dataset.i;I[k]=t.type==='checkbox'?t.checked:t.value}
@@ -1274,17 +1284,35 @@ addEventListener('hashchange',route);
 const jobs=()=>store.get('erh.jobs',[]);
 const isOpenJob=x=>!!(x&&x.inv&&x.inv.open);
 const openBadge=()=>{try{const k=jobs().filter(isOpenJob).length;$('#bJobs').textContent='Saved jobs'+(k?' ('+k+' open)':'')}catch(e){}};
-const jobRow=(x,i)=>`<li class="${isOpenJob(x)?'open':''}"><div><b>${isOpenJob(x)?'<span class="tag">OPEN</span>':''}${x.inv.no?'I-'+esc(x.inv.no):'No # yet'} ${esc(x.inv.billTo||'(no name)')}</b><small>${esc(x.inv.jobName||'')}${isOpenJob(x)&&x.inv.datePromised?' · planned '+esc(fmtD(x.inv.datePromised)):''} · ${m(x.total)} · saved ${esc(new Date(x.at).toLocaleString())}</small></div><button class="b" data-open="${i}">Open</button>${isOpenJob(x)?`<button class="b" data-done="${i}">✓ Finished</button>`:''}<button class="x" data-rm="${i}" aria-label="Delete">×</button></li>`;
-const listJobs=()=>{const j=jobs(),op=j.map((x,i)=>[x,i]).filter(([x])=>isOpenJob(x)),dn=j.map((x,i)=>[x,i]).filter(([x])=>!isOpenJob(x));openBadge();
- $('#jobList').innerHTML=j.length?(op.length?'<li class="jh">Open jobs (not finished yet)</li>'+op.map(([x,i])=>jobRow(x,i)).join('')+(dn.length?'<li class="jh">Finished</li>':''):'')+dn.map(([x,i])=>jobRow(x,i)).join(''):'<li class="muted">No saved jobs yet.</li>'};
+const isCxl=x=>!!(x&&x.inv&&x.inv.canceled);
+const cxlDay=c=>{try{return new Date(c.at).toLocaleDateString('en-US')}catch(e){return''}};
+const jobRow=(x,i)=>isCxl(x)?`<li class="cxl"><div><b><span class="tag">${x.inv.no?'VOID':'CANCELED'}</span>${x.inv.no?'I-'+esc(x.inv.no):'No # used'} ${esc(x.inv.billTo||'(no name)')}</b><small>Canceled ${esc(cxlDay(x.inv.canceled))}${x.inv.canceled.why?' · '+esc(x.inv.canceled.why):''} · not billed</small></div><button class="b" data-open="${i}">Open</button><button class="b" data-reopen="${i}">Reopen</button></li>`:`<li class="${isOpenJob(x)?'open':''}"><div><b>${isOpenJob(x)?'<span class="tag">OPEN</span>':''}${x.inv.no?'I-'+esc(x.inv.no):'No # yet'} ${esc(x.inv.billTo||'(no name)')}</b><small>${esc(x.inv.jobName||'')}${isOpenJob(x)&&x.inv.datePromised?' · planned '+esc(fmtD(x.inv.datePromised)):''} · ${m(x.total)} · saved ${esc(new Date(x.at).toLocaleString())}</small></div><button class="b" data-open="${i}">Open</button>${isOpenJob(x)?`<button class="b" data-done="${i}">✓ Finished</button><button class="b" data-cxl="${i}">✕ Cancel job</button>`:''}<button class="x" data-rm="${i}" aria-label="Delete">×</button></li>`;
+const listJobs=()=>{const j=jobs(),op=j.map((x,i)=>[x,i]).filter(([x])=>isOpenJob(x)),dn=j.map((x,i)=>[x,i]).filter(([x])=>!isOpenJob(x)&&!isCxl(x)),cx=j.map((x,i)=>[x,i]).filter(([x])=>isCxl(x));openBadge();
+ $('#jobList').innerHTML=j.length?(op.length?'<li class="jh">Open jobs (not finished yet)</li>'+op.map(([x,i])=>jobRow(x,i)).join('')+(dn.length?'<li class="jh">Finished</li>':''):'')+dn.map(([x,i])=>jobRow(x,i)).join('')+(cx.length?'<li class="jh">Canceled (not billed)</li>'+cx.map(([x,i])=>jobRow(x,i)).join(''):''):'<li class="muted">No saved jobs yet.</li>'};
 const markDone=(id,on)=>{const j=jobs(),x=j.find(v=>v.id===id);if(!x)return;x.inv.open=!on;if(on)x.inv.doneAt=Date.now();else delete x.inv.doneAt;x.at=Date.now();store.set('erh.jobs',j);try{SAFE.job(x)}catch(e){}if(draft.id===id){I.open=!on;if(on)I.doneAt=x.inv.doneAt;else delete I.doneAt;save()}listJobs()};
+const setCxl=(id,why)=>{const j=jobs(),x=j.find(v=>v.id===id);if(!x)return;const on=why!=null;
+ if(on){x.inv.canceled={at:Date.now(),why:String(why||'Customer canceled')};x.inv.wasOpen=!!x.inv.open;x.inv.open=false}else{x.inv.open=x.inv.wasOpen!==false;delete x.inv.canceled;delete x.inv.wasOpen}
+ x.at=Date.now();store.set('erh.jobs',j);try{SAFE.job(x)}catch(e){}try{BK.fromJob(x.id,x.inv,x.cost||blankCost(),on?0:n(x.total))}catch(e){}
+ if(draft.id===id){I.open=x.inv.open;if(on){I.canceled=x.inv.canceled;I.wasOpen=x.inv.wasOpen}else{delete I.canceled;delete I.wasOpen}save();fill()}listJobs()};
+const cxlAsk=id=>{const x=jobs().find(v=>v.id===id);if(!x)return;$('#cxlWho').textContent=(x.inv.no?'I-'+x.inv.no+' ':'')+(x.inv.billTo||'(no name)')+(x.inv.jobName?' · '+x.inv.jobName:'');
+ $('#cxlNum').textContent=x.inv.no?'I-'+x.inv.no+' stays in your records marked VOID, so your invoice numbers have no gaps. The customer is not billed.':'No invoice number was used. The job stays in your records marked CANCELED.';
+ $('#cxlTxt').value='';document.querySelectorAll('#cxlWhy .b').forEach(b=>b.classList.remove('on'));$('#dCxl').dataset.id=id;$('#dCxl').showModal()};
+$('#cxlWhy').onclick=e=>{const b=e.target.closest('.b');if(!b)return;document.querySelectorAll('#cxlWhy .b').forEach(v=>v.classList.toggle('on',v===b));$('#cxlTxt').value=b.textContent};
+$('#cxlNo').onclick=()=>$('#dCxl').close();
+$('#cxlGo').onclick=()=>{const id=+$('#dCxl').dataset.id,x=jobs().find(v=>v.id===id);$('#dCxl').close();if(!x)return;setCxl(id,$('#cxlTxt').value.trim()||'Customer canceled');
+ undoBar((x.inv.no?'I-'+x.inv.no+' ':'')+(x.inv.billTo||'')+' canceled. Not billed.',()=>setCxl(id,null))};
+const cxlBan=()=>{const b=$('#cxlBan');if(!b)return;const c=I&&I.canceled;b.hidden=!c;if(c)$('#cxlBanT').textContent=(I.no?'VOID · I-'+I.no:'CANCELED')+' · canceled '+cxlDay(c)+(c.why?' · '+c.why:'')+'. Not billed. Do not send.'};
+$('#cxlBanRe').onclick=()=>{if(!I.canceled)return;if(!jobs().some(v=>v.id===draft.id))saveJob();setCxl(draft.id,null);toast('Job reopened')};
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#bText,#bMail,#bBoth,#bFin');if(b&&I&&I.canceled){e.stopImmediatePropagation();e.preventDefault();toast('This job is canceled. Tap Reopen job at the top first.')}},true);
 const saveJob=()=>{const j=jobs().filter(x=>x.id!==draft.id);j.unshift({id:draft.id,at:Date.now(),total:calcI().total,inv:I,cost:C});store.set('erh.jobs',j.slice(0,200));
  set0.nextInv=Math.max(set0.nextInv,n(I.no)+1);set0.nextCost=Math.max(set0.nextCost,n(C.no)+1);store.set('erh.settings2',set0);try{BK.fromJob(draft.id,I,C,calcI().total)}catch(e){}try{SAFE.job(j[0])}catch(e){}openBadge()};
 $('#bJobs').onclick=()=>{listJobs();$('#dJobs').showModal()};$('#dClose').onclick=()=>$('#dJobs').close();
 $('#bSaveJob').onclick=()=>{saveJob();listJobs();toast('Job saved on this device')};
 $('#jobList').onclick=e=>{const o=e.target.closest('[data-open]'),r=e.target.closest('[data-rm]');
+ const cx=e.target.closest('[data-cxl]');if(cx){const x=jobs()[+cx.dataset.cxl];if(x)cxlAsk(x.id);return}
+ const ro=e.target.closest('[data-reopen]');if(ro){const x=jobs()[+ro.dataset.reopen];if(x){setCxl(x.id,null);toast('Reopened '+(x.inv.no?'I-'+x.inv.no+' ':'')+(x.inv.billTo||''))}return}
  const dn=e.target.closest('[data-done]');if(dn){const x=jobs()[+dn.dataset.done];if(!x)return;if(!dn.dataset.sure){dn.dataset.sure=1;dn.textContent='Tap again: finished';return}markDone(x.id,true);undoBar('I-'+(x.inv.no||'')+' '+(x.inv.billTo||'')+' marked finished.',()=>markDone(x.id,false));return}
- if(o){const x=jobs()[+o.dataset.open];if(hasContent(draft)&&draft.id!==x.id)saveJob();draft={id:x.id,inv:x.inv,cost:x.cost||blankCost()};I=draft.inv;C=draft.cost;if(!I.no){I.no=String(n(set0.nextInv)||1);C.no=I.no}save();fill();$('#dJobs').close();scrollTo(0,0);toast('Opened I-'+I.no+' '+(I.billTo||'')+(I.open?' (open job)':''))}
+ if(o){const x=jobs()[+o.dataset.open];if(hasContent(draft)&&draft.id!==x.id)saveJob();draft={id:x.id,inv:x.inv,cost:x.cost||blankCost()};I=draft.inv;C=draft.cost;if(!I.no&&!I.canceled){I.no=String(n(set0.nextInv)||1);C.no=I.no}save();fill();$('#dJobs').close();scrollTo(0,0);toast('Opened I-'+I.no+' '+(I.billTo||'')+(I.open?' (open job)':''))}
  if(r){const li=r.closest('li');if(r.dataset.sure){const j=jobs();try{BK.dropJob(j[+r.dataset.rm].id)}catch(e){}try{SAFE.dropJob(j[+r.dataset.rm].id)}catch(e){}const gone=j[+r.dataset.rm];j.splice(+r.dataset.rm,1);store.set('erh.jobs',j);giveBack(gone);listJobs()}else{r.dataset.sure=1;r.textContent='Delete?';r.style.width='auto';r.style.fontSize='14px'}}};
 const giveBack=g=>{try{const no=n(g&&g.inv&&g.inv.no);if(!no)return;const hi=Math.max(0,...jobs().map(x=>n(x.inv&&x.inv.no)));
  if(no>hi&&n(set0.nextInv)===no+1&&!(hasContent(draft)&&n(I.no)>=no&&draft.id!==g.id)){set0.nextInv=no;set0.nextCost=Math.min(n(set0.nextCost),no)||no;store.set('erh.settings2',set0);if(!hasContent(draft)||draft.id===g.id){I.no=C.no=String(no)}fill();toast('I-'+no+' deleted. The next new invoice is I-'+no+' again.')}}catch(e){}};
@@ -1483,7 +1511,7 @@ const brand=(d,title,sub)=>{const L=36,R=576;d.setLineWidth(.6);try{d.addImage(L
  d.setTextColor(...NAVY);d.setFont('helvetica','bold');d.setFontSize(18);d.text(title,R,46,{align:'right'});d.setFontSize(11);d.text(sub,R,62,{align:'right'});d.setTextColor(0);
  d.setDrawColor(150);d.line(L,98,R,98);d.setDrawColor(0)};
 const navyBar=(d,x,y,w,h)=>{d.setFillColor(...NAVY);d.setDrawColor(...NAVY);d.rect(x,y,w,h,'FD');d.setDrawColor(0);d.setTextColor(255);d.setFont('helvetica','bold')};
-const watermark=(d,noNum)=>{const N=d.getNumberOfPages();for(let i=1;i<=N;i++){d.setPage(i);try{d.saveGraphicsState();d.setGState(new d.GState({opacity:.07}));d.addImage(WM,'PNG',156,246,300,300);d.restoreGraphicsState()}catch(e){}
+const watermark=(d,noNum)=>{const N=d.getNumberOfPages(),vd=!noNum&&I&&I.canceled;for(let i=1;i<=N;i++){d.setPage(i);if(vd){try{d.saveGraphicsState();d.setGState(new d.GState({opacity:.25}));d.setFont('helvetica','bold');d.setFontSize(110);d.setTextColor(198,40,40);d.text(I.no?'VOID':'CANCELED',306,470,{align:'center',angle:30});d.restoreGraphicsState();d.setFont('helvetica','bold');d.setFontSize(9);d.setTextColor(198,40,40);d.text('Canceled '+cxlDay(I.canceled)+(I.canceled.why?': '+I.canceled.why:'')+'. Not billed.',306,770,{align:'center'});d.setTextColor(0)}catch(e){}}try{d.saveGraphicsState();d.setGState(new d.GState({opacity:.07}));d.addImage(WM,'PNG',156,246,300,300);d.restoreGraphicsState()}catch(e){}
  if(!noNum){d.setFont('helvetica','normal');d.setFontSize(7.5);d.setTextColor(120);d.text('Page '+i+' of '+N,576,778,{align:'right'});d.setTextColor(0)}}return d};
 const fee=(t,p,f)=>Math.round((t*(1+p)+f)*100)/100;
 function pdfInvoice(o={},I=o.blank?blankPrintInv():curI()){const{jsPDF}=window.jspdf,B=!!o.blank,d=o.d||new jsPDF({unit:'pt',format:'letter',compress:true}),t=B?{svc:0,lab:0,mat:0,tax:0,total:0,mech:0,ot:0,help:0}:calcI(),L=36,R=576,W=R-L,M=v=>B?'':m(v),inclH_=()=>B?0:inclH();if(o.d)d.addPage();
@@ -1997,7 +2025,7 @@ const fromJob=(jid,Iv,Cv,total)=>{const d=Iv.dateCompleted||today(),who=[Iv.bill
  const ck=Iv.clock||{},cst=Array.isArray(ck.stops)?ck.stops:[],odo=n(ck.os)&&n(ck.oe)>n(ck.os)&&Cv.clkMi,side=Math.round(cst.reduce((t,s)=>t+(n(s.oa)&&n(s.ob)>n(s.oa)?n(s.ob)-n(s.oa):0),0)*10)/10;
  up('jm'+jid,n(Cv.miles)>0?{k:'mile',biz:'hvac',d,mi:n(Cv.miles),why:'Job I-'+Iv.no+(who?': '+who:'')+(odo&&side?' (side stops left out)':''),...(odo?{os:String(n(ck.os)),oe:String(n(ck.oe))}:{})}:null);
  up('jd'+jid,side>0&&ck.delLog!==false?{k:'mile',biz:'del',d,mi:side,why:'DoorDash / side stop during job I-'+Iv.no+' trip'}:null);
- up('ji'+jid,(Iv.billTo&&total>0)?{k:'inc',biz:'hvac',d,amt:r2(total),who:'Invoice I-'+Iv.no+' · '+Iv.billTo}:null)};
+ up('ji'+jid,(Iv.billTo&&total>0&&!Iv.canceled)?{k:'inc',biz:'hvac',d,amt:r2(total),who:'Invoice I-'+Iv.no+' · '+Iv.billTo}:null)};
 const dropJob=jid=>{rm('jm'+jid);rm('ji'+jid);rm('jd'+jid)};
 const refresh=()=>{if(view==='log')renderLog();if(view==='reports')renderRep()};
 Y(cy);Y(cy-1);setBiz(biz);$('#rBiz').value=biz;['#mDate','#eDate','#iDate'].forEach(k=>$(k).value=today());setMode(mode);syncNote();
