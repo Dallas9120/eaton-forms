@@ -1677,8 +1677,8 @@ $('#iMats').addEventListener('change',e=>{const t=e.target;if(t.dataset.cp==null
  drawRows('iMats');totals();save();toast(t.checked?(n(r.fr)?'Customer part: billing labor only, '+m(r.p):'Customer provided: listed at $0'):'Billing this line again')});
 /* ---------- price book tab ---------- */
 const PBM={RT:1,OT:1.5,DT:2};
-const pbPrice=(it,mu,x)=>n(it.f)?n(it.f):ceil5(taxed(n(it.c))*multFor(taxed(n(it.c)))+(n(it.h)+x)*frBase()*mu);
-const pbPr=it=>{if(n(it.f))return `<span>Fixed price <b>${m(n(it.f))}</b> (same at RT, OT, DT)</span>`;const dx=n(it.x);return Object.entries(PBM).map(([k,mu])=>`<span>${k} <b>${m(pbPrice(it,mu,0))}</b></span>`).join('')+(dx?`<span class="muted">Difficult access (+${dx} h): RT ${m(pbPrice(it,1,dx))} · OT ${m(pbPrice(it,1.5,dx))} · DT ${m(pbPrice(it,2,dx))}</span>`:'')+`<span class="muted">Markup ${multFor(n(it.c))}× on parts</span>`};
+const pbPrice=(it,mu,x)=>{if(it.sv)return ceil5(n(it.f)*mu);const v=n(it.f)?n(it.f):ceil5(taxed(n(it.c))*multFor(taxed(n(it.c)))+(n(it.h)+x)*frBase()*mu);return /^PM/.test(it.g||'')?v:feeUp(v)};
+const pbPr=it=>{if(n(it.f)&&!it.sv)return `<span>Customer pays <b>${m(pbPrice(it,1,0))}</b> (same at RT, OT, DT)</span>`;const dx=n(it.x);return Object.entries(PBM).map(([k,mu])=>`<span>${k} <b>${m(pbPrice(it,mu,0))}</b></span>`).join('')+(dx?`<span class="muted">Difficult access (+${dx} h): RT ${m(pbPrice(it,1,dx))} · OT ${m(pbPrice(it,1.5,dx))} · DT ${m(pbPrice(it,2,dx))}</span>`:'')+`<span class="muted">Markup ${multFor(n(it.c))}× on parts</span>`};
 const pbCats=()=>[...new Set(set0.book.map(it=>it.g||'Other'))].sort();
 const FLAG='__flag';
 const pbOpts=()=>{const cs=pbCats(),sel=$('#pbCat'),cur=sel.value,nf=set0.book.filter(it=>it.fl).length;
@@ -1694,9 +1694,9 @@ const pbBody=(it)=>`<div class="pb">
   <label class="f w2">Your part cost $<input class="num" inputmode="decimal" data-pf="c" value="${esc(it.c)}"></label>
   <label class="f w2">Book hours<input class="num" inputmode="decimal" data-pf="h" value="${esc(it.h)}"></label>
   <label class="f w2">Difficult access + hours<input class="num" inputmode="decimal" data-pf="x" value="${esc(it.x??'')}"></label>
-  <label class="f w2">Fixed price $ (optional)<input class="num" inputmode="decimal" data-pf="f" value="${esc(it.f||'')}" placeholder="none"></label>
+  <label class="f w2">${it.sv?'Price $ (customer pays this)':'Fixed price $ (optional, card fee added)'}<input class="num" inputmode="decimal" data-pf="f" value="${esc(it.f||'')}" placeholder="none"></label>
   <div class="pr">${pbPr(it)}</div>
-  <div class="act"><button class="b" type="button" data-pbinv>${I.jobClass==='Com'?'Add part to invoice (commercial)':'Add to invoice ('+esc(I.rt||'RT')+')'}</button><button class="x" type="button" data-pbdel aria-label="Delete repair">×</button></div></div>`;
+  <div class="act"><button class="b" type="button" data-pbinv>${I.jobClass==='Com'&&!isCFR(it)?'Add part to invoice (commercial)':'Add to invoice ('+esc(I.rt||'RT')+')'}</button><button class="x" type="button" data-pbdel aria-label="Delete repair">×</button></div></div>`;
 let pbShow=60;
 const drawPB=(full)=>{$('#pbRate').textContent='flat-rate labor RT '+m(frBase())+'/hr'+(n(set0.frLab)?'':' (same as your hourly rate)')+' (OT ×1.5, DT ×2); part costs get +'+n(set0.buyTax)+'% sales tax you pay before markup';pbOpts();if(full)pbShow=60;
  const q=$('#pbQ').value.trim().toLowerCase(),cat=$('#pbCat').value;let last=null;
@@ -1713,7 +1713,7 @@ $('#pbList').addEventListener('click',e=>{if(e.target.id==='pbMore'){pbShow+=100
  const card=e.target.closest('[data-pb]');if(!card)return;const i=+card.dataset.pb,it=set0.book[i];
  if(e.target.closest('[data-pbok]')){delete it.fl;saveBook();e.target.closest('p').remove();card.querySelector('summary').innerHTML=pbSum(it);pbOpts();return}
  if(e.target.closest('[data-pbdel]')){const b=e.target.closest('[data-pbdel]');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Delete?';b.style.width='auto';return}set0.book.splice(i,1);saveBook();drawPB();toast('Deleted: '+it.n);return}
- if(e.target.closest('[data-pbinv]')&&I.jobClass==='Com'){addPart(it);return}
+ if(e.target.closest('[data-pbinv]')&&I.jobClass==='Com'&&!isCFR(it)){addPart(it);return}
  if(e.target.closest('[data-pbinv]')){I.mats=I.mats.filter(r=>r.d||n(r.q)||n(r.p));const pr=flatPrice(it,0);I.mats.push(flatLine(it,0,it.n));drawRows('iMats');totals();save();toast('Added to invoice: '+it.n+' '+m(pr)+svNote(it))}});
 $('#pbAdd').onclick=()=>{const cat=$('#pbCat').value,g=cat&&cat!==FLAG?cat:'Other';set0.book.push({n:'',g,c:'',h:'.25',x:'.5'});saveBook();$('#pbQ').value='';$('#pbCat').value='';pbShow=1e9;drawPB();
  const c=$('#pbList').querySelector(`[data-pb="${set0.book.length-1}"]`);if(c){c.open=true;c.scrollIntoView({block:'center'});setTimeout(()=>{const i=c.querySelector('input[data-pf=n]');i&&i.focus()},50)}};
