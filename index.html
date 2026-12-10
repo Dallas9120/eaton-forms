@@ -181,8 +181,11 @@ button.dgb.none{border:1px dashed var(--rule)}
  <div style="background:#fff;border-radius:12px;max-width:420px;padding:20px;font:16px Arial;color:#222">
   <h2 style="margin:0 0 8px;color:#1f3864">Bring in your records</h2>
   <p style="margin:0 0 12px">Load your latest <b>Eaton records backup</b> file. It brings your price book, rates, invoice numbers, saved jobs and mileage/expense records onto this phone.</p>
-  <p style="margin:0 0 14px;color:#555;font-size:14px">Tap the button, then Browse &rarr; Google Drive (folder Eaton Records Backups) or Files.</p>
-  <label for="bkFile" class="b p" style="display:block;text-align:center;font-size:18px;padding:12px">Load backup file</label>
+  <p style="margin:0 0 6px"><b>Easiest:</b> paste your <b>sync link</b> and everything comes in from the Claude app by itself, now and every time you open this app.</p>
+  <input id="frSync" type="url" inputmode="url" autocomplete="off" placeholder="Paste your sync link here" style="width:100%;min-height:48px;font-size:16px;margin:0 0 8px;box-sizing:border-box">
+  <button type="button" class="b p" style="display:block;width:100%;font-size:18px;padding:12px" onclick="(async()=>{const ok=await window.__sync.setUrl(document.getElementById('frSync').value);if(ok){const f=document.getElementById('firstRun');if(f)f.remove()}})()">Turn on auto sync</button>
+  <p style="margin:14px 0 6px;color:#555;font-size:14px">Or load a backup file: tap the button, then Browse &rarr; Google Drive (folder Eaton Records Backups) or Files.</p>
+  <label for="bkFile" class="b" style="display:block;text-align:center;font-size:18px;padding:12px">Load backup file</label>
   <button type="button" class="b" style="display:block;width:100%;margin-top:10px" onclick="localStorage.setItem('erh.skipStart','1');document.getElementById('firstRun').remove()">Skip for now</button>
  </div></div>
 <header class="top">
@@ -190,7 +193,7 @@ button.dgb.none{border:1px dashed var(--rule)}
   <p class="addr">3873 Austin Tracy Rd. Austin, KY 42123 · (270) 681-2925 · (270) 404-1613 · Master License HM06251</p></div></div>
   <nav class="tabs"><a href="#invoice" id="tInv">Job invoice</a><a href="#diag" id="tDiag">Diagnostic report</a><a href="#cost" id="tCost">Job cost sheet</a><a href="#log" id="tLog">Miles + expenses</a><a href="#reports" id="tRep">Reports</a><a href="#book" id="tBook">Price book</a></nav>
 </header>
-<div id="stBar"><span id="stWhere"></span><span id="stNext"></span><span id="stBk"></span><button class="b" id="stSwitch" type="button">⇄ Switch app</button></div>
+<div id="stBar"><span id="stWhere"></span><span id="stNext"></span><span id="stBk"></span><span id="stSync" hidden style="cursor:pointer"></span><button class="b" id="stSwitch" type="button">⇄ Switch app</button></div>
 <div id="stWarn" class="stWarn" hidden></div>
 
 <main>
@@ -614,6 +617,13 @@ button.dgb.none{border:1px dashed var(--rule)}
 
 <dialog id="dSw">
   <h3 style="margin:0" id="swTitle">Switch app</h3>
+  <div id="swSync" style="border:2px solid var(--acc);border-radius:10px;padding:10px 12px;margin:10px 0 14px">
+   <b>Auto sync</b> <span id="swSyncSt" class="muted"></span>
+   <p class="muted" id="swSyncInfo" style="margin:6px 0"></p>
+   <div id="swSyncLink" hidden><input id="swSyncUrl" type="url" inputmode="url" autocomplete="off" placeholder="Paste your sync link here" style="width:100%;min-height:48px;font-size:16px;margin-bottom:8px"><button class="b p" id="swSyncSave" type="button">Turn on auto sync</button></div>
+   <p style="margin:6px 0 0;display:flex;gap:8px;flex-wrap:wrap"><button class="b p" id="swSyncNow" type="button">Sync now</button><button class="b" id="swSyncChg" type="button" hidden>Change sync link</button></p>
+  </div>
+  <p style="margin:0"><b id="swOld">Or use a handoff file:</b></p>
   <p class="muted" id="swInfo"></p>
   <p><button class="b p" id="swGo" type="button">Hand off</button></p>
   <p class="muted" id="swGoHint"></p>
@@ -1145,7 +1155,7 @@ const blankInv=()=>({no:String(set0.nextInv),custOrder:'',dateOrdered:today(),ta
 const blankCost=()=>({no:String(set0.nextInv),job:'',mats:[{q:'',part:'',d:'',p:'',c:''},{q:'',part:'',d:'',p:'',c:''},{q:'',part:'',d:'',p:'',c:''}],out:[{d:'',a:'',c:''}],lab:[{date:today(),tech:'',d:'',h:'',r:''}],rt:'RT',travelHrs:'',miles:'',permits:'',svcChg:'',cardFee:false,live:1});
 const hasContent=d=>{try{const i=d&&d.inv,c=d&&d.cost;if(!i)return false;return !!((i.diag&&((i.diag.photos||[]).length||i.diag.find||i.diag.work||Object.keys(i.diag.r||{}).length||Object.keys(i.diag.ck||{}).length))||i.billTo||i.address||i.phone||i.desc||i.jobName||(i.mats||[]).some(r=>r.d||n(r.p))||n(i.mechHrs)||(i.clock&&Object.keys(i.clock).length)||(i.strokes&&i.strokes.length)||(c&&((c.mats||[]).some(r=>r.d||n(r.c))||(c.lab||[]).some(r=>n(r.h)))))}catch(e){return false}};
 if(!set0.reset1290){set0.reset1290=1;set0.nextInv=1290;set0.nextCost=1290;store.set('erh.settings2',set0);if(!hasContent(store.get('erh.draft2',null)))store.set('erh.draft2',null)}
-let draft=store.get('erh.draft2',null)||{id:Date.now(),inv:blankInv(),cost:blankCost()};
+let draft=store.get('erh.draft2',null)||{id:Date.now(),inv:blankInv(),cost:blankCost()};const D0AT=(draft&&draft.at)||0;
 if(!set0.feeIn1){set0.feeIn1=1;if(set0.feeIn==null)set0.feeIn='1';if(n(set0.svcRT)===150)set0.svcRT='160';store.set('erh.settings2',set0);if(draft.inv&&!draft.inv.billTo&&n(draft.inv.svcPrice)===150){draft.inv.svcPrice=set0.svcRT;store.set('erh.draft2',draft)}}
 if(!set0.rates3d){set0.rates3d=1;store.set('erh.settings2',set0);if(draft.inv&&!draft.inv.billTo&&n(draft.inv.svcPrice)===98){draft.inv.svcPrice=set0.svcRT;store.set('erh.draft2',draft)}}
 let I=draft.inv,C=draft.cost;
@@ -2367,6 +2377,123 @@ const HO=(()=>{
   $('#dSw').showModal()};
  $('#swGo').onclick=go;$('#swClose').onclick=()=>$('#dSw').close();
  return{pack,load}})();
+/* ---------- 2026-12-10 auto sync: Claude app <-> red E through your Google Drive (no handoff files) ---------- */
+const SYNC=(()=>{
+ const ME=APP_COPY==='claude'?'claude':APP_COPY==='phone'?'phone-'+DEV.replace(/[^A-Za-z]/g,''):'';
+ const L={get:(k,d)=>store.get(k,d),set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+ const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)+'.'+s.length};
+ const url=()=>APP_COPY==='phone'?String(L.get('erh.syncUrl','')||''):'';
+ const on=()=>APP_COPY==='claude'||(APP_COPY==='phone'&&/^https:\/\/script\.google(usercontent)?\.com\//.test(url()));
+ let iv=0,paused=0,busy=Promise.resolve(),lastPushH=L.get('erh.syncPushH',''),lastPushT=0,lastPull=0,state='',stT=0,claudeFiles=[],folderId=L.get('erh.syncFolder','');
+ const st=(t,bad)=>{state=t;const e=$('#stSync');if(e){e.textContent=t;e.style.color=bad?'#e33326':'#1a7f37';e.hidden=false}const d=$('#swSyncSt');if(d)d.textContent=t};
+ const dkey=()=>hasContent(draft)?JSON.stringify({i:I,c:C}):'';
+ const skey=()=>{const o=Object.assign({},set0);delete o.handoff;return JSON.stringify(o)};
+ // when the job on screen and the settings last REALLY changed (opening the app is not a change)
+ const track=()=>{const id=String(draft.id||''),h=hash(dkey()),d=L.get('erh.syncD',null);
+  if(!d)L.set('erh.syncD',{id,h,at:D0AT||draft.at||1});
+  else if(d.id!==id){const jb=jobs().find(x=>String(x.id)===id);L.set('erh.syncD',{id,h,at:jb&&jb.at||Date.now()})}
+  else if(d.h!==h)L.set('erh.syncD',{id,h,at:Date.now()});
+  const sh=hash(skey()),s=L.get('erh.syncS',null);
+  if(!s)L.set('erh.syncS',{h:sh,at:APP_COPY==='claude'?2:1});else if(s.h!==sh)L.set('erh.syncS',{h:sh,at:Date.now()})};
+ const pack=()=>{track();const d=L.get('erh.syncD',{}),s=L.get('erh.syncS',{});
+  return{app:'Eaton Field Forms',version:1,saved:new Date().toISOString(),sync:{src:ME,dev:DEV,copy:APP_COPY,setAt:s.at||1,draftAt:d.at||1},
+   settings:Object.assign({},set0,{bizEmail:set0.bizEmail||BIZ(),handoff:undefined}),jobs:jobs(),dead:store.get('erh.dead',[]),books:BK.allBooks(),
+   draft:hasContent(draft)?{id:draft.id,at:d.at||1,inv:I,cost:C}:null}};
+ const refresh=()=>{store.set('erh.settings2',set0);save();try{drawTiers()}catch(e){}try{drawPB()}catch(e){}try{showCost(!!set0.showCost)}catch(e){}
+  try{$('#bizEmail').value=set0.bizEmail||'';$('#zelleOn').checked=!!ZEL();$('#checkPayee').value=PAYEE()}catch(e){}
+  try{BK.after()}catch(e){}fill();route();try{openBadge()}catch(e){}};
+ const openDraft=x=>{if(hasContent(draft)&&String(draft.id)!==String(x.id))saveJob();draft={id:x.id,inv:x.inv,cost:x.cost||blankCost()};I=draft.inv;C=draft.cost};
+ // bring in what the other copy sent
+ const apply=j=>{if(!j||j.app!=='Eaton Field Forms'||!j.sync||!j.sync.src||j.sync.src===ME)return'';
+  track();const msgs=[];
+  const deadNow=new Set(store.get('erh.dead',[]).map(String));
+  let have=jobs(),nj=0;
+  (j.dead||[]).forEach(id=>{id=String(id);if(deadNow.has(id))return;deadNow.add(id);try{SAFE.dropJob(id)}catch(e){}const k=have.findIndex(h=>String(h.id)===id);if(k>=0){have.splice(k,1);nj++}});
+  (j.jobs||[]).forEach(x=>{if(!x||!x.id||!x.inv||deadNow.has(String(x.id)))return;const k=have.findIndex(h=>String(h.id)===String(x.id));
+   if(k<0){have.push(x);nj++;try{SAFE.job(x)}catch(e){}}else if((x.at||0)>(have[k].at||0)){have[k]=x;nj++;try{SAFE.job(x)}catch(e){}}});
+  have.sort((a,b)=>(b.at||0)-(a.at||0));store.set('erh.jobs',have.slice(0,200));if(nj)msgs.push(nj+' saved job'+(nj===1?'':'s'));
+  let nb=0;try{nb=BK.mergeBooks(j.books)}catch(e){}if(nb)msgs.push(nb+' miles/expense record'+(nb===1?'':'s'));
+  const fs=j.settings&&typeof j.settings==='object'?j.settings:null,ls=L.get('erh.syncS',{at:1});
+  if(fs&&Array.isArray(fs.book)&&fs.book.length&&(j.sync.setAt||0)>(ls.at||0)){const hi=Math.max(n(set0.nextInv),n(fs.nextInv)),hc=Math.max(n(set0.nextCost),n(fs.nextCost));
+   Object.keys(set0).forEach(k=>{if(!(k in fs))delete set0[k]});Object.assign(set0,fs,{nextInv:hi,nextCost:hc});delete set0.handoff;
+   L.set('erh.syncS',{h:hash(skey()),at:j.sync.setAt});msgs.push('rates and price book')}
+  if(fs){set0.nextInv=Math.max(n(set0.nextInv),n(fs.nextInv));set0.nextCost=Math.max(n(set0.nextCost),n(fs.nextCost))}
+  set0.nextInv=Math.max(n(set0.nextInv),...jobs().map(x=>n(x.inv&&x.inv.no)+1));
+  if(set0.handoff){delete set0.handoff;try{unwarn()}catch(e){}}
+  const rd=j.draft,ld=L.get('erh.syncD',{at:1});let ask=null;
+  if(rd&&rd.inv&&hasContent(rd)&&!deadNow.has(String(rd.id))){
+   const same=String(rd.id)===String(draft.id);
+   if(same&&(rd.at||0)>(ld.at||0)+1000){openDraft(rd);msgs.push('the job on screen')}
+   else if(!same&&!hasContent(draft)&&(rd.at||0)>(ld.at||0)){openDraft(rd);msgs.push('opened I-'+(rd.inv.no||'')+' '+(rd.inv.billTo||''))}
+   else if(!same&&(rd.at||0)>(ld.at||0)&&Date.now()-(rd.at||0)<4*864e5)ask=rd;
+   if(msgs.length&&String(draft.id)===String(rd.id))L.set('erh.syncD',{id:String(rd.id),h:hash(dkey()),at:rd.at||Date.now()})}
+  if(!msgs.length){store.set('erh.settings2',set0);try{stNext()}catch(e){}}else refresh();
+  if(String(draft.id)===String(rd&&rd.id))L.set('erh.syncD',{id:String(draft.id),h:hash(dkey()),at:rd.at||Date.now()});
+  {const s2=L.get('erh.syncS',{at:1});L.set('erh.syncS',{h:hash(skey()),at:s2.at})}
+  const from=j.sync.copy==='claude'?'Claude app':'red E'+(j.sync.dev?' on your '+j.sync.dev:'');
+  if(ask){const k=ask;warn('Your '+esc(from)+' has a newer job open: I-'+esc(k.inv.no||'')+' '+esc(k.inv.billTo||'')+' ('+esc(dayT(k.at))+').',
+   [['Open it here',()=>{unwarn();openDraft(k);L.set('erh.syncD',{id:String(k.id),h:'',at:k.at});refresh();L.set('erh.syncD',{id:String(k.id),h:hash(dkey()),at:k.at});toast('Opened I-'+(I.no||'')+' from your '+from)},1],['Not now',()=>unwarn()]])}
+  return msgs.length?'Updated from '+from+': '+msgs.join(', ')+'.':''};
+ /* ----- Claude app: your Google Drive connector ----- */
+ const U=p=>{if(p&&p.payload!==undefined)p=p.payload;if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){}}if(p&&p.structuredContent)p=p.structuredContent;
+  if(p&&Array.isArray(p.content)&&!p.files&&!p.id){const t=p.content.map(c=>c.text||'').join('');try{p=JSON.parse(t)}catch(e){}}return p||{}};
+ const call=async(tool,inp)=>{const mc=await getMcp();if(!mc)throw{code:'no_mcp'};return typeof mc.server==='function'?await (await mc.server('Google Drive'))[tool](inp):await mc.callTool('Google Drive',tool,inp)};
+ const b64=s=>{try{const bin=atob(String(s).replace(/\s+/g,''));const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new TextDecoder().decode(u)}catch(e){return null}};
+ const findJson=(v,depth)=>{if(depth>6||v==null)return null;
+  if(typeof v==='string'){const t=v.trim();if(t[0]==='{'){try{const o=JSON.parse(t);if(o&&o.app==='Eaton Field Forms')return o;const r=findJson(o,depth+1);if(r)return r}catch(e){}}
+   else if(t.length>20&&/^[A-Za-z0-9+/=\s]+$/.test(t)){const d=b64(t);if(d&&d.trim()[0]==='{')return findJson(d,depth+1)}return null}
+  if(typeof v==='object'){if(v.app==='Eaton Field Forms')return v;for(const k of Object.keys(v)){const r=findJson(v[k],depth+1);if(r)return r}}return null};
+ const listFiles=async()=>{const r=U(await call('search_files',{query:"title contains 'eaton-sync-' and trashed = false",orderBy:'modifiedTime desc',pageSize:40,excludeContentSnippets:true}));return (r.files||[]).filter(f=>f&&f.id&&/^eaton-sync-/.test(f.title||''))};
+ const folder=async()=>{if(folderId)return folderId;
+  const r=U(await call('search_files',{query:"title = 'Eaton App Sync' and mimeType = 'application/vnd.google-apps.folder' and trashed = false",excludeContentSnippets:true}));
+  let f=(r.files||[])[0];if(!f)f=U(await call('create_file',{title:'Eaton App Sync',contentMimeType:'application/vnd.google-apps.folder'}));
+  folderId=f&&f.id||'';if(folderId)L.set('erh.syncFolder',folderId);return folderId};
+ const tidy=async(keep)=>{const now=Date.now();for(const f of claudeFiles){if(f.id===keep)continue;const t=Date.parse(f.modifiedTime||'')||0;if(now-t>120000){try{await call('trash_file',{fileId:f.id})}catch(e){}}}claudeFiles=claudeFiles.filter(f=>f.id===keep)};
+ const pullClaude=async()=>{const fs=await listFiles();claudeFiles=fs.filter(f=>/^eaton-sync-claude-/.test(f.title));
+  const seen=L.get('erh.syncSeenF',{}),out=[];
+  for(const f of fs.filter(f=>/^eaton-sync-phone-/.test(f.title))){const t=f.modifiedTime||'';if(seen[f.id]===t&&LOCAL_AT_LOAD.settings)continue;
+   let j=null;try{j=findJson(await call('download_file_content',{fileId:f.id}),0)}catch(e){}if(j){const m=apply(j);if(m)out.push(m)}seen[f.id]=t}
+  L.set('erh.syncSeenF',seen);return out};
+ const pushClaude=async pk=>{const fid=await folder().catch(()=>'');const inp={title:'eaton-sync-claude-'+Date.now()+'.json',contentMimeType:'application/json',disableConversionToGoogleType:true,textContent:JSON.stringify(pk)};if(fid)inp.parentId=fid;
+  const r=U(await call('create_file',inp));const nid=r&&r.id;if(!nid)throw{code:'no_id'};claudeFiles.unshift({id:nid,modifiedTime:new Date().toISOString()});tidy(nid).catch(()=>{})};
+ /* ----- red E: your own Google Apps Script link ----- */
+ const pullPhone=async()=>{const r=await fetch(url()+(url().includes('?')?'&':'?')+'a=pull&me='+encodeURIComponent(ME),{cache:'no-store'});const j=await r.json();if(!j||!j.ok)throw{code:'bad_reply'};
+  const out=[];(j.items||[]).sort((a,b)=>(a.src==='claude')-(b.src==='claude')).forEach(it=>{const m=apply(it.data);if(m)out.push(m)});return out};
+ const pushPhone=async pk=>{const r=await fetch(url(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({me:ME,data:pk})});const j=await r.json();if(!j||!j.ok)throw{code:j&&j.err||'bad_reply'}};
+ /* ----- the loop ----- */
+ const errTxt=e=>{const c=e&&(e.code||e.message)||'';return /no_mcp|server_not_connected|not_connected/.test(c)?'Google Drive not connected':/denied|declin|consent|permission/i.test(c)?'Google Drive not allowed':/Failed to fetch|NetworkError|Load failed/i.test(c)?'no signal':'error'};
+ // a refused or missing Drive connector stops trying until you tap Sync now (no repeat prompts)
+ const fail=e=>{const t=errTxt(e);if(t!=='no signal'&&APP_COPY==='claude')paused=1;st('⚠ Sync: '+t,1)};
+ const pull=(quiet)=>busy=busy.then(async()=>{if(!on()||paused)return;try{const out=APP_COPY==='claude'?await pullClaude():await pullPhone();lastPull=Date.now();st('⇄ Synced '+hmT(Date.now()));if(out.length&&!quiet)toast('✓ '+out.join(' '))}
+  catch(e){fail(e)}});
+ const push=(force)=>busy=busy.then(async()=>{if(!on()||paused)return;const pk=pack();const k=JSON.stringify(Object.assign({},pk,{saved:''}));const h=hash(k);if(h===lastPushH&&!force)return;
+  try{if(APP_COPY==='claude')await pushClaude(pk);else await pushPhone(pk);lastPushH=h;L.set('erh.syncPushH',h);lastPushT=Date.now();st('⇄ Synced '+hmT(Date.now()))}catch(e){fail(e)}});
+ const loop=()=>{if(!iv)iv=setInterval(tick,10000)};
+ const now=async()=>{paused=0;await pull(0);await push(1)};
+ const tick=()=>{if(!on()||paused||document.visibilityState!=='visible')return;track();if(Date.now()-lastPull>120000)pull(0);if(Date.now()-lastPushT>(APP_COPY==='claude'?15000:6000))push()};
+ const start=async()=>{if(!ME)return;
+  if(!on()){st('⇄ Auto sync off',1);return}
+  st('⇄ Syncing…');if(APP_COPY==='claude'){for(let i=0;i<50&&!(SAFE.db&&SAFE.db());i++)await new Promise(r=>setTimeout(r,200));await new Promise(r=>setTimeout(r,1500))}
+  track();await pull(0);await push();loop()};
+ document.addEventListener('visibilitychange',()=>{if(!on())return;if(document.visibilityState==='hidden'){push()}else{pull(0).then(()=>push())}});
+ const setUrl=async v=>{v=String(v||'').trim();if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec/.test(v)){toast('That is not the sync link. It starts with https://script.google.com/macros/s/ and ends with /exec');return false}
+  L.set('erh.syncUrl',v.replace(/[?#].*$/,''));st('⇄ Checking link…');
+  try{const r=await fetch(url()+'?a=ping',{cache:'no-store'});const j=await r.json();if(!j||j.app!=='eaton-sync')throw 0}catch(e){st('⚠ Sync: link did not answer',1);toast('Saved, but the link did not answer. Check you chose "Anyone" when you deployed, and that you have signal.');return false}
+  toast('✓ Auto sync is on. Bringing in your work…');await pull(0);await push(1);if(!lastPull)return false;loop();return true};
+ setTimeout(start,800);
+ return{pull,push,now,on,setUrl,url,state:()=>state,me:ME,dbg:()=>({set0,I,C,draft,jobs:jobs()})}})();
+window.__sync=SYNC;
+/* auto sync box in the Switch app dialog */
+(()=>{const box=$('#swSync');if(!box)return;if(!SYNC.me){box.hidden=true;return}
+ const draw=()=>{const on=SYNC.on(),ph=APP_COPY==='phone';$('#swSyncSt').textContent=SYNC.state()||(on?'':'off');
+  $('#swSyncInfo').textContent=on?(ph?'On. Anything you do here goes to your Google Drive, and the Claude app picks it up when you open it. What you did in the Claude app comes in here when you open this app. Just switch apps: no files to save or load.':'On. Every change goes to your Google Drive (folder Eaton App Sync). Red E picks it up when you open it, and what you do in red E comes back here when you open this app. Just switch apps: no files to save or load.')
+   :'Off on this '+DEV+'. Paste your sync link once and red E keeps itself up to date with the Claude app. The setup steps are on dallas9120.github.io/eaton-forms/sync-setup.html';
+  $('#swSyncLink').hidden=!ph||on;$('#swSyncChg').hidden=!ph||!on;$('#swSyncNow').hidden=!on;$('#swOld').textContent=on?'Backup way (only if auto sync stops working):':'Or use a handoff file:'};
+ $('#stSwitch').addEventListener('click',draw);
+ $('#swSyncChg').onclick=()=>{$('#swSyncLink').hidden=false;$('#swSyncUrl').value=SYNC.url();$('#swSyncUrl').focus()};
+ $('#swSyncSave').onclick=async()=>{const b=$('#swSyncSave');b.disabled=true;b.textContent='Checking…';try{await SYNC.setUrl($('#swSyncUrl').value)}finally{b.disabled=false;b.textContent='Turn on auto sync';draw()}};
+ $('#swSyncNow').onclick=async()=>{const b=$('#swSyncNow');b.disabled=true;b.textContent='Syncing…';try{await SYNC.now()}finally{b.disabled=false;b.textContent='Sync now';draw()}};
+ $('#stSync').onclick=()=>$('#stSwitch').click()})();
 /* repeat customers: type 2+ letters of Bill to, tap the customer */
 const CUST=(()=>{const box=$('#custSug'),inp=$('[data-i="billTo"]');let list=[];
  const all=()=>{const m=new Map();jobs().slice().sort((a,b)=>(b.at||0)-(a.at||0)).forEach(j=>{const v=j.inv||{},k=String(v.billTo||'').trim().toLowerCase();if(k&&!m.has(k))m.set(k,v)});return[...m.values()]};
@@ -2401,7 +2528,7 @@ const FIN=(()=>{
  return{open,draw}})();
 showCost(!!set0.showCost);stNext();drawHand();openBadge();
 drawTiers();fill();route();
-if(!set0.book.length&&!localStorage.getItem('erh.skipStart')){const fr=$('#firstRun');fr.hidden=false;$('#bkFile').addEventListener('change',()=>fr.remove())}
+if(!set0.book.length&&!localStorage.getItem('erh.skipStart')&&!localStorage.getItem('erh.syncUrl')){const fr=$('#firstRun');fr.hidden=false;$('#bkFile').addEventListener('change',()=>fr.remove())}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 try{const t=sessionStorage.getItem('erh.toast');if(t){sessionStorage.removeItem('erh.toast');setTimeout(()=>toast(t),400)}}catch(e){}

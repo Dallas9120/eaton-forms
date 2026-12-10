@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eaton Forms: turn on auto sync</title><meta name="robots" content="noindex,nofollow">
+<style>
+:root{color-scheme:light}body{margin:0;background:#e9ecef;color:#111;font:17px/1.5 Arial,Helvetica,sans-serif}
+header{background:#fff;border-bottom:3px solid #1f3864;padding:14px 18px}h1{margin:0;color:#e33326;font-size:24px}header p{margin:4px 0 0;color:#1f3864;font-weight:700}
+main{max-width:760px;margin:0 auto;padding:14px}section{background:#fff;border-radius:10px;padding:14px 18px;margin:0 0 12px}
+h2{margin:0 0 6px;color:#1f3864;font-size:19px}ol{padding-left:22px;margin:6px 0}li{margin:0 0 8px}b.k{background:#eef2f8;border:1px solid #c9ced3;border-radius:5px;padding:0 5px;white-space:nowrap}
+button{font:700 18px Arial;background:#1f3864;color:#fff;border:0;border-radius:8px;min-height:52px;padding:10px 18px;width:100%}
+pre{background:#f6f7f8;border:1px solid #c9ced3;border-radius:8px;padding:10px;font-size:12px;max-height:180px;overflow:auto;white-space:pre-wrap}
+.note{color:#5b6168;font-size:15px}.warn{background:#fff6d6;border-radius:8px;padding:8px 12px;font-size:15px}
+</style></head><body>
+<header><h1>Turn on auto sync</h1><p>Claude app &harr; Eaton Forms (red E), one time, about 5 minutes</p></header>
+<main>
+<section><p style="margin:0">After this, you never load a handoff file again. Each app saves your work to your own Google Drive (folder <b>Eaton App Sync</b>) and picks up the other app's work every time you open it. Do these steps on your iPad in <b>Safari</b>.</p></section>
+<section><h2>1. Copy the sync script</h2>
+<button id="cp" type="button">Copy the script</button>
+<p class="note" id="cpMsg">Tap the button. (The script is below if you want to look. It only reads and writes files named "eaton-sync" in your Drive.)</p>
+<pre id="code">// Eaton Forms auto sync (red E &lt;-&gt; Claude app). Version 1, Dec 2026.
+// Paste all of this into a new project at script.google.com, then
+// Deploy &gt; New deployment &gt; Web app &gt; Execute as: Me &gt; Who has access: Anyone.
+// It only reads and writes files named &quot;eaton-sync-...&quot; in your Google Drive.
+var FOLDER = &#x27;Eaton App Sync&#x27;;
+
+function out_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+function folder_() {
+  var it = DriveApp.getFoldersByName(FOLDER);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER);
+}
+// newest file for each sender: eaton-sync-claude-&lt;time&gt;.json, eaton-sync-phone-iPad.json ...
+function newest_() {
+  var it = DriveApp.searchFiles(&quot;title contains &#x27;eaton-sync-&#x27; and trashed = false&quot;), best = {}, old = [];
+  while (it.hasNext()) {
+    var f = it.next(), m = /^eaton-sync-(claude|phone-[A-Za-z]+)(?:-\d+)?\.json$/.exec(f.getName());
+    if (!m) continue;
+    var t = f.getLastUpdated().getTime(), k = m[1];
+    if (!best[k] || t &gt; best[k].t) { if (best[k]) old.push(best[k]); best[k] = { f: f, t: t }; } else old.push({ f: f, t: t });
+  }
+  // tidy up: old copies from the Claude app go to the trash after 10 minutes
+  var now = Date.now();
+  old.forEach(function (o) { if (now - o.t &gt; 600000) { try { o.f.setTrashed(true); } catch (e) {} } });
+  return best;
+}
+function doGet(e) {
+  var p = (e &amp;&amp; e.parameter) || {};
+  if (p.a === &#x27;ping&#x27;) return out_({ ok: 1, app: &#x27;eaton-sync&#x27;, v: 1 });
+  var me = String(p.me || &#x27;&#x27;), best = newest_(), items = [];
+  Object.keys(best).forEach(function (k) {
+    if (k === me) return;
+    var b = best[k], d = null;
+    try { d = JSON.parse(b.f.getBlob().getDataAsString(&#x27;UTF-8&#x27;)); } catch (err) { d = null; }
+    if (d) items.push({ src: k, t: b.t, data: d });
+  });
+  return out_({ ok: 1, items: items, at: Date.now() });
+}
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var body = JSON.parse(e.postData.contents), me = String(body.me || &#x27;&#x27;);
+    if (!/^phone-[A-Za-z]+$/.test(me) || !body.data || body.data.app !== &#x27;Eaton Field Forms&#x27;) return out_({ ok: 0, err: &#x27;bad request&#x27; });
+    var name = &#x27;eaton-sync-&#x27; + me + &#x27;.json&#x27;, text = JSON.stringify(body.data), it = DriveApp.searchFiles(&quot;title = &#x27;&quot; + name + &quot;&#x27; and trashed = false&quot;);
+    if (it.hasNext()) it.next().setContent(text);
+    else folder_().createFile(name, text, &#x27;application/json&#x27;);
+    return out_({ ok: 1, at: Date.now() });
+  } finally { lock.releaseLock(); }
+}
+</pre></section>
+<section><h2>2. Paste it into Google Apps Script</h2><ol>
+<li>Open <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener"><b>script.google.com/home/projects/create</b></a> and sign in with your business Google account if it asks.</li>
+<li>A new project opens with a few lines already in it (<i>function myFunction</i>). Tap inside that text, select all of it (tap and hold, then <b class="k">Select All</b>), and <b class="k">Paste</b> so only the Eaton script is there.</li>
+<li>Tap <b>Untitled project</b> at the top, name it <b>Eaton sync</b>, tap <b class="k">Rename</b>.</li>
+<li>Tap the <b>save</b> icon (the little disk) above the code.</li></ol></section>
+<section><h2>3. Turn it into a link</h2><ol>
+<li>Tap the blue <b class="k">Deploy</b> button (top right), then <b class="k">New deployment</b>.</li>
+<li>Next to "Select type", tap the <b>gear</b> and choose <b class="k">Web app</b>.</li>
+<li>Set <b>Execute as</b> to <b>Me</b>, and <b>Who has access</b> to <b>Anyone</b>. Tap <b class="k">Deploy</b>.</li>
+<li>Tap <b class="k">Authorize access</b> and pick your business Google account.</li>
+<li>Google shows <i>"Google hasn't verified this app"</i>. That is normal for a script you made yourself. Tap <b class="k">Advanced</b>, then <b class="k">Go to Eaton sync (unsafe)</b>, then <b class="k">Allow</b>.</li>
+<li>You get a <b>Web app URL</b> ending in <b>/exec</b>. Tap <b class="k">Copy</b>, then <b class="k">Done</b>.</li></ol>
+<p class="warn">Keep that link private, like a password: anyone who has it could read your jobs. If it ever gets out, tell Claude and you'll make a new one.</p></section>
+<section><h2>4. Paste the link into red E</h2><ol>
+<li>Open <b>Eaton Forms</b> (the red E on your home screen).</li>
+<li>Tap <b class="k">&#8644; Switch app</b> at the top. In the <b>Auto sync</b> box, paste the link and tap <b class="k">Turn on auto sync</b>.</li>
+<li>You see <b>&#8644; Synced</b> with the time at the top. Do the same once on your iPhone's red E.</li></ol>
+<p class="note">The Claude app needs nothing pasted: it uses your Google Drive connection. The first time it syncs it may ask to allow Google Drive; tap Allow.</p></section>
+<section><h2>Using it</h2><ol>
+<li>Just switch apps. Each app brings in the other app's latest work when you open it (and every 2 minutes while it is open).</li>
+<li>Give it a few seconds after your last change before you switch, so it can send. The top bar shows <b>&#8644; Synced</b> and the time.</li>
+<li>If both apps changed the same job, the newest change wins. If the other app has a different job open, you get a banner: <b>Open it here</b> or <b>Not now</b>.</li>
+<li>No signal? Each app keeps working and catches up next time it syncs. The handoff file still works as a backup way.</li></ol></section>
+</main>
+<script>{const b=document.getElementById('cp'),m=document.getElementById('cpMsg'),t=document.getElementById('code').textContent;
+b.onclick=async()=>{try{await navigator.clipboard.writeText(t);b.textContent='\u2713 Copied';m.textContent='Copied. Now go to step 2.'}catch(e){const r=document.createRange();r.selectNodeContents(document.getElementById('code'));const s=getSelection();s.removeAllRanges();s.addRange(r);m.textContent='Your iPad would not copy by itself. The script is now selected: tap Copy.'}}}</script>
+</body></html>
