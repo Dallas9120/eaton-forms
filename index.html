@@ -2235,7 +2235,7 @@ const HO=(()=>{
   store.set('erh.settings2',set0);save();try{drawTiers()}catch(e){}try{drawPB()}catch(e){}try{showCost(!!set0.showCost)}catch(e){}
   try{$('#bizEmail').value=set0.bizEmail||'';$('#zelleOn').checked=!!ZEL();$('#checkPayee').value=PAYEE()}catch(e){}
   BK.after();fill();route();unwarn();try{SAFE.force()}catch(e){}$('#dSw').close();
-  toast('Loaded: '+nj+' saved jobs and '+cnt+' records updated, plus your rates and price book.'+opened)};
+  const tj=jobs().length;toast('✓ Loaded. '+tj+' saved job'+(tj===1?'':'s')+' here now'+(nj?' ('+nj+' new or changed)':', already up to date')+'. Rates, price book and invoice numbers loaded'+(cnt?', '+cnt+' miles/expense records added':'')+'.'+opened)};
  $('#hoFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)load(f)};
  $('#stSwitch').onclick=()=>{$('#swTitle').textContent=APP_COPY==='claude'?'Switch to the red E copy':'Switch back to the Claude app';
   $('#swInfo').textContent=APP_COPY==='claude'?'Use this when you need to work without Claude. One file carries everything: the job on screen, saved jobs, price book, rates, invoice numbers, miles and expenses.':'Use this when Claude is working again. One file carries everything back: the job on screen, saved jobs, price book, rates, invoice numbers, miles and expenses.';
