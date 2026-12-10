@@ -1126,6 +1126,7 @@ let draft=store.get('erh.draft2',null)||{id:Date.now(),inv:blankInv(),cost:blank
 if(!set0.feeIn1){set0.feeIn1=1;if(set0.feeIn==null)set0.feeIn='1';if(n(set0.svcRT)===150)set0.svcRT='160';store.set('erh.settings2',set0);if(draft.inv&&!draft.inv.billTo&&n(draft.inv.svcPrice)===150){draft.inv.svcPrice=set0.svcRT;store.set('erh.draft2',draft)}}
 if(!set0.rates3d){set0.rates3d=1;store.set('erh.settings2',set0);if(draft.inv&&!draft.inv.billTo&&n(draft.inv.svcPrice)===98){draft.inv.svcPrice=set0.svcRT;store.set('erh.draft2',draft)}}
 let I=draft.inv,C=draft.cost;
+if(!set0.inv1291){set0.inv1291=1;const hi=Math.max(0,...store.get('erh.jobs',[]).filter(x=>!x.del).map(x=>n(x.inv&&x.inv.no)));if(n(set0.nextInv)===1292&&hi<1291){set0.nextInv=1291;set0.nextCost=1291;if(!hasContent(draft)||n(I.no)===1291){if(!hasContent(draft)){I.no='1291';C.no='1291'}}store.set('erh.settings2',set0);store.set('erh.draft2',draft)}}
 const save=()=>{try{if(view!=='cost')syncCost()}catch(e){}draft.at=Date.now();store.set('erh.draft2',draft);try{stNext()}catch(e){}set0.taxRate=I.taxRate;store.set('erh.settings2',set0);snapSoon()};
 function snapSoon(){clearTimeout(snapSoon.t);snapSoon.t=setTimeout(()=>{try{snapFlush()}catch(e){}},1200)}
 
@@ -1270,7 +1271,9 @@ $('#bJobs').onclick=()=>{listJobs();$('#dJobs').showModal()};$('#dClose').onclic
 $('#bSaveJob').onclick=()=>{saveJob();listJobs();toast('Job saved on this device')};
 $('#jobList').onclick=e=>{const o=e.target.closest('[data-open]'),r=e.target.closest('[data-rm]');
  if(o){const x=jobs()[+o.dataset.open];draft={id:x.id,inv:x.inv,cost:x.cost};I=draft.inv;C=draft.cost;save();fill();$('#dJobs').close();toast('Opened #'+I.no)}
- if(r){const li=r.closest('li');if(r.dataset.sure){const j=jobs();try{BK.dropJob(j[+r.dataset.rm].id)}catch(e){}try{SAFE.dropJob(j[+r.dataset.rm].id)}catch(e){}j.splice(+r.dataset.rm,1);store.set('erh.jobs',j);listJobs()}else{r.dataset.sure=1;r.textContent='Delete?';r.style.width='auto';r.style.fontSize='14px'}}};
+ if(r){const li=r.closest('li');if(r.dataset.sure){const j=jobs();try{BK.dropJob(j[+r.dataset.rm].id)}catch(e){}try{SAFE.dropJob(j[+r.dataset.rm].id)}catch(e){}const gone=j[+r.dataset.rm];j.splice(+r.dataset.rm,1);store.set('erh.jobs',j);giveBack(gone);listJobs()}else{r.dataset.sure=1;r.textContent='Delete?';r.style.width='auto';r.style.fontSize='14px'}}};
+const giveBack=g=>{try{const no=n(g&&g.inv&&g.inv.no);if(!no)return;const hi=Math.max(0,...jobs().map(x=>n(x.inv&&x.inv.no)));
+ if(no>hi&&n(set0.nextInv)===no+1&&!(hasContent(draft)&&n(I.no)>=no&&draft.id!==g.id)){set0.nextInv=no;set0.nextCost=Math.min(n(set0.nextCost),no)||no;store.set('erh.settings2',set0);if(!hasContent(draft)||draft.id===g.id){I.no=C.no=String(no)}fill();toast('I-'+no+' deleted. The next new invoice is I-'+no+' again.')}}catch(e){}};
 const custKey=()=>String(I.billTo||'').trim().toLowerCase();
 const custPM=()=>{const k=custKey();return k&&set0.custPM?set0.custPM[k]:null};
 $('#bCustPM').onclick=()=>{const k=custKey();if(!k)return toast('Fill in Bill To first');const r=I.mats.find(r=>r.d&&n(r.p));if(!r)return toast('Add the PM item first, then type this customer\'s price on it');set0.custPM=set0.custPM||{};set0.custPM[k]=String(n(r.p));store.set('erh.settings2',set0);totals();toast('Saved: '+I.billTo+' PM visits at '+m(n(r.p)))};
@@ -1287,7 +1290,7 @@ $('#bNew').onclick=newJob;
 
 /* ---------- draft safety net: local history + Claude account backup ---------- */
 const lite=r=>{const o=JSON.parse(JSON.stringify(r));if(o.inv)delete o.inv.strokes;return o};
-const SAFE=(()=>{let setReady=0,setT=0,setKey='',ready=0,db=null,lastKey='',busy=Promise.resolve();
+const SAFE=(()=>{let DEAD=new Set(store.get('erh.dead',[]).map(String)),setReady=0,setT=0,setKey='',ready=0,db=null,lastKey='',busy=Promise.resolve();
  const histGet=()=>store.get('erh.drafthist',[]);
  const histPut=rec=>{let h=histGet().filter(x=>x.id!==rec.id);h.unshift(rec);h=h.slice(0,10);
   while(h.length){try{localStorage.setItem('erh.drafthist',JSON.stringify(h));return}catch(e){h.pop()}}};
@@ -1303,7 +1306,7 @@ const SAFE=(()=>{let setReady=0,setT=0,setKey='',ready=0,db=null,lastKey='',busy
   return Object.values(m).sort((a,b)=>(b.at||0)-(a.at||0))};
  const load=x=>{if(hasContent(draft)&&draft.id!==x.id)saveJob();draft={id:x.id,inv:x.inv,cost:x.cost||blankCost()};I=draft.inv;C=draft.cost;save();fill();scrollTo(0,0)};
  const job=j=>{if(j)cloud('work/jobs/items/'+j.id,lite(j))};
- const dropJob=id=>{if(db)busy=busy.then(()=>db.doc('work/jobs/items/'+id).set({id,del:1,at:Date.now()})).catch(()=>{})};
+ const dropJob=id=>{DEAD.add(String(id));try{store.set('erh.dead',[...DEAD].slice(-100))}catch(e){}if(db)busy=busy.then(()=>db.doc('work/jobs/items/'+id).set({id,del:1,at:Date.now()})).catch(()=>{})};
  const start=async()=>{for(let i=0;i<0&&!window.claude;i++)await new Promise(r=>setTimeout(r,200));
   try{db=window.claude?await window.claude.use('db'):null}catch(e){db=null}
   ready=1;
@@ -1318,7 +1321,7 @@ const SAFE=(()=>{let setReady=0,setT=0,setKey='',ready=0,db=null,lastKey='',busy
   // bring back saved jobs this phone lost
   // two-way: every device ends up with the same saved jobs (deleted ones stay deleted)
   try{const q=await db.collection('work/jobs/items').orderBy('at','desc').limit(300).get();const cl=q.docs.map(d=>JSON.parse(JSON.stringify(d.data()||{}))).filter(v=>v&&v.id),cm=new Map(cl.map(v=>[String(v.id),v]));
-   const dead=new Set(cl.filter(v=>v.del).map(v=>String(v.id)));let have=jobs();const before=have.length;have=have.filter(x=>!dead.has(String(x.id)));
+   const dead=new Set(cl.filter(v=>v.del).map(v=>String(v.id)));dead.forEach(x=>DEAD.add(x));let have=jobs();const before=have.length;have=have.filter(x=>!dead.has(String(x.id)));
    const ids=new Set(have.map(x=>String(x.id)));const add=cl.filter(v=>!v.del&&v.inv&&!ids.has(String(v.id)));
    have.forEach(x=>{const c=cm.get(String(x.id));if(!c||(x.at||0)>(c.at||0))job(x)});
    if(have.length!==before&&!add.length)store.set('erh.jobs',have);
@@ -1337,7 +1340,7 @@ const SAFE=(()=>{let setReady=0,setT=0,setKey='',ready=0,db=null,lastKey='',busy
    if(got){draft={id:got.id,inv:got.inv,cost:got.cost||blankCost()};I=draft.inv;C=draft.cost;lastKey='';save();fill();toast('Loaded the updated I-'+(I.no||'')+' '+(I.billTo||'')+' from your account')}
    else if(chg)toast('Updated saved job(s) from your account. Open them in Saved jobs.')}catch(e){}
   // if the screen is blank but an unsaved job exists, bring it back
-  try{if(!hasContent(draft)){const js=jobs(),list=await all();const x=list.find(v=>hasContent(v)&&!js.some(j=>j.id===v.id&&(j.at||0)>=(v.at||0)-2000));
+  try{if(!hasContent(draft)){const js=jobs(),list=await all();const x=list.find(v=>hasContent(v)&&!DEAD.has(String(v.id))&&!js.some(j=>j.id===v.id&&(j.at||0)>=(v.at||0)-2000));
     if(x&&!hasContent(draft)&&Date.now()-(x.at||0)<4*864e5){load(x);toast('Brought back your unsaved job: I-'+(x.inv.no||'')+' '+(x.inv.billTo||''))}}}catch(e){}
   flush();try{OTHER.check()}catch(e){}};
  setTimeout(start,0);
