@@ -1153,8 +1153,15 @@ if(!set0.rates3){if(set0.svcRT==null||n(set0.svcRT)===98)set0.svcRT='150';set0.r
 Object.entries({feeIn:'1',cpPct:'32.5',cpMinH:'0',svcIncl:'0',buyTax:'6',tLo:'20',tHi:'25',svcRT:'130',rtRate:'98',helpRT:'65',frHelp:'65',pay:'',burden:'',ohr:'',mile:'0.60',supplies:'5',cardPct:'3.3'}).forEach(([k,v])=>{if(set0[k]==null)set0[k]=v});
 
 /* rates20 (Dallas approved 2026-12-10): 20% target after both owners' wages + real overhead. $98/hr labor (hourly + flat rate), $130 service call (card fee in), helper $65/hr */
-if(!set0.rates20){Object.assign(set0,{frLab:'98',rtRate:'98',svcRT:'130',helpRT:'65',frHelp:'65',tLo:'20',tHi:'25'});const FX={'CFR-SD1':[300,230],'CFR-SD2':[500,335],'CFR-SD1B':[200,105]};(set0.book||[]).forEach(it=>{const f=FX[it.k];if(f&&n(it.f)===f[0])it.f=f[1]});set0.rates20=1;try{localStorage.setItem('erh.settings2',JSON.stringify(set0))}catch(e){}}
+/* MIG20 runs at load AND again after the account copy of settings is restored (iPhone storage comes up empty, and the restore used to wipe these). */
+const CAPH=['AC-004','PART-001','PART-002','PART-003','PART-014','COMM-005','MC-301'];
+const MIG20=()=>{let ch=0;
+if(!set0.rates20){Object.assign(set0,{frLab:'98',rtRate:'98',svcRT:'130',helpRT:'65',frHelp:'65',tLo:'20',tHi:'25'});const FX={'CFR-SD1':[300,230],'CFR-SD2':[500,335],'CFR-SD1B':[200,105]};(set0.book||[]).forEach(it=>{const f=FX[it.k];if(f&&n(it.f)===f[0])it.f=f[1]});set0.rates20=1;ch=1}
 
+if(!set0.seedCfr4&&typeof CFR_BOOK!=='undefined'&&CFR_BOOK.length){const have=new Set((set0.book||[]).map(it=>it.k).filter(Boolean));CFR_BOOK.forEach(it=>{if(!have.has(it.k))set0.book.push(Object.assign({},it))});set0.seedCfr4=1;ch=1}
+if(!set0.capH1){(set0.book||[]).forEach(it=>{if(CAPH.includes(it.k)&&/0\.25 h for capacitors/.test(it.fl||'')){it.h=0.25;delete it.fl}});set0.capH1=1;ch=1}
+if(ch)try{localStorage.setItem('erh.settings2',JSON.stringify(set0))}catch(e){}return ch};
+MIG20();
 const taxed=c=>c*(1+n(set0.buyTax)/100);
 const blankInv=()=>({no:String(set0.nextInv),custOrder:'',dateOrdered:today(),takenBy:'',datePromised:'',ampm:'',billTo:'',address:'',city:'',phone:'',email:'',mechanic:'',helper:'',jobName:'',svc:false,pm:false,rt:'RT',jobClass:'Res',desc:'',mats:[{q:'',d:'',p:''},{q:'',d:'',p:''},{q:'',d:'',p:''}],svcPrice:set0.svcRT||'',mechHrs:'',mechRate:set0.rtRate,helpHrs:'',helpRate:set0.helpRT,taxRate:set0.taxRate,taxLabor:false,signer:'',dateCompleted:today(),sig:'',strokes:[]});
 const blankCost=()=>({no:String(set0.nextInv),job:'',mats:[{q:'',part:'',d:'',p:'',c:''},{q:'',part:'',d:'',p:'',c:''},{q:'',part:'',d:'',p:'',c:''}],out:[{d:'',a:'',c:''}],lab:[{date:today(),tech:'',d:'',h:'',r:''}],rt:'RT',travelHrs:'',miles:'',permits:'',svcChg:'',cardFee:false,live:1});
@@ -1376,10 +1383,10 @@ const SAFE=(()=>{let DEAD=new Set(store.get('erh.dead',[]).map(String)),setReady
   try{if(db)db.doc('work/meta/items/lastopen').set({at:Date.now(),when:new Date().toString(),ua:navigator.userAgent.slice(0,200),local:LOCAL_AT_LOAD,prevErr:localStorage.getItem('erh.bkErr')||''}).catch(()=>{})}catch(e){}
   // settings (rates, price book, next invoice #) also live in the account, because this phone's storage can come up empty
   try{const sd=await db.doc('work/settings/items/main').get();const cs=sd.exists?JSON.parse(JSON.stringify(sd.data().s||{})):null;
-   if(cs&&!LOCAL_AT_LOAD.settings){const hi=Math.max(n(set0.nextInv),n(cs.nextInv)),hc=Math.max(n(set0.nextCost),n(cs.nextCost));Object.keys(set0).forEach(k=>{if(!(k in cs))delete set0[k]});Object.assign(set0,cs,{nextInv:hi,nextCost:hc});
+   if(cs&&!LOCAL_AT_LOAD.settings){const hi=Math.max(n(set0.nextInv),n(cs.nextInv)),hc=Math.max(n(set0.nextCost),n(cs.nextCost));Object.keys(set0).forEach(k=>{if(!(k in cs))delete set0[k]});Object.assign(set0,cs,{nextInv:hi,nextCost:hc});var migd=MIG20();
     try{localStorage.setItem('erh.settings2',JSON.stringify(set0))}catch(e){}if(!hasContent(draft)){I.no=String(hi);C.no=String(hi);I.svcPrice=set0.svcRT||I.svcPrice;I.mechRate=set0.rtRate||I.mechRate}
     try{drawTiers()}catch(e){}try{drawPB()}catch(e){}fill()}
-   setReady=1;if(!cs||LOCAL_AT_LOAD.settings)setFlush()}catch(e){setReady=1}
+   setReady=1;if(!cs||LOCAL_AT_LOAD.settings||(typeof migd!=='undefined'&&migd))setFlush()}catch(e){setReady=1}
   if(!db){stat(('Saved on this '+(DEV==='computer'?'device':DEV)+' only'),1);$('#safeJobsNote').textContent='Every change is saved on this phone. Save the PDF to keep a permanent copy.';return}
   stat('✓ Backup on');
   // bring back saved jobs this phone lost
@@ -2425,7 +2432,7 @@ const SYNC=(()=>{
   let nb=0;try{nb=BK.mergeBooks(j.books)}catch(e){}if(nb)msgs.push(nb+' miles/expense record'+(nb===1?'':'s'));
   const fs=j.settings&&typeof j.settings==='object'?j.settings:null,ls=L.get('erh.syncS',{at:1});
   if(fs&&Array.isArray(fs.book)&&fs.book.length&&(j.sync.setAt||0)>(ls.at||0)){const hi=Math.max(n(set0.nextInv),n(fs.nextInv)),hc=Math.max(n(set0.nextCost),n(fs.nextCost));
-   Object.keys(set0).forEach(k=>{if(!(k in fs))delete set0[k]});Object.assign(set0,fs,{nextInv:hi,nextCost:hc});delete set0.handoff;
+   Object.keys(set0).forEach(k=>{if(!(k in fs))delete set0[k]});Object.assign(set0,fs,{nextInv:hi,nextCost:hc});delete set0.handoff;try{MIG20()}catch(e){}
    L.set('erh.syncS',{h:hash(skey()),at:j.sync.setAt});msgs.push('rates and price book')}
   if(fs){set0.nextInv=Math.max(n(set0.nextInv),n(fs.nextInv));set0.nextCost=Math.max(n(set0.nextCost),n(fs.nextCost))}
   set0.nextInv=Math.max(n(set0.nextInv),...jobs().map(x=>n(x.inv&&x.inv.no)+1));
