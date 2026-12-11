@@ -310,6 +310,7 @@ button.dgb.none{border:1px dashed var(--rule)}
         <label class="f">RT helper $/hr<input class="num" inputmode="decimal" data-s="helpRT"></label>
         <label class="f">Hours included in service call (0 = diagnosis only)<input class="num" inputmode="decimal" data-s="svcIncl"></label>
         <label class="f">Flat-rate labor $/hr for price book (blank = same as RT mechanic)<input class="num" inputmode="decimal" data-s="frLab" placeholder="same as RT"></label>
+        <label class="f">Flat-rate helper $/hr (price book helper hours)<input class="num" inputmode="decimal" data-s="frHelp" placeholder="same as RT helper"></label>
         <label class="f">Customer-supplied part: add % to flat-rate labor (built into the price, no fee line)<input class="num" inputmode="decimal" data-s="cpPct"></label>
         <label class="f">Customer-supplied part: minimum book hours (0 = none)<input class="num" inputmode="decimal" data-s="cpMinH"></label>
       </div></details>
@@ -1149,13 +1150,18 @@ set0.book.forEach(it=>{if(it.g==null)it.g=/capacitor/i.test(it.n)?'Capacitors':/
 if(!Array.isArray(set0.tiers))set0.tiers=[[1e9,1]];
 if(!set0.rates2){set0.frLab='200';set0.svcRT='98';set0.svcIncl='0';set0.rates2=1;try{localStorage.setItem('erh.settings2',JSON.stringify(set0))}catch(e){}}
 if(!set0.rates3){if(set0.svcRT==null||n(set0.svcRT)===98)set0.svcRT='150';set0.rates3=1;try{localStorage.setItem('erh.settings2',JSON.stringify(set0))}catch(e){}}
-Object.entries({feeIn:'1',cpPct:'32.5',cpMinH:'0',svcIncl:'0',buyTax:'6',tLo:'50',tHi:'56',svcRT:'150',rtRate:'98',helpRT:'',pay:'',burden:'',ohr:'',mile:'0.60',supplies:'5',cardPct:'3.3'}).forEach(([k,v])=>{if(set0[k]==null)set0[k]=v});
+Object.entries({feeIn:'1',cpPct:'32.5',cpMinH:'0',svcIncl:'0',buyTax:'6',tLo:'20',tHi:'25',svcRT:'130',rtRate:'98',helpRT:'65',frHelp:'65',pay:'',burden:'',ohr:'',mile:'0.60',supplies:'5',cardPct:'3.3'}).forEach(([k,v])=>{if(set0[k]==null)set0[k]=v});
+
+/* rates20 (Dallas approved 2026-12-10): 20% target after both owners' wages + real overhead. $98/hr labor (hourly + flat rate), $130 service call (card fee in), helper $65/hr */
+if(!set0.rates20){Object.assign(set0,{frLab:'98',rtRate:'98',svcRT:'130',helpRT:'65',frHelp:'65',tLo:'20',tHi:'25'});const FX={'CFR-SD1':[300,230],'CFR-SD2':[500,335],'CFR-SD1B':[200,105]};(set0.book||[]).forEach(it=>{const f=FX[it.k];if(f&&n(it.f)===f[0])it.f=f[1]});set0.rates20=1;try{localStorage.setItem('erh.settings2',JSON.stringify(set0))}catch(e){}}
+
 const taxed=c=>c*(1+n(set0.buyTax)/100);
 const blankInv=()=>({no:String(set0.nextInv),custOrder:'',dateOrdered:today(),takenBy:'',datePromised:'',ampm:'',billTo:'',address:'',city:'',phone:'',email:'',mechanic:'',helper:'',jobName:'',svc:false,pm:false,rt:'RT',jobClass:'Res',desc:'',mats:[{q:'',d:'',p:''},{q:'',d:'',p:''},{q:'',d:'',p:''}],svcPrice:set0.svcRT||'',mechHrs:'',mechRate:set0.rtRate,helpHrs:'',helpRate:set0.helpRT,taxRate:set0.taxRate,taxLabor:false,signer:'',dateCompleted:today(),sig:'',strokes:[]});
 const blankCost=()=>({no:String(set0.nextInv),job:'',mats:[{q:'',part:'',d:'',p:'',c:''},{q:'',part:'',d:'',p:'',c:''},{q:'',part:'',d:'',p:'',c:''}],out:[{d:'',a:'',c:''}],lab:[{date:today(),tech:'',d:'',h:'',r:''}],rt:'RT',travelHrs:'',miles:'',permits:'',svcChg:'',cardFee:false,live:1});
 const hasContent=d=>{try{const i=d&&d.inv,c=d&&d.cost;if(!i)return false;return !!((i.diag&&((i.diag.photos||[]).length||i.diag.find||i.diag.work||Object.keys(i.diag.r||{}).length||Object.keys(i.diag.ck||{}).length))||i.billTo||i.address||i.phone||i.desc||i.jobName||(i.mats||[]).some(r=>r.d||n(r.p))||n(i.mechHrs)||(i.clock&&Object.keys(i.clock).length)||(i.strokes&&i.strokes.length)||(c&&((c.mats||[]).some(r=>r.d||n(r.c))||(c.lab||[]).some(r=>n(r.h)))))}catch(e){return false}};
 if(!set0.reset1290){set0.reset1290=1;set0.nextInv=1290;set0.nextCost=1290;store.set('erh.settings2',set0);if(!hasContent(store.get('erh.draft2',null)))store.set('erh.draft2',null)}
 let draft=store.get('erh.draft2',null)||{id:Date.now(),inv:blankInv(),cost:blankCost()};const D0AT=(draft&&draft.at)||0;
+if(!set0.rates20d){set0.rates20d=1;store.set('erh.settings2',set0);if(draft.inv&&!draft.inv.billTo){if([98,150,160].includes(n(draft.inv.svcPrice)))draft.inv.svcPrice=set0.svcRT;if(!n(draft.inv.helpRate))draft.inv.helpRate=set0.helpRT;store.set('erh.draft2',draft)}}
 if(!set0.feeIn1){set0.feeIn1=1;if(set0.feeIn==null)set0.feeIn='1';if(n(set0.svcRT)===150)set0.svcRT='160';store.set('erh.settings2',set0);if(draft.inv&&!draft.inv.billTo&&n(draft.inv.svcPrice)===150){draft.inv.svcPrice=set0.svcRT;store.set('erh.draft2',draft)}}
 if(!set0.rates3d){set0.rates3d=1;store.set('erh.settings2',set0);if(draft.inv&&!draft.inv.billTo&&n(draft.inv.svcPrice)===98){draft.inv.svcPrice=set0.svcRT;store.set('erh.draft2',draft)}}
 let I=draft.inv,C=draft.cost;
@@ -1704,14 +1710,17 @@ const setPayee=v=>{set0.checkPayee=v;$('#checkPayee').value=v;store.set('erh.set
 const ceil5=v=>Math.ceil(v/5)*5;
 const frBase=()=>n(set0.frLab)||n(set0.rtRate);
 const frRate=()=>frBase()*(MULT[I.rt]||1);
+const hfBase=()=>n(set0.frHelp)||n(set0.helpRT);
+/* labor $ inside a flat-rate price: tech book hours (+difficult) at flat-rate labor + helper hours (hh) at helper rate, × OT/DT */
+const labD=(it,x,mu)=>((n(it.h)+x)*frBase()+n(it.hh)*hfBase())*mu;
 const frExtra=it=>$('#frHard').checked?n(it.x??.5):0;
 /* card fee built into flat-rate prices (person, 2026-12-09): gross up for Square cardPct% + $0.30, round up to $5; PM prices excluded */
 const feeOn=()=>!!n(set0.feeIn),feeUp=v=>feeOn()&&v?ceil5((v+0.30)/(1-n(set0.cardPct)/100)):v;
-const flatPrice=(it,x)=>{if(it.mat)return n(it.f);if(it.sv||it.lab)return ceil5(n(it.f)*(MULT[I.rt]||1));const v=n(it.f)?n(it.f):ceil5(taxed(n(it.c))*multFor(taxed(n(it.c)))+(n(it.h)+x)*frRate());return /^PM/.test(it.g||'')?v:feeUp(v)};
+const flatPrice=(it,x)=>{if(it.mat)return n(it.f);if(it.sv||it.lab)return ceil5(n(it.f)*(MULT[I.rt]||1));const v=n(it.f)?n(it.f):ceil5(taxed(n(it.c))*multFor(taxed(n(it.c)))+labD(it,x,MULT[I.rt]||1));return /^PM/.test(it.g||'')?v:feeUp(v)};
 const saveBook=()=>store.set('erh.settings2',set0);
 /* flat line from a book item. sv items = service call + diagnosis bundle: all labor (no tax), service call line not charged */
 const flatLine=(it,x,nm)=>{const pr=flatPrice(it,x);if(it.sv||it.lab||it.mat){const r={q:'1',c:'0',d:nm,p:String(pr),fr:String(n(it.h)),ch:String(n(it.h)),lp:String(pr),lpr:String(pr)};if(it.sv)r.sv='1';return r}
- return {q:'1',c:String(it.c),d:nm,p:String(pr),fr:String(n(it.f)?0:n(it.h)+x),ch:String(n(it.h)+x),lp:String(n(it.f)?0:feeUp(ceil5((n(it.h)+x)*frRate()))),lpr:String(n(it.f)?0:ceil5((n(it.h)+x)*frRate()))}};
+ return {q:'1',c:String(it.c),d:nm,p:String(pr),fr:String(n(it.f)?0:n(it.h)+x),ch:String(n(it.h)+x),lp:String(n(it.f)?0:feeUp(ceil5(labD(it,x,MULT[I.rt]||1)))),lpr:String(n(it.f)?0:ceil5(labD(it,x,MULT[I.rt]||1)))}};
 const svNote=it=>it.sv?' (service call included, not charged twice)':'';
 const drawFlat=()=>{const q=$('#frQ').value.trim().toLowerCase(),com=I.jobClass==='Com';$('#frTitle').textContent=com?'Add commercial flat rate or part':'Add flat-rate repair';$('#frHard').closest('.chips').hidden=com;$('#frComNote').hidden=!com;$('#frRate').textContent=(I.rt||'RT')+' '+m(frRate())+'/hr';
  $('#frList').innerHTML=set0.book.map((it,i)=>[it,i]).filter(([it])=>!I.pm||/^PM/.test(it.g||'')).sort((a,b)=>(!!(b[0].sv||b[0].lab)-!!(a[0].sv||a[0].lab))||(com?(isCFR(b[0])-isCFR(a[0])):0)).filter(([it])=>!q||(it.n+' '+(it.g||'')+' '+(it.k||'')).toLowerCase().includes(q)).slice(0,q?80:40).map(([it,i])=>{const x=frExtra(it);return `<li><div><b>${esc(it.n)}</b><small>your cost ${m(it.c)} · ${n(it.h)+x} h</small></div><b style="white-space:nowrap">${com&&!isCFR(it)?(n(it.c)?m(priceFor(n(it.c)))+' part':'—'):m(flatPrice(it,x))+(com?' flat':'')}</b><button class="b p" data-fr="${i}" type="button">Add</button></li>`}).join('')||'<li class="muted">No match. Add it on the Price book tab.</li>'};
@@ -1732,7 +1741,7 @@ $('#iMats').addEventListener('change',e=>{const t=e.target;if(t.dataset.cp==null
  drawRows('iMats');totals();save();toast(t.checked?(n(r.fr)?'Customer part: billing labor only, '+m(r.p):'Customer provided: listed at $0'):'Billing this line again')});
 /* ---------- price book tab ---------- */
 const PBM={RT:1,OT:1.5,DT:2};
-const pbPrice=(it,mu,x)=>{if(it.mat)return n(it.f);if(it.sv||it.lab)return ceil5(n(it.f)*mu);const v=n(it.f)?n(it.f):ceil5(taxed(n(it.c))*multFor(taxed(n(it.c)))+(n(it.h)+x)*frBase()*mu);return /^PM/.test(it.g||'')?v:feeUp(v)};
+const pbPrice=(it,mu,x)=>{if(it.mat)return n(it.f);if(it.sv||it.lab)return ceil5(n(it.f)*mu);const v=n(it.f)?n(it.f):ceil5(taxed(n(it.c))*multFor(taxed(n(it.c)))+labD(it,x,mu));return /^PM/.test(it.g||'')?v:feeUp(v)};
 const pbPr=it=>{if(n(it.f)&&!it.sv&&!it.lab||it.mat)return `<span>Customer pays <b>${m(pbPrice(it,1,0))}</b> (same at RT, OT, DT)</span>`;const dx=n(it.x);return Object.entries(PBM).map(([k,mu])=>`<span>${k} <b>${m(pbPrice(it,mu,0))}</b></span>`).join('')+(dx?`<span class="muted">Difficult access (+${dx} h): RT ${m(pbPrice(it,1,dx))} · OT ${m(pbPrice(it,1.5,dx))} · DT ${m(pbPrice(it,2,dx))}</span>`:'')+`<span class="muted">Markup ${multFor(n(it.c))}× on parts</span>`};
 const pbCats=()=>[...new Set(set0.book.map(it=>it.g||'Other'))].sort();
 const FLAG='__flag';
@@ -1749,11 +1758,12 @@ const pbBody=(it)=>`<div class="pb">
   <label class="f w2">Your part cost $<input class="num" inputmode="decimal" data-pf="c" value="${esc(it.c)}"></label>
   <label class="f w2">Book hours<input class="num" inputmode="decimal" data-pf="h" value="${esc(it.h)}"></label>
   <label class="f w2">Difficult access + hours<input class="num" inputmode="decimal" data-pf="x" value="${esc(it.x??'')}"></label>
+  <label class="f w2">Helper hours (2-person job)<input class="num" inputmode="decimal" data-pf="hh" value="${esc(it.hh??'')}" placeholder="0"></label>
   <label class="f w2">${it.sv||it.lab||it.mat?'Price $ (customer pays this)':'Fixed price $ (optional, card fee added)'}<input class="num" inputmode="decimal" data-pf="f" value="${esc(it.f||'')}" placeholder="none"></label>
   <div class="pr">${pbPr(it)}</div>
   <div class="act"><button class="b" type="button" data-pbinv>${I.jobClass==='Com'&&!isCFR(it)?'Add part to invoice (commercial)':'Add to invoice ('+esc(I.rt||'RT')+')'}</button><button class="x" type="button" data-pbdel aria-label="Delete repair">×</button></div></div>`;
 let pbShow=60;
-const drawPB=(full)=>{$('#pbRate').textContent='flat-rate labor RT '+m(frBase())+'/hr'+(n(set0.frLab)?'':' (same as your hourly rate)')+' (OT ×1.5, DT ×2); part costs get +'+n(set0.buyTax)+'% sales tax you pay before markup';pbOpts();if(full)pbShow=60;
+const drawPB=(full)=>{$('#pbRate').textContent='flat-rate labor RT '+m(frBase())+'/hr'+(n(set0.frLab)?'':' (same as your hourly rate)')+', helper '+m(hfBase())+'/hr (OT ×1.5, DT ×2); part costs get +'+n(set0.buyTax)+'% sales tax you pay before markup';pbOpts();if(full)pbShow=60;
  const q=$('#pbQ').value.trim().toLowerCase(),cat=$('#pbCat').value;let last=null;
  const hit=set0.book.map((it,i)=>[it,i]).filter(([it])=>pbMatch(it,q,cat)).sort((a,b)=>(a[0].g||'Other').localeCompare(b[0].g||'Other')||a[1]-b[1]);
  $('#pbList').innerHTML=hit.slice(0,pbShow).map(([it,i])=>{const h=(it.g||'Other')!==last?`<h3 class="pbh">${esc(last=it.g||'Other')}</h3>`:'';
