@@ -1150,16 +1150,18 @@ set0.book.forEach(it=>{if(it.g==null)it.g=/capacitor/i.test(it.n)?'Capacitors':/
 if(!Array.isArray(set0.tiers))set0.tiers=[[1e9,1]];
 if(!set0.rates2){set0.frLab='200';set0.svcRT='98';set0.svcIncl='0';set0.rates2=1;try{localStorage.setItem('erh.settings2',JSON.stringify(set0))}catch(e){}}
 if(!set0.rates3){if(set0.svcRT==null||n(set0.svcRT)===98)set0.svcRT='150';set0.rates3=1;try{localStorage.setItem('erh.settings2',JSON.stringify(set0))}catch(e){}}
-Object.entries({feeIn:'1',cpPct:'32.5',cpMinH:'0',svcIncl:'0',buyTax:'6',tLo:'20',tHi:'25',svcRT:'130',rtRate:'98',helpRT:'65',frHelp:'65',pay:'',burden:'',ohr:'',mile:'0.60',supplies:'5',cardPct:'3.3'}).forEach(([k,v])=>{if(set0[k]==null)set0[k]=v});
+Object.entries({feeIn:'1',cpPct:'32.5',cpMinH:'0',svcIncl:'0',buyTax:'6',tLo:'25',tHi:'30',svcRT:'145',rtRate:'105',helpRT:'65',frHelp:'65',pay:'',burden:'',ohr:'',mile:'0.60',supplies:'5',cardPct:'3.3'}).forEach(([k,v])=>{if(set0[k]==null)set0[k]=v});
 
 /* rates20 (Dallas approved 2026-12-10): 20% target after both owners' wages + real overhead. $98/hr labor (hourly + flat rate), $130 service call (card fee in), helper $65/hr */
 /* MIG20 runs at load AND again after the account copy of settings is restored (iPhone storage comes up empty, and the restore used to wipe these). */
 const CAPH=['AC-004','PART-001','PART-002','PART-003','PART-014','COMM-005','MC-301'];
 const MIG20=()=>{let ch=0;
 if(!set0.rates20){Object.assign(set0,{frLab:'98',rtRate:'98',svcRT:'130',helpRT:'65',frHelp:'65',tLo:'20',tHi:'25'});const FX={'CFR-SD1':[300,230],'CFR-SD2':[500,335],'CFR-SD1B':[200,105]};(set0.book||[]).forEach(it=>{const f=FX[it.k];if(f&&n(it.f)===f[0])it.f=f[1]});set0.rates20=1;ch=1}
+if(!set0.rates25){Object.assign(set0,{frLab:'105',rtRate:'105',svcRT:'145',tLo:'25',tHi:'30'});const FX={'CFR-SD1':[[230,300],255],'CFR-SD2':[[335,500],365],'CFR-SD1B':[[105,200],110]};(set0.book||[]).forEach(it=>{const f=FX[it.k];if(f&&f[0].includes(n(it.f)))it.f=f[1];if((it.g==='Capacitors'||CAPH.includes(it.k)||it.k==='CFR-CAP')&&n(it.h)===0.25)it.h=0.5});set0.rates25=1;ch=1}
 
 if(!set0.seedCfr4&&typeof CFR_BOOK!=='undefined'&&CFR_BOOK.length){const have=new Set((set0.book||[]).map(it=>it.k).filter(Boolean));CFR_BOOK.forEach(it=>{if(!have.has(it.k))set0.book.push(Object.assign({},it))});set0.seedCfr4=1;ch=1}
-if(!set0.capH1){(set0.book||[]).forEach(it=>{if(CAPH.includes(it.k)&&/0\.25 h for capacitors/.test(it.fl||'')){it.h=0.25;delete it.fl}});set0.capH1=1;ch=1}
+if(!set0.capH1){(set0.book||[]).forEach(it=>{if(CAPH.includes(it.k)&&/0\.25 h for capacitors/.test(it.fl||'')){it.h=set0.rates25?0.5:0.25;delete it.fl}});set0.capH1=1;ch=1}
+
 if(ch)try{localStorage.setItem('erh.settings2',JSON.stringify(set0))}catch(e){}return ch};
 MIG20();
 const taxed=c=>c*(1+n(set0.buyTax)/100);
@@ -1169,6 +1171,7 @@ const hasContent=d=>{try{const i=d&&d.inv,c=d&&d.cost;if(!i)return false;return 
 if(!set0.reset1290){set0.reset1290=1;set0.nextInv=1290;set0.nextCost=1290;store.set('erh.settings2',set0);if(!hasContent(store.get('erh.draft2',null)))store.set('erh.draft2',null)}
 let draft=store.get('erh.draft2',null)||{id:Date.now(),inv:blankInv(),cost:blankCost()};const D0AT=(draft&&draft.at)||0;
 if(!set0.rates20d){set0.rates20d=1;store.set('erh.settings2',set0);if(draft.inv&&!draft.inv.billTo){if([98,150,160].includes(n(draft.inv.svcPrice)))draft.inv.svcPrice=set0.svcRT;if(!n(draft.inv.helpRate))draft.inv.helpRate=set0.helpRT;store.set('erh.draft2',draft)}}
+if(!set0.rates25d){set0.rates25d=1;store.set('erh.settings2',set0);if(draft.inv&&!draft.inv.billTo){if([98,130,150,160].includes(n(draft.inv.svcPrice)))draft.inv.svcPrice=set0.svcRT;if([98].includes(n(draft.inv.mechRate)))draft.inv.mechRate=set0.rtRate;store.set('erh.draft2',draft)}}
 if(!set0.feeIn1){set0.feeIn1=1;if(set0.feeIn==null)set0.feeIn='1';if(n(set0.svcRT)===150)set0.svcRT='160';store.set('erh.settings2',set0);if(draft.inv&&!draft.inv.billTo&&n(draft.inv.svcPrice)===150){draft.inv.svcPrice=set0.svcRT;store.set('erh.draft2',draft)}}
 if(!set0.rates3d){set0.rates3d=1;store.set('erh.settings2',set0);if(draft.inv&&!draft.inv.billTo&&n(draft.inv.svcPrice)===98){draft.inv.svcPrice=set0.svcRT;store.set('erh.draft2',draft)}}
 let I=draft.inv,C=draft.cost;
