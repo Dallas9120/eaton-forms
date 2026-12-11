@@ -33,7 +33,7 @@ nav.tabs a[aria-current=page]{color:#fff;background:var(--acc);border-color:var(
 .pb{border:1px solid var(--rule);border-radius:10px;padding:10px;margin:0 0 10px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end}
 .pb .w6{grid-column:span 6}.pb .w3{grid-column:span 3}.pb .w2{grid-column:span 2}
 .pb .pr{grid-column:span 6;display:flex;flex-wrap:wrap;gap:6px 14px;font-variant-numeric:tabular-nums;font-size:14px}
-.pb .pr b{color:var(--acc)}.pb .act{grid-column:span 6;display:flex;gap:8px;justify-content:flex-end}
+.pb .pr b{color:var(--acc)}.pb .pr .pbmg{flex-basis:100%;font-size:14px}.pb .pr .pbmg small{color:var(--mute)}.pb .act{grid-column:span 6;display:flex;gap:8px;justify-content:flex-end}
 .pbh{margin:16px 0 6px;color:var(--acc);font-size:17px}
 .pbi{border:1px solid var(--rule);border-radius:10px;margin:0 0 6px}.pbi>summary{list-style:none;cursor:pointer;display:flex;gap:10px;align-items:center;padding:10px 12px;min-height:44px}.pbi>summary::-webkit-details-marker{display:none}
 .pbi .pbn{flex:1;min-width:0}.pbi .pbn small{display:block;color:var(--mute);font-weight:400}.pbi>summary>b{white-space:nowrap;color:var(--acc)}.pbi .pb{border:0;border-top:1px solid var(--rule);border-radius:0;margin:0}
@@ -1723,14 +1723,23 @@ const frRate=()=>frBase()*(MULT[I.rt]||1);
 const hfBase=()=>n(set0.frHelp)||n(set0.helpRT);
 /* labor $ inside a flat-rate price: tech book hours (+difficult) at flat-rate labor + helper hours (hh) at helper rate, × OT/DT */
 const labD=(it,x,mu)=>((n(it.h)+x)*frBase()+n(it.hh)*hfBase())*mu;
+/* per-item profit margin (Dallas 12/10): it.m = margin % on that line. Blank = markup tiers + flat-rate labor.
+   With a margin: price = (taxed part cost + hours x your loaded cost/hr) / (1 - margin), helper hours added at the helper rate; card fee still added on top. */
+const lhr=mu=>n(set0.pay)*(mu||1)*(1+n(set0.burden)/100)+n(set0.ohr);
+const mOn=it=>n(it.m)>0&&n(it.m)<95&&!n(it.f)&&!it.sv&&!it.lab&&!it.mat;
+const partP=it=>{const t=taxed(n(it.c));return mOn(it)?t/(1-n(it.m)/100):t*multFor(t)};
+const labP=(it,x,mu)=>mOn(it)?(n(it.h)+x)*lhr(mu)/(1-n(it.m)/100)+n(it.hh)*hfBase()*mu:labD(it,x,mu);
+/* what the line really makes at RT: price customer pays vs your part + labor time + card fee */
+const itMargin=it=>{const pr=pbPrice(it,1,0);if(!pr)return null;const fee=feeOn()&&!/^PM/.test(it.g||'')?pr*n(set0.cardPct)/100+0.3:0;
+ const cost=taxed(n(it.c))+n(it.h)*lhr(1)+fee;return {pr,cost,fee,profit:pr-cost,pct:(pr-cost)/pr*100}};
 const frExtra=it=>$('#frHard').checked?n(it.x??.5):0;
 /* card fee built into flat-rate prices (person, 2026-12-09): gross up for Square cardPct% + $0.30, round up to $5; PM prices excluded */
 const feeOn=()=>!!n(set0.feeIn),feeUp=v=>feeOn()&&v?ceil5((v+0.30)/(1-n(set0.cardPct)/100)):v;
-const flatPrice=(it,x)=>{if(it.mat)return n(it.f);if(it.sv||it.lab)return ceil5(n(it.f)*(MULT[I.rt]||1));const v=n(it.f)?n(it.f):ceil5(taxed(n(it.c))*multFor(taxed(n(it.c)))+labD(it,x,MULT[I.rt]||1));return /^PM/.test(it.g||'')?v:feeUp(v)};
+const flatPrice=(it,x)=>{if(it.mat)return n(it.f);if(it.sv||it.lab)return ceil5(n(it.f)*(MULT[I.rt]||1));const v=n(it.f)?n(it.f):ceil5(partP(it)+labP(it,x,MULT[I.rt]||1));return /^PM/.test(it.g||'')?v:feeUp(v)};
 const saveBook=()=>store.set('erh.settings2',set0);
 /* flat line from a book item. sv items = service call + diagnosis bundle: all labor (no tax), service call line not charged */
 const flatLine=(it,x,nm)=>{const pr=flatPrice(it,x);if(it.sv||it.lab||it.mat){const r={q:'1',c:'0',d:nm,p:String(pr),fr:String(n(it.h)),ch:String(n(it.h)),lp:String(pr),lpr:String(pr)};if(it.sv)r.sv='1';return r}
- return {q:'1',c:String(it.c),d:nm,p:String(pr),fr:String(n(it.f)?0:n(it.h)+x),ch:String(n(it.h)+x),lp:String(n(it.f)?0:feeUp(ceil5(labD(it,x,MULT[I.rt]||1)))),lpr:String(n(it.f)?0:ceil5(labD(it,x,MULT[I.rt]||1)))}};
+ return {q:'1',c:String(it.c),d:nm,p:String(pr),fr:String(n(it.f)?0:n(it.h)+x),ch:String(n(it.h)+x),lp:String(n(it.f)?0:feeUp(ceil5(labP(it,x,MULT[I.rt]||1)))),lpr:String(n(it.f)?0:ceil5(labP(it,x,MULT[I.rt]||1)))}};
 const svNote=it=>it.sv?' (service call included, not charged twice)':'';
 const drawFlat=()=>{const q=$('#frQ').value.trim().toLowerCase(),com=I.jobClass==='Com';$('#frTitle').textContent=com?'Add commercial flat rate or part':'Add flat-rate repair';$('#frHard').closest('.chips').hidden=com;$('#frComNote').hidden=!com;$('#frRate').textContent=(I.rt||'RT')+' '+m(frRate())+'/hr';
  $('#frList').innerHTML=set0.book.map((it,i)=>[it,i]).filter(([it])=>!I.pm||/^PM/.test(it.g||'')).sort((a,b)=>(!!(b[0].sv||b[0].lab)-!!(a[0].sv||a[0].lab))||(com?(isCFR(b[0])-isCFR(a[0])):0)).filter(([it])=>!q||(it.n+' '+(it.g||'')+' '+(it.k||'')).toLowerCase().includes(q)).slice(0,q?80:40).map(([it,i])=>{const x=frExtra(it);return `<li><div><b>${esc(it.n)}</b><small>your cost ${m(it.c)} · ${n(it.h)+x} h</small></div><b style="white-space:nowrap">${com&&!isCFR(it)?(n(it.c)?m(priceFor(n(it.c)))+' part':'—'):m(flatPrice(it,x))+(com?' flat':'')}</b><button class="b p" data-fr="${i}" type="button">Add</button></li>`}).join('')||'<li class="muted">No match. Add it on the Price book tab.</li>'};
@@ -1751,15 +1760,17 @@ $('#iMats').addEventListener('change',e=>{const t=e.target;if(t.dataset.cp==null
  drawRows('iMats');totals();save();toast(t.checked?(n(r.fr)?'Customer part: billing labor only, '+m(r.p):'Customer provided: listed at $0'):'Billing this line again')});
 /* ---------- price book tab ---------- */
 const PBM={RT:1,OT:1.5,DT:2};
-const pbPrice=(it,mu,x)=>{if(it.mat)return n(it.f);if(it.sv||it.lab)return ceil5(n(it.f)*mu);const v=n(it.f)?n(it.f):ceil5(taxed(n(it.c))*multFor(taxed(n(it.c)))+labD(it,x,mu));return /^PM/.test(it.g||'')?v:feeUp(v)};
-const pbPr=it=>{if(n(it.f)&&!it.sv&&!it.lab||it.mat)return `<span>Customer pays <b>${m(pbPrice(it,1,0))}</b> (same at RT, OT, DT)</span>`;const dx=n(it.x);return Object.entries(PBM).map(([k,mu])=>`<span>${k} <b>${m(pbPrice(it,mu,0))}</b></span>`).join('')+(dx?`<span class="muted">Difficult access (+${dx} h): RT ${m(pbPrice(it,1,dx))} · OT ${m(pbPrice(it,1.5,dx))} · DT ${m(pbPrice(it,2,dx))}</span>`:'')+`<span class="muted">Markup ${multFor(n(it.c))}× on parts</span>`};
+const pbPrice=(it,mu,x)=>{if(it.mat)return n(it.f);if(it.sv||it.lab)return ceil5(n(it.f)*mu);const v=n(it.f)?n(it.f):ceil5(partP(it)+labP(it,x,mu));return /^PM/.test(it.g||'')?v:feeUp(v)};
+const pbMg=it=>{const r=itMargin(it);if(!r)return '';const lo=n(set0.tLo),col=r.pct<lo-0.5?'var(--red)':'#1a7f37';
+ return `<span class="pbmg">Your cost ${m(r.cost)} <small>(part ${m(taxed(n(it.c)))} + ${n(it.h)} h × ${m(lhr(1))}${r.fee?' + card fee '+m(r.fee):''})</small> · profit ${m(r.profit)} · <b style="color:${col}">margin ${r.pct.toFixed(0)}%</b></span>`};
+const pbPr=it=>{if(n(it.f)&&!it.sv&&!it.lab||it.mat)return `<span>Customer pays <b>${m(pbPrice(it,1,0))}</b> (same at RT, OT, DT)</span>`+pbMg(it);const dx=n(it.x);return Object.entries(PBM).map(([k,mu])=>`<span>${k} <b>${m(pbPrice(it,mu,0))}</b></span>`).join('')+(dx?`<span class="muted">Difficult access (+${dx} h): RT ${m(pbPrice(it,1,dx))} · OT ${m(pbPrice(it,1.5,dx))} · DT ${m(pbPrice(it,2,dx))}</span>`:'')+(mOn(it)?`<span class="muted">Priced at ${n(it.m)}% margin</span>`:`<span class="muted">Markup ${multFor(n(it.c))}× on parts</span>`)+pbMg(it)};
 const pbCats=()=>[...new Set(set0.book.map(it=>it.g||'Other'))].sort();
 const FLAG='__flag';
 const pbOpts=()=>{const cs=pbCats(),sel=$('#pbCat'),cur=sel.value,nf=set0.book.filter(it=>it.fl).length;
  sel.innerHTML='<option value="">All categories ('+set0.book.length+')</option>'+(nf?`<option value="${FLAG}"${cur===FLAG?' selected':''}>⚠ Needs review (${nf})</option>`:'')+cs.map(c=>`<option${c===cur?' selected':''}>${esc(c)}</option>`).join('');
  $('#pbCats').innerHTML=cs.map(c=>`<option value="${esc(c)}">`).join('')};
 const pbMatch=(it,q,cat)=>(!cat||(cat===FLAG?!!it.fl:(it.g||'Other')===cat))&&(!q||(it.n+' '+(it.g||'')+' '+(it.k||'')).toLowerCase().includes(q));
-const pbSum=(it)=>`<span class="pbn">${it.fl?'<span style="color:var(--red)">⚠ </span>':''}${esc(it.n||'(new repair)')}<small>${esc(it.k?it.k+' · ':'')}${n(it.f)?'fixed':n(it.h)+' h'} · cost ${m(it.c)}</small></span><b>${m(pbPrice(it,1,0))}</b>`;
+const pbSum=(it)=>`<span class="pbn">${it.fl?'<span style="color:var(--red)">⚠ </span>':''}${esc(it.n||'(new repair)')}<small>${esc(it.k?it.k+' · ':'')}${n(it.f)?'fixed':n(it.h)+' h'} · cost ${m(it.c)}${(r=>r?' · '+r.pct.toFixed(0)+'% margin':'')(itMargin(it))}${mOn(it)?' (set)':''}</small></span><b>${m(pbPrice(it,1,0))}</b>`;
 const pbBody=(it)=>`<div class="pb">
   ${it.fl?`<p class="w6" style="margin:0;color:var(--red);font-weight:700">⚠ ${esc(it.fl)} <button class="b" type="button" data-pbok style="margin-left:6px">Reviewed</button></p>`:''}
   <label class="f w6">Repair name (customer sees this)<input data-pf="n" value="${esc(it.n)}"></label>
@@ -1768,6 +1779,7 @@ const pbBody=(it)=>`<div class="pb">
   <label class="f w2">Your part cost $<input class="num" inputmode="decimal" data-pf="c" value="${esc(it.c)}"></label>
   <label class="f w2">Book hours<input class="num" inputmode="decimal" data-pf="h" value="${esc(it.h)}"></label>
   <label class="f w2">Difficult access + hours<input class="num" inputmode="decimal" data-pf="x" value="${esc(it.x??'')}"></label>
+  <label class="f w2">Profit margin % (blank = use markup)<input class="num" inputmode="decimal" data-pf="m" value="${esc(it.m??'')}" placeholder="markup"></label>
   <label class="f w2">Helper hours (2-person job)<input class="num" inputmode="decimal" data-pf="hh" value="${esc(it.hh??'')}" placeholder="0"></label>
   <label class="f w2">${it.sv||it.lab||it.mat?'Price $ (customer pays this)':'Fixed price $ (optional, card fee added)'}<input class="num" inputmode="decimal" data-pf="f" value="${esc(it.f||'')}" placeholder="none"></label>
   <div class="pr">${pbPr(it)}</div>
