@@ -109,6 +109,7 @@ dialog::backdrop{background:#0007}
 .qbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.wide{flex:1;font-size:18px!important;min-height:54px!important}
 .spl{display:flex;gap:8px;align-items:end;margin-top:8px}.spl .f{flex:1}.spl .num{max-width:120px}
 .rcpt{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}.rcpt img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--rule)}
+.sabar{height:14px;border-radius:7px;background:#e6e9ef;overflow:hidden;margin:8px 0 4px}.sabar i{display:block;height:100%;background:#1a7f37;border-radius:7px}.sarow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--rule);font-size:18px;font-variant-numeric:tabular-nums}.sarow b{color:var(--acc)}#saBk .b.on{background:var(--acc);color:#fff}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
 .tile{border:1px solid var(--rule);border-radius:10px;padding:10px 12px;background:var(--field)}.tile small{display:block;color:var(--mute);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.03em}.tile b{font-size:21px;font-variant-numeric:tabular-nums}
 .tile.net b{color:var(--acc)}.tile.owe b{color:#e33326}
@@ -191,7 +192,7 @@ button.dgb.none{border:1px dashed var(--rule)}
 <header class="top">
   <div class="brand"><img id="logoImg" alt="Eaton logo"><div><p class="co">Eaton Refrigeration Heating &amp; Cooling</p>
   <p class="addr">3873 Austin Tracy Rd. Austin, KY 42123 · (270) 681-2925 · (270) 404-1613 · Master License HM06251</p></div></div>
-  <nav class="tabs"><a href="#invoice" id="tInv">Job invoice</a><a href="#diag" id="tDiag">Diagnostic report</a><a href="#cost" id="tCost">Job cost sheet</a><a href="#log" id="tLog">Miles + expenses</a><a href="#reports" id="tRep">Reports</a><a href="#book" id="tBook">Price book</a></nav>
+  <nav class="tabs"><a href="#invoice" id="tInv">Job invoice</a><a href="#diag" id="tDiag">Diagnostic report</a><a href="#cost" id="tCost">Job cost sheet</a><a href="#log" id="tLog">Miles + expenses</a><a href="#reports" id="tRep">Reports</a><a href="#money" id="tMoney">Set-asides</a><a href="#book" id="tBook">Price book</a></nav>
 </header>
 <div id="stBar"><span id="stWhere"></span><span id="stNext"></span><span id="stBk"></span><span id="stSync" hidden style="cursor:pointer"></span><button class="b" id="stSwitch" type="button">⇄ Switch app</button></div>
 <div id="stWarn" class="stWarn" hidden></div>
@@ -555,6 +556,47 @@ button.dgb.none{border:1px dashed var(--rule)}
     <label class="chip" style="margin-top:8px"><input type="checkbox" id="bkSet"> When restoring, also use the file's rates, price book and settings (replaces the ones on this device)</label>
     <p class="muted">On iPhone the save menu opens: pick <b>Save to Files</b> and choose <b>Google Drive</b> (or iCloud Drive). Do this once a month and at year end.</p>
   </fieldset>
+</section>
+<!-- ================= SET-ASIDES ================= -->
+<section id="vMoney" class="sheet" hidden>
+  <div class="bar"><div><h2>Set-asides</h2><span class="muted">Each Friday: move money to Tax, Reserve and Bills, then tap the green button.</span></div></div>
+  <div class="tiles" id="saTiles"></div>
+  <div id="saGoal" style="margin-top:12px"></div>
+
+  <fieldset><legend>This Friday's move</legend>
+    <div class="g">
+      <label class="f">Money that came in $<input id="saDep" class="num bigin" inputmode="decimal" placeholder="0.00"></label>
+      <label class="f">Date<input id="saDate" type="date"></label>
+    </div>
+    <p class="muted" id="saHint"></p>
+    <div id="saCalc"></div>
+    <label class="chip" style="margin-top:8px"><input type="checkbox" id="saSlow"> Slow week: the Bills money came out of Reserve</label>
+    <div class="qbtns"><button class="b p wide" type="button" id="saSave" style="background:#1a7f37;border-color:#1a7f37">✓ I moved it</button></div>
+  </fieldset>
+
+  <fieldset><legend>Paid a bill or took money out</legend>
+    <p class="lbl" style="margin-top:0">From which bucket?</p>
+    <div class="chips" id="saBk"><button class="b on" type="button" data-bk="bills">Bills</button><button class="b" type="button" data-bk="tax">Tax</button><button class="b" type="button" data-bk="res">Reserve</button></div>
+    <div class="g" style="margin-top:8px">
+      <label class="f">Amount $<input id="saOutAmt" class="num bigin" inputmode="decimal" placeholder="0.00"></label>
+      <label class="f">Date<input id="saOutDate" type="date"></label>
+      <label class="f full">What for<input id="saOutWhy" placeholder="Insurance, property tax, Jan 15 tax payment…"></label>
+    </div>
+    <div class="qbtns"><button class="b p wide" type="button" id="saOut">Take it out</button><button class="b" type="button" id="saIn">Put money in instead</button></div>
+    <p class="muted">Use "Put money in instead" once to enter what's already sitting in a bucket when you start.</p>
+  </fieldset>
+
+  <fieldset><legend>History</legend><ul class="jobs" id="saList" style="max-height:none"></ul></fieldset>
+
+  <details style="margin-top:14px"><summary class="sum2">Change the plan</summary>
+    <div class="g">
+      <label class="f">Tax, % of money in<input id="saPT" class="num" inputmode="decimal"></label>
+      <label class="f">Reserve, % of money in<input id="saPR" class="num" inputmode="decimal"></label>
+      <label class="f">Bills, $ every week<input id="saPB" class="num" inputmode="decimal"></label>
+      <label class="f">Reserve goal $<input id="saPG" class="num" inputmode="decimal"></label>
+    </div>
+    <p class="muted">Ask your tax preparer whether 15% is right for you.</p>
+  </details>
 </section>
 <!-- ================= PRICE BOOK (private) ================= -->
 <section id="vBook" class="sheet" hidden>
@@ -1303,12 +1345,12 @@ const sizeObs=new ResizeObserver(sizeCv);sizeObs.observe($('#sigBox'));
 
 /* ---------- views ---------- */
 let view='invoice';
-const route=()=>{const h=location.hash;view=h==='#diag'?'diag':h==='#book'?'book':h==='#cost'?'cost':h==='#log'?'log':h==='#reports'?'reports':'invoice';
- [['invoice','#vInv','#tInv'],['diag','#vDiag','#tDiag'],['cost','#vCost','#tCost'],['log','#vLog','#tLog'],['reports','#vRep','#tRep'],['book','#vBook','#tBook']].forEach(([v,sec,tab])=>{$(sec).hidden=view!==v;if(view===v)$(tab).setAttribute('aria-current','page');else $(tab).removeAttribute('aria-current')});
- $('.dock').hidden=view==='log'||view==='reports'||view==='book';if(view==='book')drawPB(true);{const a=$('nav.tabs [aria-current=page]');if(a)a.parentNode.scrollLeft=a.offsetLeft-a.parentNode.offsetLeft-8}
+const route=()=>{const h=location.hash;view=h==='#diag'?'diag':h==='#book'?'book':h==='#cost'?'cost':h==='#log'?'log':h==='#reports'?'reports':h==='#money'?'money':'invoice';
+ [['invoice','#vInv','#tInv'],['diag','#vDiag','#tDiag'],['cost','#vCost','#tCost'],['log','#vLog','#tLog'],['reports','#vRep','#tRep'],['money','#vMoney','#tMoney'],['book','#vBook','#tBook']].forEach(([v,sec,tab])=>{$(sec).hidden=view!==v;if(view===v)$(tab).setAttribute('aria-current','page');else $(tab).removeAttribute('aria-current')});
+ $('.dock').hidden=view==='log'||view==='reports'||view==='book'||view==='money';if(view==='book')drawPB(true);{const a=$('nav.tabs [aria-current=page]');if(a)a.parentNode.scrollLeft=a.offsetLeft-a.parentNode.offsetLeft-8}
  if(view==='cost'){try{syncCost();store.set('erh.draft2',draft);fill()}catch(e){console.error(e)}}
  $('#bMail').hidden=view!=='invoice'&&view!=='diag';$('#bFin').hidden=view!=='invoice'&&view!=='diag';$('#bMe').hidden=view!=='invoice'&&view!=='diag';$('#bBoth').hidden=view!=='invoice'&&view!=='diag';$('#bText').hidden=view!=='invoice'&&view!=='diag';totals();if(view==='invoice')requestAnimationFrame(sizeCv);
- if(view==='log')BK.renderLog(true);if(view==='reports')BK.renderRep();if(view==='diag'||view==='invoice'){try{DG.draw()}catch(e){console.error(e)}}};
+ if(view==='log')BK.renderLog(true);if(view==='reports')BK.renderRep();if(view==='money'){try{SA.draw()}catch(e){console.error(e)}}if(view==='diag'||view==='invoice'){try{DG.draw()}catch(e){console.error(e)}}};
 addEventListener('hashchange',route);
 
 /* ---------- jobs ---------- */
@@ -2124,7 +2166,8 @@ const refresh=()=>{if(view==='log')renderLog();if(view==='reports')renderRep()};
 Y(cy);Y(cy-1);setBiz(biz);$('#rBiz').value=biz;['#mDate','#eDate','#iDate'].forEach(k=>$(k).value=today());setMode(mode);syncNote();
 const mergeBooks=books=>{let cnt=0;Object.entries(books||{}).forEach(([y,items])=>{if(!/^\d{4}$/.test(y))return;const b=Y(y);Object.values(items||{}).forEach(it=>{if(!it||!it.id||!/^[\w.~:@+-]+$/.test(it.id))return;const cur=b.items[it.id];if(!cur||(it.u||0)>(cur.u||0)){b.items[it.id]=it;b.pend[it.id]=1;cnt++;push(y,it.id)}});keep(y)});return cnt};
  const hvOdo=()=>{let best=0;Object.values(B).forEach(b=>Object.values(b.items).forEach(e=>{if(!e.del&&e.k==='mile'&&bizOf(e)==='hvac')best=Math.max(best,n(e.oe))}));return best};
- return{hvOdo,renderLog,renderRep,fromJob,dropJob,mergeBooks,allBooks,after:()=>{try{syncNote();refresh()}catch(e){}}}})();
+ const paidIn=(a,b)=>{const ys=[...new Set([a.slice(0,4),b.slice(0,4)])];let t=0,c=0;ys.forEach(y=>live(y).forEach(e=>{if(e.k==='inc'&&!e.due&&e.biz!=='del'&&e.d>a&&e.d<=b){t+=n(e.amt);c++}}));return{t:r2(t),c}};
+ return{paidIn,hvOdo,renderLog,renderRep,fromJob,dropJob,mergeBooks,allBooks,after:()=>{try{syncNote();refresh()}catch(e){}}}})();
 
 /* ================= DIAGNOSTIC REPORT (MeasureQuick-style, with photos) ================= */
 const DG=(()=>{
@@ -2559,6 +2602,52 @@ const FIN=(()=>{
  $('#finDone').onclick=()=>{$('#dFin').close();if(I.open){I.open=false;I.doneAt=Date.now()}newJob()};
  return{open,draw}})();
 showCost(!!set0.showCost);stNext();drawHand();openBadge();
+/* ---------- SET-ASIDES (Dallas 12/11): weekly Tax / Reserve / Bills buckets, kept in set0.sa so it rides settings sync + backup ---------- */
+const SA=(()=>{
+ const P=()=>{const a=set0.sa=set0.sa||{};if(a.t==null)a.t='15';if(a.r==null)a.r='10';if(a.b==null)a.b='300';if(a.g==null)a.g='4000';a.log=a.log||[];return a};
+ const sv=()=>store.set('erh.settings2',set0);
+ const r2=v=>Math.round(v*100)/100,NM={tax:'Tax',res:'Reserve',bills:'Bills'};
+ const bal=()=>{const t={tax:0,res:0,bills:0};P().log.forEach(e=>{t.tax+=n(e.tax);t.res+=n(e.res);t.bills+=n(e.bills)});Object.keys(t).forEach(k=>t[k]=r2(t[k]));return t};
+ const lastWk=()=>P().log.filter(e=>e.wk).sort((a,b)=>b.d.localeCompare(a.d))[0];
+ const minus7=d=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()-7);return x.toISOString().slice(0,10)};
+ const fd=d=>{const x=new Date(d+'T12:00');return x.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})};
+ let man={},bk='bills';
+ const calc=()=>{const a=P(),dep=n($('#saDep').value);return{dep,tax:man.tax!=null?n(man.tax):r2(dep*n(a.t)/100),res:man.res!=null?n(man.res):r2(dep*n(a.r)/100),bills:man.bills!=null?n(man.bills):n(a.b)}};
+ const drawCalc=()=>{const a=P(),c=calc(),slow=$('#saSlow').checked;
+  const row=(k,lbl)=>`<label class="sarow" style="align-items:center"><span>${lbl}</span><input class="num" inputmode="decimal" data-sa="${k}" value="${c[k]?c[k].toFixed(2):''}" placeholder="0.00" style="max-width:140px;font-size:18px;font-weight:800"></label>`;
+  $('#saCalc').innerHTML=row('tax','Move to <b>Tax</b> ('+esc(a.t)+'%)')+row('res','Move to <b>Reserve</b> ('+esc(a.r)+'%)')+row('bills','Move to <b>Bills</b> (every week)')+
+   (slow?`<p class="muted">Reserve gets ${m(c.res)} and gives ${m(c.bills)} to Bills, so Reserve changes by ${m(c.res-c.bills)}.</p>`:'')+
+   (c.dep?`<p class="muted">Left in checking for wages, parts and fuel: <b>${m(c.dep-c.tax-c.res-(slow?0:c.bills))}</b></p>`:'')};
+ const hint=()=>{const d=$('#saDate').value||today(),l=lastWk(),from=l&&l.d<d?l.d:minus7(d),r=BK.paidIn(from,d);
+  $('#saHint').innerHTML=r.c?`Your records show <b>${m(r.t)}</b> paid (${r.c} payment${r.c>1?'s':''}) after ${fd(from)}. <button class="b" type="button" id="saUse" style="min-height:36px;padding:4px 10px">Use ${m(r.t)}</button>`:`No paid income in your records after ${fd(from)}. Type what came in (Square, checks, cash).`;
+  const u=$('#saUse');if(u)u.onclick=()=>{$('#saDep').value=r.t.toFixed(2);man={};drawCalc()}};
+ const draw=()=>{const a=P(),b=bal(),g=n(a.g);
+  if(!$('#saDate').value)$('#saDate').value=today();if(!$('#saOutDate').value)$('#saOutDate').value=today();
+  ['T','R','B','G'].forEach(k=>{const el=$('#saP'+k);if(document.activeElement!==el)el.value=a[k.toLowerCase()]});
+  const tl=(x,v,c,red)=>`<div class="tile"><small>${x}</small><b style="${red?'color:var(--red)':''}">${m(v)}</b>${c?`<div class="muted">${c}</div>`:''}</div>`;
+  $('#saTiles').innerHTML=tl('Tax',b.tax,'for quarterly payments',b.tax<0)+tl('Reserve',b.res,'cushion for slow weeks',b.res<0)+tl('Bills',b.bills,'monthly + yearly bills',b.bills<0);
+  const wk=a.log.filter(e=>e.wk).sort((x,y)=>y.d.localeCompare(x.d)).slice(0,8),avg=wk.length?wk.reduce((s,e)=>s+n(e.res),0)/wk.length:0,pct=g>0?Math.max(0,Math.min(100,b.res/g*100)):0;
+  $('#saGoal').innerHTML=`<div style="display:flex;justify-content:space-between;font-weight:800"><span>Reserve goal</span><span>${m(b.res)} of ${m(g)}</span></div><div class="sabar"><i style="width:${pct}%"></i></div><div class="muted">${b.res>=g?'✓ Goal reached. Next: add 3 months of household must-pay to the goal.':avg>0?'About '+Math.ceil((g-b.res)/avg)+' more weeks at your recent average of '+m(avg)+' a week.':'Log your first Friday move to see how long it will take.'}</div>`;
+  const l=lastWk();
+  const L=a.log.slice().sort((x,y)=>y.d.localeCompare(x.d)||(y.u||0)-(x.u||0));
+  $('#saList').innerHTML=L.length?L.slice(0,60).map(e=>{const parts=['tax','res','bills'].filter(k=>n(e[k])).map(k=>NM[k]+' '+(n(e[k])<0?'−':'+')+m(Math.abs(n(e[k]))).slice(0));
+   return `<li><div style="flex:1;min-width:0"><b>${fd(e.d)}</b><div>${e.wk?'Friday move'+(e.dep?' from '+m(e.dep)+' in':''):esc(e.why||(Object.values(e).some(v=>n(v)<0)?'Took out':'Put in'))}</div><div class="muted">${parts.join(' · ')}</div></div><button class="x" type="button" data-sax="${e.id}" aria-label="Delete">×</button></li>`}).join(''):'<li class="muted">Nothing yet. Each Friday, move the money at your bank, then tap ✓ I moved it.</li>';
+  hint();drawCalc()};
+ $('#saDep').addEventListener('input',()=>{man={};drawCalc()});
+ $('#saDate').addEventListener('change',hint);
+ $('#saSlow').addEventListener('change',drawCalc);
+ $('#saCalc').addEventListener('input',e=>{const k=e.target.dataset.sa;if(k){man[k]=e.target.value;const c=calc(),dep=c.dep;const el=$('#saCalc').querySelector('.muted:last-child');if(el&&dep)el.innerHTML='Left in checking for wages, parts and fuel: <b>'+m(dep-c.tax-c.res-($('#saSlow').checked?0:c.bills))+'</b>'}});
+ $('#saSave').onclick=()=>{const c=calc(),slow=$('#saSlow').checked,d=$('#saDate').value||today();if(!c.tax&&!c.res&&!c.bills){toast('Nothing to save yet');return}
+  const e={id:'sa'+Date.now(),wk:1,d,dep:c.dep||'',tax:c.tax,res:r2(c.res-(slow?c.bills:0)),bills:c.bills,u:Date.now()};if(slow)e.slow=1;P().log.push(e);sv();
+  $('#saDep').value='';$('#saSlow').checked=false;man={};toast('Saved: Tax +'+m(c.tax)+', Reserve '+(e.res<0?'−':'+')+m(Math.abs(e.res))+', Bills +'+m(c.bills));draw()};
+ $('#saBk').onclick=e=>{const b=e.target.closest('[data-bk]');if(!b)return;bk=b.dataset.bk;$$('#saBk [data-bk]').forEach(x=>x.classList.toggle('on',x===b))};
+ const mv=sign=>{const v=n($('#saOutAmt').value);if(!v){toast('Type the amount first');return}const e={id:'sa'+Date.now(),d:$('#saOutDate').value||today(),why:$('#saOutWhy').value.trim()||(sign<0?'Took out':'Put in'),u:Date.now()};e[bk]=r2(sign*v);P().log.push(e);sv();
+  $('#saOutAmt').value='';$('#saOutWhy').value='';toast((sign<0?'Took ':'Put ')+m(v)+(sign<0?' out of ':' into ')+NM[bk]);draw()};
+ $('#saOut').onclick=()=>mv(-1);$('#saIn').onclick=()=>mv(1);
+ $('#saList').addEventListener('click',e=>{const x=e.target.closest('[data-sax]');if(!x)return;if(!x.dataset.sure){x.dataset.sure=1;x.textContent='Delete?';x.style.width='auto';x.style.fontSize='14px';return}
+  const a=P(),i=a.log.findIndex(z=>z.id===x.dataset.sax);if(i>=0){a.log.splice(i,1);sv();toast('Deleted')}draw()});
+ [['T','t'],['R','r'],['B','b'],['G','g']].forEach(([k,f])=>$('#saP'+k).addEventListener('change',e=>{P()[f]=String(n(e.target.value));sv();man={};draw()}));
+ return{draw,bal}})();
 drawTiers();fill();route();
 if(!set0.book.length&&!localStorage.getItem('erh.skipStart')&&!localStorage.getItem('erh.syncUrl')){const fr=$('#firstRun');fr.hidden=false;$('#bkFile').addEventListener('change',()=>fr.remove())}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
