@@ -109,6 +109,7 @@ dialog::backdrop{background:#0007}
 .qbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.wide{flex:1;font-size:18px!important;min-height:54px!important}
 .spl{display:flex;gap:8px;align-items:end;margin-top:8px}.spl .f{flex:1}.spl .num{max-width:120px}
 .rcpt{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}.rcpt img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--rule)}
+.sbrow{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(80px,1fr) minmax(90px,1fr) minmax(130px,1.3fr) auto auto;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rule)}.sbrow input,.sbrow select{min-height:44px;font-size:16px;width:100%;box-sizing:border-box}.sbrow.soon{background:#fff7ec}.sbrow.late{background:#fdecea}.sbh{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;border-bottom:0}@media(max-width:640px){.sbrow{grid-template-columns:1fr 1fr 1fr;}.sbrow .sbn{grid-column:1/-1}}
 .sabar{height:14px;border-radius:7px;background:#e6e9ef;overflow:hidden;margin:8px 0 4px}.sabar i{display:block;height:100%;background:#1a7f37;border-radius:7px}.sarow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--rule);font-size:18px;font-variant-numeric:tabular-nums}.sarow b{color:var(--acc)}#saBk .b.on,#saWho .b.on,#saTy .b.on{background:var(--acc);color:#fff}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
 .tile{border:1px solid var(--rule);border-radius:10px;padding:10px 12px;background:var(--field)}.tile small{display:block;color:var(--mute);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.03em}.tile b{font-size:21px;font-variant-numeric:tabular-nums}
@@ -601,6 +602,13 @@ button.dgb.none{border:1px dashed var(--rule)}
     <div class="qbtns"><button class="b p wide" type="button" id="saDr">Save</button></div>
     <p id="saDrNote" style="font-weight:800;margin:10px 0 0"></p>
     <div id="saPayT" style="margin-top:10px;overflow-x:auto"></div>
+  </fieldset>
+
+  <fieldset><legend>Your bills</legend>
+    <p class="muted" style="margin-top:0" id="sbSum"></p>
+    <div id="sbList"></div>
+    <div class="qbtns"><button class="b" type="button" id="sbAdd">+ Add a bill</button></div>
+    <p class="muted">Tap <b>Paid</b> when you pay one: it takes the amount out of Bills and moves the due date to next month or next year. Leave the date blank if you don't know it yet.</p>
   </fieldset>
 
   <fieldset><legend>History</legend><ul class="jobs" id="saList" style="max-height:none"></ul></fieldset>
@@ -2623,6 +2631,7 @@ showCost(!!set0.showCost);stNext();drawHand();openBadge();
 const SA=(()=>{
  const P=()=>{const a=set0.sa=set0.sa||{};if(a.t==null)a.t='15';if(a.r==null)a.r='10';if(a.b==null)a.b='300';if(a.g==null)a.g='4000';a.log=a.log||[];return a};
  const sv=()=>store.set('erh.settings2',set0);
+ {const a=P();if(0&&!set0.sab310){if(String(a.b)==='300')a.b='310';if(!a.bills)a.bills=[].map((x,i)=>({id:'b'+i,n:x[0],amt:x[1],f:x[2],due:x[3]||''}));set0.sab310=1;sv()}}
  const r2=v=>Math.round(v*100)/100,NM={tax:'Tax',res:'Reserve',bills:'Bills'};
  const bal=()=>{const t={tax:0,res:0,bills:0};P().log.forEach(e=>{t.tax+=n(e.tax);t.res+=n(e.res);t.bills+=n(e.bills)});Object.keys(t).forEach(k=>t[k]=r2(t[k]));return t};
  const lastWk=()=>P().log.filter(e=>e.wk).sort((a,b)=>b.d.localeCompare(a.d))[0];
@@ -2647,7 +2656,7 @@ const SA=(()=>{
  const draw=()=>{const a=P(),b=bal(),g=n(a.g);
   if(!$('#saDate').value)$('#saDate').value=today();if(!$('#saOutDate').value)$('#saOutDate').value=today();if(!$('#saDrDate').value)$('#saDrDate').value=today();
   {const pd=pend(),k=a.log.filter(e=>e.draw&&n(e.draw)).length;$('#saDrNote').innerHTML=pd?'Owner draws not yet taken off pay: <span style="color:var(--red)">'+m(pd)+'</span>. Take this off this week\'s pay: '+(()=>{let d=0,k=0;const l=lastWk();P().log.filter(e=>e.draw&&(!l||e.d>l.d||(e.d===l.d&&(e.u||0)>(l.u||0)))).forEach(e=>{const v=n(e.draw);if(e.who==='k')k+=v;else if(e.who==='d')d+=v;else{const h=Math.ceil(v*50-1e-9)/100;d+=h;k+=v-h}});return 'Dallas '+m(r2(d))+', Kelly '+m(r2(k))})()+'.':(k?'✓ All owner draws have been taken off pay.':'')}
-  $('#saPayT').innerHTML=payT();$('#saHrsF').hidden=ty!=='pay'||who==='b';$('#saDr').textContent=ty==='pay'?'Save wage paid':'Save owner draw';
+  $('#saPayT').innerHTML=payT();drawBills();$('#saHrsF').hidden=ty!=='pay'||who==='b';$('#saDr').textContent=ty==='pay'?'Save wage paid':'Save owner draw';
   ['T','R','B','G'].forEach(k=>{const el=$('#saP'+k);if(document.activeElement!==el)el.value=a[k.toLowerCase()]});
   const tl=(x,v,c,red)=>`<div class="tile"><small>${x}</small><b style="${red?'color:var(--red)':''}">${m(v)}</b>${c?`<div class="muted">${c}</div>`:''}</div>`;
   $('#saTiles').innerHTML=tl('Tax',b.tax,'for quarterly payments',b.tax<0)+tl('Reserve',b.res,'cushion for slow weeks',b.res<0)+tl('Bills',b.bills,'monthly + yearly bills',b.bills<0);
@@ -2658,6 +2667,18 @@ const SA=(()=>{
   $('#saList').innerHTML=L.length?L.slice(0,60).map(e=>{const parts=['tax','res','bills'].filter(k=>n(e[k])).map(k=>NM[k]+' '+(n(e[k])<0?'−':'+')+m(Math.abs(n(e[k]))).slice(0));
    return `<li><div style="flex:1;min-width:0"><b>${fd(e.d)}</b><div>${e.pay?'Wage paid to '+(WHO[e.who]||'')+' '+m(e.pay)+(n(e.h)?' ('+n(e.h)+' h)':'')+(e.why?': '+esc(e.why):''):e.draw?'Owner draw'+(e.who?' ('+(WHO[e.who]||'')+')':'')+' '+m(e.draw)+(e.why?': '+esc(e.why):''):e.wk?'Friday move'+(e.dep?' from '+m(e.dep)+' in':'')+(n(e.drawn)?' (owner draws '+m(e.drawn)+' taken off pay)':''):esc(e.why||(Object.values(e).some(v=>n(v)<0)?'Took out':'Put in'))}</div><div class="muted">${parts.join(' · ')}</div></div><button class="x" type="button" data-sax="${e.id}" aria-label="Delete">×</button></li>`}).join(''):'<li class="muted">Nothing yet. Each Friday, move the money at your bank, then tap ✓ I moved it.</li>';
   hint();drawCalc()};
+ const addM=(d,f)=>{const x=new Date(d+'T12:00');if(f==='y')x.setFullYear(x.getFullYear()+1);else{const day=x.getDate();x.setMonth(x.getMonth()+1);if(x.getDate()!==day)x.setDate(0)}return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+ const drawBills=()=>{const a=P(),L=a.bills=a.bills||[],t=today(),soon=(()=>{const x=new Date();x.setDate(x.getDate()+30);return x.toISOString().slice(0,10)})();
+  const wk=r2(L.reduce((s,b)=>s+(b.f==='y'?n(b.amt)/52:n(b.amt)*12/52),0)),mo=r2(L.filter(b=>b.f!=='y').reduce((s,b)=>s+n(b.amt),0)),yr=r2(L.filter(b=>b.f==='y').reduce((s,b)=>s+n(b.amt),0));
+  const due=L.filter(b=>b.due&&b.due<=soon).sort((x,y)=>x.due.localeCompare(y.due));
+  $('#sbSum').innerHTML=`Monthly ${m(mo)} · yearly ${m(yr)} · needs about <b>${m(wk)} a week</b>. You move <b>${m(a.b)}</b> to Bills each Friday.`+(n(a.b)+0.5<wk?' <span style="color:var(--red);font-weight:800">Raise the Bills amount under Change the plan.</span>':'')+(due.length?`<br><b style="color:var(--red)">Due in the next 30 days: ${due.map(b=>esc(b.n)+' '+m(b.amt)+' ('+fd(b.due)+')').join(', ')}</b>`:'');
+  $('#sbList').innerHTML='<div class="sbrow sbh"><span class="sbn">Bill</span><span>Amount $</span><span>How often</span><span>Next due</span><span></span><span></span></div>'+L.map(b=>`<div class="sbrow ${b.due&&b.due<t?'late':b.due&&b.due<=soon?'soon':''}" data-sb="${b.id}"><input class="sbn" data-k="n" value="${esc(b.n)}" aria-label="Bill"><input class="num" data-k="amt" inputmode="decimal" value="${esc(b.amt)}" aria-label="Amount"><select data-k="f" aria-label="How often"><option value="m"${b.f!=='y'?' selected':''}>Monthly</option><option value="y"${b.f==='y'?' selected':''}>Yearly</option></select><input type="date" data-k="due" value="${esc(b.due||'')}" aria-label="Next due"><button class="b" type="button" data-sbp="${b.id}" style="padding:8px 10px">Paid</button><button class="x" type="button" data-sbx="${b.id}" aria-label="Delete">×</button></div>`).join('')};
+ $('#sbList').addEventListener('change',e=>{const r=e.target.closest('[data-sb]'),k=e.target.dataset.k;if(!r||!k)return;const b=P().bills.find(x=>x.id===r.dataset.sb);if(!b)return;b[k]=k==='amt'?String(n(e.target.value)):e.target.value;sv();drawBills()});
+ $('#sbList').addEventListener('click',e=>{const pb=e.target.closest('[data-sbp]'),xb=e.target.closest('[data-sbx]'),a=P();
+  if(pb){const b=a.bills.find(x=>x.id===pb.dataset.sbp);if(!b)return;if(!pb.dataset.sure){pb.dataset.sure=1;pb.textContent='Paid '+m(b.amt)+'?';return}
+   a.log.push({id:'sa'+Date.now(),d:today(),why:'Paid '+b.n,bills:-r2(n(b.amt)),u:Date.now()});if(b.due)b.due=addM(b.due,b.f);sv();toast('Took '+m(b.amt)+' out of Bills for '+b.n);draw()}
+  if(xb){if(!xb.dataset.sure){xb.dataset.sure=1;xb.textContent='Delete?';xb.style.width='auto';xb.style.fontSize='14px';return}a.bills=a.bills.filter(x=>x.id!==xb.dataset.sbx);sv();drawBills()}});
+ $('#sbAdd').onclick=()=>{const a=P();a.bills=a.bills||[];a.bills.push({id:'b'+Date.now(),n:'',amt:'',f:'m',due:''});sv();drawBills();const r=$('#sbList').lastElementChild;if(r)r.querySelector('input').focus()};
  $('#saDep').addEventListener('input',()=>{man={};drawCalc()});
  $('#saDate').addEventListener('change',hint);
  $('#saSlow').addEventListener('change',drawCalc);
@@ -2676,7 +2697,7 @@ const SA=(()=>{
  $('#saList').addEventListener('click',e=>{const x=e.target.closest('[data-sax]');if(!x)return;if(!x.dataset.sure){x.dataset.sure=1;x.textContent='Delete?';x.style.width='auto';x.style.fontSize='14px';return}
   const a=P(),i=a.log.findIndex(z=>z.id===x.dataset.sax);if(i>=0){a.log.splice(i,1);sv();toast('Deleted')}draw()});
  [['T','t'],['R','r'],['B','b'],['G','g']].forEach(([k,f])=>$('#saP'+k).addEventListener('change',e=>{P()[f]=String(n(e.target.value));sv();man={};draw()}));
- {const a=P();if(!set0.drw1210){[['dr1210a',17],['dr1210b',19],['dr1210c',50.11]].forEach(([id,v],i)=>{if(!a.log.some(e=>e.id===id))a.log.push({id,d:'2026-12-10',draw:v,who:'b',why:'Personal',u:1796900000000+i})});set0.drw1210=1;sv()}if(a.log.some(e=>/^dr1210/.test(e.id)&&!e.who)){a.log.forEach(e=>{if(/^dr1210/.test(e.id)&&!e.who)e.who='b'});sv()}}
+ {const a=P();if(0&&!set0.drw1210){[].forEach(([id,v],i)=>{if(!a.log.some(e=>e.id===id))a.log.push({id,d:'2026-12-10',draw:v,who:'b',why:'Personal',u:1796900000000+i})});set0.drw1210=1;sv()}if(a.log.some(e=>/^dr1210/.test(e.id)&&!e.who)){a.log.forEach(e=>{if(/^dr1210/.test(e.id)&&!e.who)e.who='b'});sv()}}
  return{draw,bal}})();
 drawTiers();fill();route();
 if(!set0.book.length&&!localStorage.getItem('erh.skipStart')&&!localStorage.getItem('erh.syncUrl')){const fr=$('#firstRun');fr.hidden=false;$('#bkFile').addEventListener('change',()=>fr.remove())}
