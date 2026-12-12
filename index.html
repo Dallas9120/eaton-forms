@@ -2631,7 +2631,7 @@ showCost(!!set0.showCost);stNext();drawHand();openBadge();
 const SA=(()=>{
  const P=()=>{const a=set0.sa=set0.sa||{};if(a.t==null)a.t='15';if(a.r==null)a.r='10';if(a.b==null)a.b='300';if(a.g==null)a.g='4000';a.log=a.log||[];return a};
  const sv=()=>store.set('erh.settings2',set0);
- {const a=P();if(0&&!set0.sab310){if(String(a.b)==='300')a.b='310';if(!a.bills)a.bills=[].map((x,i)=>({id:'b'+i,n:x[0],amt:x[1],f:x[2],due:x[3]||''}));set0.sab310=1;sv()}}
+ {const a=P();if(0&&!set0.sab310){if(String(a.b)==='300')a.b='310';if(!a.bills)a.bills=[].map((x,i)=>({id:'b'+i,n:x[0],amt:x[1],f:x[2],due:x[3]||''}));set0.sab310=1;sv()}if(0&&!set0.sab12){}}
  const r2=v=>Math.round(v*100)/100,NM={tax:'Tax',res:'Reserve',bills:'Bills'};
  const bal=()=>{const t={tax:0,res:0,bills:0};P().log.forEach(e=>{t.tax+=n(e.tax);t.res+=n(e.res);t.bills+=n(e.bills)});Object.keys(t).forEach(k=>t[k]=r2(t[k]));return t};
  const lastWk=()=>P().log.filter(e=>e.wk).sort((a,b)=>b.d.localeCompare(a.d))[0];
