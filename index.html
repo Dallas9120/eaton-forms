@@ -119,7 +119,8 @@ dialog::backdrop{background:#0007}
 .crow.tot{font-weight:900;border-bottom:3px solid var(--acc)}
 .jobs li .amt{font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums}
 .jobs li .ic{font-size:20px}
-.jobs li.jh{border:0;padding:6px 2px 0;font-weight:900;color:var(--acc);text-transform:uppercase;font-size:13px;letter-spacing:.04em}.jobs li.open{border:2px solid #e8912d;background:#fff7ec}.jobs li.cxl{background:#f1f1f1;color:#555}.jobs li.cxl .tag{background:#777}#cxlBan{background:#fdecea;border:2px solid #c62828;border-radius:8px;padding:10px 12px;margin:0 0 10px;font-weight:700;color:#8e1b1b;display:flex;gap:10px;align-items:center;flex-wrap:wrap}#cxlBan[hidden]{display:none}#cxlBan button{margin-left:auto}#cxlWhy .b{margin:4px 6px 0 0}#cxlWhy .b.on{background:var(--acc);color:#fff}.jobs .tag{display:inline-block;background:#e8912d;color:#fff;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:800;margin-right:6px}
+.jobs li.jh{border:0;padding:6px 2px 0;font-weight:900;color:var(--acc);text-transform:uppercase;font-size:13px;letter-spacing:.04em}.jobs li.open{border:2px solid #e8912d;background:#fff7ec}.jobs li.cxl{background:#f1f1f1;color:#555}.jobs li.cxl .tag{background:#777}#cxlBan{background:#fdecea;border:2px solid #c62828;border-radius:8px;padding:10px 12px;margin:0 0 10px;font-weight:700;color:#8e1b1b;display:flex;gap:10px;align-items:center;flex-wrap:wrap}#cxlBan[hidden]{display:none}#cxlBan button{margin-left:auto}#cxlWhy .b{margin:4px 6px 0 0}#sfTopics .b.on{background:var(--acc);color:#fff}
+#cxlWhy .b.on{background:var(--acc);color:#fff}.jobs .tag{display:inline-block;background:#e8912d;color:#fff;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:800;margin-right:6px}
 .otbox{border:2px solid var(--acc);border-radius:12px;padding:12px;margin-bottom:6px;background:var(--field)}.otrow{display:flex;gap:8px}.otrow input{flex:1;font-size:22px!important;font-weight:800}.otrow button{flex:none}
 .bizrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:2px 0 10px}.bizrow .cats{display:flex;gap:6px}
 [hidden]{display:none!important}
@@ -193,7 +194,7 @@ button.dgb.none{border:1px dashed var(--rule)}
 <header class="top">
   <div class="brand"><img id="logoImg" alt="Eaton logo"><div><p class="co">Eaton Refrigeration Heating &amp; Cooling</p>
   <p class="addr">3873 Austin Tracy Rd. Austin, KY 42123 · (270) 681-2925 · (270) 404-1613 · Master License HM06251</p></div></div>
-  <nav class="tabs"><a href="#invoice" id="tInv">Job invoice</a><a href="#diag" id="tDiag">Diagnostic report</a><a href="#cost" id="tCost">Job cost sheet</a><a href="#log" id="tLog">Miles + expenses</a><a href="#reports" id="tRep">Reports</a><a href="#money" id="tMoney">Set-asides</a><a href="#book" id="tBook">Price book</a></nav>
+  <nav class="tabs"><a href="#invoice" id="tInv">Job invoice</a><a href="#diag" id="tDiag">Diagnostic report</a><a href="#cost" id="tCost">Job cost sheet</a><a href="#log" id="tLog">Miles + expenses</a><a href="#reports" id="tRep">Reports</a><a href="#money" id="tMoney">Set-asides</a><a href="#safety" id="tSafe">Safety</a><a href="#book" id="tBook">Price book</a></nav>
 </header>
 <div id="stBar"><span id="stWhere"></span><span id="stNext"></span><span id="stBk"></span><span id="stSync" hidden style="cursor:pointer"></span><button class="b" id="stSwitch" type="button">⇄ Switch app</button></div>
 <div id="stWarn" class="stWarn" hidden></div>
@@ -624,6 +625,102 @@ button.dgb.none{border:1px dashed var(--rule)}
   </details>
 </section>
 <!-- ================= PRICE BOOK (private) ================= -->
+<section id="vSafe" class="sheet" hidden>
+  <div class="bar"><div><h2>Safety</h2><span class="muted" id="sfSub">Your written safety program, worker sign-ons, 5-minute talks and injury reports.</span></div></div>
+  <div class="tiles" id="sfTiles"></div>
+  <div class="qbtns">
+    <button class="b p wide" type="button" data-sfo="on">👷 New worker sign-on</button>
+    <button class="b wide" type="button" data-sfo="talk">🗣 5-minute safety talk</button>
+    <button class="b wide" type="button" data-sfo="inc" style="border-color:#c62828;color:#c62828">🩹 Someone got hurt</button>
+  </div>
+
+  <fieldset id="sfOn" hidden><legend>New worker sign-on</legend>
+    <p class="muted" style="margin-top:0">Do this before a new helper or day laborer starts work. Go over each rule with them, then hand them the iPad to sign. Takes about 5 minutes.</p>
+    <div class="g">
+      <label class="f">Worker name<input id="sfName" autocomplete="off" placeholder="First and last name"></label>
+      <label class="f">Date<input id="sfDate" type="date"></label>
+      <label class="f">Job<input id="sfJob" placeholder="Customer or job name"></label>
+      <label class="f">Job address (for 911)<input id="sfAddr" placeholder="Street, town"></label>
+    </div>
+    <p class="lbl">Sent by</p>
+    <div class="chips" id="sfAg"></div>
+    <label class="f" id="sfAgOF" hidden style="margin-top:8px">Agency name<input id="sfAgO" placeholder="Agency name"></label>
+    <p class="lbl">Rules we went over (all are ticked; untick any you skipped)</p>
+    <div class="chips" id="sfRules" style="flex-direction:column;align-items:stretch"></div>
+    <p class="lbl">Safety gear handed out</p>
+    <div class="chips" id="sfPpe"></div>
+    <p class="lbl">Hazards on this job today</p>
+    <div class="chips" id="sfHz"></div>
+    <p class="lbl">Worker signs here</p>
+    <p class="muted" style="margin:0 0 6px" id="sfAck"></p>
+    <div class="sig on" id="sfSigBox" style="height:150px"><canvas id="sfSig"></canvas><span class="hint">Sign with a finger</span></div>
+    <div class="sigbar"><button class="b" type="button" id="sfSigClr">Clear signature</button></div>
+    <div class="qbtns"><button class="b p wide" type="button" id="sfOnSave" style="background:#1a7f37;border-color:#1a7f37">✓ Save sign-on</button><button class="b" type="button" data-sfx="sfOn">Cancel</button></div>
+  </fieldset>
+
+  <fieldset id="sfTalk" hidden><legend>5-minute safety talk</legend>
+    <p class="muted" style="margin-top:0">Pick a topic, read the points out loud, then tap Save. Do one at the start of each job a helper works on.</p>
+    <div class="chips" id="sfTopics"></div>
+    <div id="sfTalkTxt" style="margin-top:10px"></div>
+    <div class="g" style="margin-top:8px">
+      <label class="f">Date<input id="sfTDate" type="date"></label>
+      <label class="f">Job<input id="sfTJob" placeholder="Customer or job name"></label>
+      <label class="f full">Who was there<input id="sfTWho" placeholder="Names, separated by commas"></label>
+    </div>
+    <div class="qbtns"><button class="b p wide" type="button" id="sfTalkSave" style="background:#1a7f37;border-color:#1a7f37">✓ Save talk</button><button class="b" type="button" data-sfx="sfTalk">Cancel</button></div>
+  </fieldset>
+
+  <fieldset id="sfInc" hidden><legend>Injury or close call report</legend>
+    <div style="border:2px solid #c62828;border-radius:10px;padding:10px 12px;background:#fdecea;margin-bottom:10px">
+      <b>Serious injury? Call 911 first.</b> Give the job address.<br>
+      Kentucky rules: report a death within <b>8 hours</b>; a hospital stay, amputation or loss of an eye within <b>24 hours</b>. Call Kentucky OSH at <a href="tel:5025643070">(502) 564-3070</a>, after hours <a href="tel:8003216742">1-800-321-6742</a>.<br>
+      Day laborer hurt? Call the agency <b>today</b>.
+    </div>
+    <p class="lbl" style="margin-top:0">What kind</p>
+    <div class="chips" id="sfIk"><label class="chip"><input type="radio" name="sfik" value="inj" checked>Injury</label><label class="chip"><input type="radio" name="sfik" value="near">Close call (nobody hurt)</label><label class="chip"><input type="radio" name="sfik" value="dmg">Property damage</label></div>
+    <div class="g" style="margin-top:8px">
+      <label class="f">Who<input id="sfIName" placeholder="Name"></label>
+      <label class="f">Sent by (agency)<input id="sfIAg" placeholder="Leave blank if not a temp"></label>
+      <label class="f">Date<input id="sfIDate" type="date"></label>
+      <label class="f">Time<input id="sfITime" type="time"></label>
+      <label class="f full">Job and address<input id="sfIJob" placeholder="Customer, address"></label>
+      <label class="f full">What happened<textarea id="sfIWhat" rows="3" placeholder="Cut left hand on duct edge while carrying a section."></textarea></label>
+      <label class="f full">Injury (body part)<input id="sfIInj" placeholder="Small cut, left palm"></label>
+    </div>
+    <p class="lbl">Care given</p>
+    <div class="chips" id="sfICare"><label class="chip"><input type="radio" name="sfic" value="none" checked>None needed</label><label class="chip"><input type="radio" name="sfic" value="fa">First aid on site</label><label class="chip"><input type="radio" name="sfic" value="dr">Doctor / urgent care</label><label class="chip"><input type="radio" name="sfic" value="er">Emergency room</label><label class="chip"><input type="radio" name="sfic" value="hosp">Kept in hospital</label></div>
+    <div class="g" style="margin-top:8px">
+      <label class="f full">What we will change so it doesn't happen again<input id="sfIFix" placeholder="Cut-resistant gloves for everyone carrying duct."></label>
+    </div>
+    <label class="chip" style="margin-top:8px"><input type="checkbox" id="sfIAgT"> Agency told (if a temp)</label>
+    <label class="chip" style="margin-top:8px"><input type="checkbox" id="sfIOsh"> Reported to Kentucky OSH (only if required)</label>
+    <div class="qbtns"><button class="b p wide" type="button" id="sfIncSave" style="background:#1a7f37;border-color:#1a7f37">✓ Save report</button><button class="b" type="button" data-sfx="sfInc">Cancel</button></div>
+  </fieldset>
+
+  <fieldset><legend>Written safety program</legend>
+    <p class="muted" style="margin-top:0" id="sfProgSt"></p>
+    <div class="qbtns"><button class="b p wide" type="button" id="sfProgPdf">📄 Save safety program PDF</button><button class="b" type="button" id="sfBlank">Blank sign-on sheet PDF</button></div>
+    <details style="margin-top:10px" id="sfAdoptD"><summary class="sum2">Sign the program (once a year)</summary>
+      <div class="g">
+        <label class="f">Your name<input id="sfOwn" placeholder="Dallas Eaton"></label>
+        <label class="f">Safety training<input id="sfCard" placeholder="OSHA 30-Hour Construction"></label>
+        <label class="f">Card year (optional)<input id="sfCardYr" inputmode="numeric" placeholder="2019"></label>
+        <label class="f">Other licenses (optional)<input id="sfLic" placeholder="EPA 608 Universal, KY Master HVAC"></label>
+        <label class="f">Date signed<input id="sfAdDate" type="date"></label>
+      </div>
+      <div class="sig on" id="sfOSigBox" style="height:130px;margin-top:8px"><canvas id="sfOSig"></canvas><span class="hint">Your signature</span></div>
+      <div class="sigbar"><button class="b" type="button" id="sfOSigClr">Clear signature</button><button class="b p" type="button" id="sfAdopt">✓ Save my signature</button></div>
+      <p class="muted">The PDF prints your name, training and signature on the first page. Sign again each January, or after any injury once you've looked the program over.</p>
+    </details>
+  </fieldset>
+
+  <fieldset><legend>Safety records</legend>
+    <div class="qbtns" style="margin-top:0"><button class="b" type="button" id="sfLogPdf">📄 Records list PDF (for your insurance agent)</button></div>
+    <ul class="jobs" id="sfList" style="max-height:none"></ul>
+  </fieldset>
+  <p class="muted">This program was built from OSHA and Kentucky OSH guidance for a small HVAC shop. It is not legal advice. Ask your insurance agent what they want to see, and Kentucky's free, confidential safety consultation (kysafe.ky.gov) can look it over with no fines.</p>
+</section>
+
 <section id="vBook" class="sheet" hidden>
   <h2>Price book</h2>
   <p class="muted" style="margin:4px 0 10px">Private: customers never see this page, your costs or your markup. Price = your part cost × your markup tier + book hours × labor rate, rounded up to the next $5. Labor rate now: <b id="pbRate"></b>. Changes save on this phone right away and are included in the backup file (Reports → Save backup file).</p>
@@ -1370,12 +1467,12 @@ const sizeObs=new ResizeObserver(sizeCv);sizeObs.observe($('#sigBox'));
 
 /* ---------- views ---------- */
 let view='invoice';
-const route=()=>{const h=location.hash;view=h==='#diag'?'diag':h==='#book'?'book':h==='#cost'?'cost':h==='#log'?'log':h==='#reports'?'reports':h==='#money'?'money':'invoice';
- [['invoice','#vInv','#tInv'],['diag','#vDiag','#tDiag'],['cost','#vCost','#tCost'],['log','#vLog','#tLog'],['reports','#vRep','#tRep'],['money','#vMoney','#tMoney'],['book','#vBook','#tBook']].forEach(([v,sec,tab])=>{$(sec).hidden=view!==v;if(view===v)$(tab).setAttribute('aria-current','page');else $(tab).removeAttribute('aria-current')});
- $('.dock').hidden=view==='log'||view==='reports'||view==='book'||view==='money';if(view==='book')drawPB(true);{const a=$('nav.tabs [aria-current=page]');if(a)a.parentNode.scrollLeft=a.offsetLeft-a.parentNode.offsetLeft-8}
+const route=()=>{const h=location.hash;view=h==='#diag'?'diag':h==='#book'?'book':h==='#cost'?'cost':h==='#log'?'log':h==='#reports'?'reports':h==='#money'?'money':h==='#safety'?'safe':'invoice';
+ [['invoice','#vInv','#tInv'],['diag','#vDiag','#tDiag'],['cost','#vCost','#tCost'],['log','#vLog','#tLog'],['reports','#vRep','#tRep'],['money','#vMoney','#tMoney'],['safe','#vSafe','#tSafe'],['book','#vBook','#tBook']].forEach(([v,sec,tab])=>{$(sec).hidden=view!==v;if(view===v)$(tab).setAttribute('aria-current','page');else $(tab).removeAttribute('aria-current')});
+ $('.dock').hidden=view==='log'||view==='reports'||view==='book'||view==='money'||view==='safe';if(view==='book')drawPB(true);{const a=$('nav.tabs [aria-current=page]');if(a)a.parentNode.scrollLeft=a.offsetLeft-a.parentNode.offsetLeft-8}
  if(view==='cost'){try{syncCost();store.set('erh.draft2',draft);fill()}catch(e){console.error(e)}}
  $('#bMail').hidden=view!=='invoice'&&view!=='diag';$('#bFin').hidden=view!=='invoice'&&view!=='diag';$('#bMe').hidden=view!=='invoice'&&view!=='diag';$('#bBoth').hidden=view!=='invoice'&&view!=='diag';$('#bText').hidden=view!=='invoice'&&view!=='diag';totals();if(view==='invoice')requestAnimationFrame(sizeCv);
- if(view==='log')BK.renderLog(true);if(view==='reports')BK.renderRep();if(view==='money'){try{SA.draw()}catch(e){console.error(e)}}if(view==='diag'||view==='invoice'){try{DG.draw()}catch(e){console.error(e)}}};
+ if(view==='log')BK.renderLog(true);if(view==='reports')BK.renderRep();if(view==='money'){try{SA.draw()}catch(e){console.error(e)}}if(view==='safe'){try{SF.draw()}catch(e){console.error(e)}}if(view==='diag'||view==='invoice'){try{DG.draw()}catch(e){console.error(e)}}};
 addEventListener('hashchange',route);
 
 /* ---------- jobs ---------- */
@@ -2699,6 +2796,189 @@ const SA=(()=>{
  [['T','t'],['R','r'],['B','b'],['G','g']].forEach(([k,f])=>$('#saP'+k).addEventListener('change',e=>{P()[f]=String(n(e.target.value));sv();man={};draw()}));
  {const a=P();if(0&&!set0.drw1210){[].forEach(([id,v],i)=>{if(!a.log.some(e=>e.id===id))a.log.push({id,d:'2026-12-10',draw:v,who:'b',why:'Personal',u:1796900000000+i})});set0.drw1210=1;sv()}if(a.log.some(e=>/^dr1210/.test(e.id)&&!e.who)){a.log.forEach(e=>{if(/^dr1210/.test(e.id)&&!e.who)e.who='b'});sv()}}
  return{draw,bal}})();
+
+/* ---------- Safety program (set0.sf: own/card/cardYr/adDate/osig + log of sign-ons, talks, incidents) ---------- */
+const SF=(()=>{
+ const P=()=>{const a=set0.sf=set0.sf||{};a.log=a.log||[];return a};
+ const sv=()=>store.set('erh.settings2',set0);
+ const OWN=()=>String(P().own||'Dallas Eaton').trim()||'Dallas Eaton',FIRST=()=>OWN().split(/\s+/)[0];
+ const fd=d=>{if(!d)return'';const x=new Date(d+'T12:00');return isNaN(x)?d:x.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})};
+ const AG=['PeopleReady','Labor Finders','Other agency','Our own helper'];
+ const RULES=()=>{const f=FIRST();return[
+  'Wear safety glasses when cutting, drilling, or working overhead. Wear gloves when handling sheet metal.',
+  'Only '+f+' does electrical, brazing (torch) and refrigerant work. Never open an electrical panel or disconnect.',
+  'Stay off roofs and anything over 6 feet high unless '+f+' sets up fall protection and shows you how.',
+  'Ladders: check it first, keep 3 points of contact, never stand on the top step, no metal ladders near wires.',
+  'Attics and crawlspaces: step only on joists or boards, drink water, and tell '+f+' when you go in and come out.',
+  'Lift with your legs. Get help for anything over 50 lb or awkward. Use the dolly.',
+  'Tools: keep guards on, unplug before changing blades, report damaged cords. Don\'t use a tool you haven\'t been shown.',
+  'Keep the work area picked up. Sheet metal scraps are sharp. Protect the customer\'s floors.',
+  'No alcohol, drugs or horseplay. No phone use while driving.',
+  'If something looks unsafe, stop and ask. You can stop work any time and you will not get in trouble.',
+  'Tell '+f+' right away about ANY injury, even a small cut. First aid kit and fire extinguisher are in the van.']};
+ const PPE=['Safety glasses','Work gloves','Cut-resistant gloves','Hearing protection','Dust mask (N95)','Knee pads','Hard hat','Hi-vis vest'];
+ const HZ=['Ladders','Roof / heights','Attic heat','Crawlspace','Sheet metal edges','Power tools','Heavy lifting','Electrical nearby','Torch work nearby','Insulation / dust','Hot weather','Cold or wet weather','Pets or animals','Road traffic'];
+ const TALKS=[
+  ['Ladders',['Check feet, rungs and locks before you climb. Tag a bad ladder and don\'t use it.','Extension ladder: 1 foot out for every 4 feet up, 3 feet above the edge, tied off.','Step ladder: open all the way and locked. Never stand on the top step or the top cap.','Face the ladder, 3 points of contact, carry tools on a belt or hand them up.']],
+  ['Sheet metal cuts',['Duct edges and scraps cut like razors. Cut-resistant gloves when carrying or fitting duct.','Carry long pieces with a partner; watch the ends around doorways and people.','Pick up scraps as you go into a box or bucket, not on the floor.','Any cut, even small: clean it, cover it, and tell the boss right away.']],
+  ['Attic heat',['Attics can be 30 to 50 degrees hotter than outside. Work early in the day when you can.','Drink water every 15 to 20 minutes, before you feel thirsty. Take breaks in the shade or AC.','Warning signs: headache, dizzy, sick to your stomach, stop sweating, confused. Get out and tell someone.','Step only on joists or boards. Ceiling drywall will not hold you.']],
+  ['Lifting and carrying',['Size up the load. Over 50 lb or awkward: get help or use the dolly.','Feet apart, bend your knees, keep the load close, lift with your legs.','Don\'t twist while carrying. Turn with your feet.','Look at your path first: stairs, wet spots, pets, cords.']],
+  ['Electrical: stay clear',['Only the licensed tech opens panels, disconnects or equipment covers.','Before work on a unit, power is turned off, locked or tagged, and tested.','Never touch wires, even if you think they are dead.','Keep metal ladders, duct and tools away from overhead lines and open panels.']],
+  ['Torch and fire watch',['Torch work only by the trained tech. Helpers keep clear and watch.','Fire extinguisher within reach before the torch is lit. Shield wood and insulation.','After brazing, watch the area for 30 minutes for smoke or hot spots.','Gas cylinders stay upright, chained or secured, valves closed when not in use.']],
+  ['Crawlspaces',['Look before you go in: water, sewage, wires, animals, broken glass.','Wear gloves, long sleeves, knee pads and a mask in dirty or dusty spaces.','Tell someone when you go in and come out. Keep a light and your phone.','Old wrap, tape or pipe insulation that might be asbestos: don\'t touch it. Stop and tell the boss.']],
+  ['Eyes and ears',['Safety glasses on when cutting, drilling, grinding, or working overhead.','Insulation, dust and metal chips cause most eye injuries on our jobs.','Hearing protection when running saws, grinders or the hammer drill for more than a few minutes.','Something in your eye: don\'t rub it. Flush with clean water and tell the boss.']],
+  ['Power tools and cords',['Check cords and plugs before use. Cracked or taped cords get tagged out.','Use a GFCI outlet or plug-in GFCI outside and in wet areas.','Guards stay on. Unplug or pull the battery before changing blades or bits.','Don\'t carry a tool by its cord. Keep cords out of walkways.']],
+  ['Slips, trips and cold weather',['Keep walkways and stairs clear of tools, duct and cords.','Ice, mud and wet grass: slow down, short steps, use handrails.','Dress in layers, keep gloves and socks dry, take warm-up breaks.','Shivering, numb fingers, slurred speech: get warm and tell someone.']]];
+ let ag=AG[0],topic=0,padOn,padOwn;
+ const pad=(boxSel,cvSel)=>{const cv=$(cvSel),box=$(boxSel);let S=[],cur=null,dn=false;
+  const paint=(c,w,h,lw)=>{c.clearRect(0,0,w,h);c.strokeStyle='#111';c.lineWidth=lw;c.lineCap='round';c.lineJoin='round';S.forEach(st=>{c.beginPath();st.forEach(([x,y],k)=>{k?c.lineTo(x*w,y*h):(c.moveTo(x*w,y*h),c.lineTo(x*w+.1,y*h+.1))});c.stroke()})};
+  const size=()=>{const r=cv.getBoundingClientRect();if(!r.width)return;const d=window.devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);paint(c,r.width,r.height,2.4);box.querySelector('.hint').hidden=!!S.length};
+  const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
+  cv.addEventListener('pointerdown',e=>{e.preventDefault();dn=true;cv.setPointerCapture(e.pointerId);cur=[pt(e)];S.push(cur);size()});
+  cv.addEventListener('pointermove',e=>{if(!dn)return;cur.push(pt(e));size()});
+  const up=()=>{dn=false};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  new ResizeObserver(size).observe(box);
+  return{has:()=>S.length>0,clear:()=>{S=[];size()},png:()=>{if(!S.length)return'';const r=cv.getBoundingClientRect(),W=420,H=Math.round(W*r.height/r.width)||120,o=document.createElement('canvas');o.width=W;o.height=H;paint(o.getContext('2d'),W,H,2.2);return o.toDataURL('image/png')},size}};
+ const jobGuess=()=>{try{return{job:String(I.billTo||I.jobName||'').trim(),addr:String(I.address||'').replace(/\s*\n\s*/g,', ').trim()}}catch(e){return{job:'',addr:''}}};
+ const chk=(name,list,on)=>list.map((s,i)=>`<label class="chip"${name==='sfr'?' style="border-radius:10px;align-items:flex-start"':''}><input type="checkbox" name="${name}" value="${i}"${on===true||(on&&on.includes(s))?' checked':''}>${esc(s)}</label>`).join('');
+ const picked=(name,list)=>$$('input[name='+name+']:checked').map(x=>list[+x.value]);
+ const drawAg=()=>{$('#sfAg').innerHTML=AG.map(a=>`<label class="chip"><input type="radio" name="sfag" value="${esc(a)}"${a===ag?' checked':''}>${esc(a)}</label>`).join('');$('#sfAgOF').hidden=ag!=='Other agency'};
+ const open=k=>{['sfOn','sfTalk','sfInc'].forEach(id=>$('#'+id).hidden=id!=={on:'sfOn',talk:'sfTalk',inc:'sfInc'}[k]);const g=jobGuess(),t=today();
+  if(k==='on'){$('#sfName').value='';$('#sfDate').value=t;$('#sfJob').value=g.job;$('#sfAddr').value=g.addr;$('#sfAgO').value='';drawAg();$('#sfRules').innerHTML=chk('sfr',RULES(),true);$('#sfPpe').innerHTML=chk('sfp',PPE,['Safety glasses','Work gloves','Cut-resistant gloves']);$('#sfHz').innerHTML=chk('sfh',HZ,[]);
+   $('#sfAck').textContent='I was shown these safety rules and I will follow them. I will tell '+FIRST()+' right away if I get hurt or see something unsafe.';padOn.clear();requestAnimationFrame(padOn.size)}
+  if(k==='talk'){$('#sfTDate').value=t;$('#sfTJob').value=g.job;const w=P().log.filter(e=>e.k==='on'&&e.d===t).map(e=>e.name);$('#sfTWho').value=[OWN(),...w].join(', ');drawTalk()}
+  if(k==='inc'){['#sfIName','#sfIAg','#sfIWhat','#sfIInj','#sfIFix'].forEach(s=>$(s).value='');$('#sfIDate').value=t;const d=new Date();$('#sfITime').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');$('#sfIJob').value=[g.job,g.addr].filter(Boolean).join(', ');$('#sfIAgT').checked=false;$('#sfIOsh').checked=false;
+   $$('input[name=sfik]')[0].checked=true;$$('input[name=sfic]')[0].checked=true}
+  $('#'+{on:'sfOn',talk:'sfTalk',inc:'sfInc'}[k]).scrollIntoView({behavior:'smooth',block:'start'})};
+ const close=()=>['sfOn','sfTalk','sfInc'].forEach(id=>$('#'+id).hidden=true);
+ const drawTalk=()=>{$('#sfTopics').innerHTML=TALKS.map((x,i)=>`<button class="b${i===topic?' on':''}" type="button" data-tp="${i}">${esc(x[0])}</button>`).join('');
+  const done=P().log.filter(e=>e.k==='talk'&&e.topic===TALKS[topic][0]).sort((a,b)=>b.d.localeCompare(a.d))[0];
+  $('#sfTalkTxt').innerHTML=`<div style="border:1px solid var(--rule);border-radius:10px;padding:10px 14px;background:var(--field)"><b style="font-size:19px">${esc(TALKS[topic][0])}</b><ul style="margin:8px 0 0;padding-left:20px;font-size:18px;line-height:1.45">${TALKS[topic][1].map(s=>'<li>'+esc(s)+'</li>').join('')}</ul></div>${done?'<p class="muted">Last given '+fd(done.d)+'.</p>':''}`};
+ const nextTopic=()=>{const L=P().log.filter(e=>e.k==='talk');let best=0,bd='9999';TALKS.forEach((t,i)=>{const l=L.filter(e=>e.topic===t[0]).map(e=>e.d).sort().pop()||'';if(l<bd){bd=l;best=i}});return best};
+ const KIND={on:'Worker sign-on',talk:'Safety talk',inc:'Incident report'},IK={inj:'Injury',near:'Close call',dmg:'Property damage'},CARE={none:'None needed',fa:'First aid on site',dr:'Doctor / urgent care',er:'Emergency room',hosp:'Kept in hospital'};
+ const add=e=>{P().log.push(e);sv();close();draw()};
+ const draw=()=>{const a=P(),y=today().slice(0,4),L=a.log.filter(e=>!e.del),yr=L.filter(e=>(e.d||'').slice(0,4)===y);
+  const lastInc=L.filter(e=>e.k==='inc'&&e.ik==='inj').map(e=>e.d).sort().pop();const days=lastInc?Math.floor((Date.now()-new Date(lastInc+'T12:00'))/864e5):null;
+  $('#sfTiles').innerHTML=`<div class="tile"><small>Sign-ons ${y}</small><b>${yr.filter(e=>e.k==='on').length}</b></div><div class="tile"><small>Safety talks ${y}</small><b>${yr.filter(e=>e.k==='talk').length}</b></div><div class="tile"><small>Injuries ${y}</small><b>${yr.filter(e=>e.k==='inc'&&e.ik==='inj').length}</b></div><div class="tile net"><small>Days since injury</small><b>${days==null?'None logged':days}</b></div>`;
+  $('#sfProgSt').innerHTML=a.adDate?`Signed by <b>${esc(OWN())}</b> on ${fd(a.adDate)}.${a.adDate.slice(0,4)<y?' <b style="color:#c62828">Sign it again for '+y+'.</b>':''}`:'Not signed yet. Open "Sign the program" below and sign it once, then save the PDF for your insurance agent.';
+  $('#sfOwn').value=a.own||'';$('#sfCard').value=a.card||'';$('#sfCardYr').value=a.cardYr||'';$('#sfLic').value=a.lic||'';if(!$('#sfAdDate').value)$('#sfAdDate').value=today();
+  const S=L.slice().sort((p,q)=>(q.d||'').localeCompare(p.d||'')||(q.u||0)-(p.u||0));
+  $('#sfList').innerHTML=S.length?S.map(e=>{const ic=e.k==='on'?'👷':e.k==='talk'?'🗣':'🩹',top=e.k==='on'?esc(e.name)+(e.agency?' · '+esc(e.agency):''):e.k==='talk'?esc(e.topic):esc(IK[e.ik]||'Incident')+(e.name?': '+esc(e.name):''),sub=[fd(e.d),KIND[e.k],e.job].filter(Boolean).map(esc).join(' · ');
+   return`<li><span class="ic" aria-hidden="true">${ic}</span><div><b>${top}</b><small>${sub}</small></div><button class="b" type="button" data-sfpdf="${esc(e.id)}">PDF</button><button class="b" type="button" data-sfdel="${esc(e.id)}" aria-label="Delete">✕</button></li>`}).join(''):'<li><div><small>Nothing yet. Records you save show up here.</small></div></li>'};
+ /* ---- PDFs ---- */
+ const pgNum=d=>{const N=d.getNumberOfPages();for(let i=1;i<=N;i++){d.setPage(i);d.setFont('helvetica','normal');d.setFontSize(7.5);d.setTextColor(120);d.text('Page '+i+' of '+N,576,778,{align:'right'});d.setTextColor(0)}return d};
+ const fin=d=>pgNum(watermark(d,true));
+ const doc=()=>{const{jsPDF}=window.jspdf;return new jsPDF({unit:'pt',format:'letter',compress:true})};
+ const W=540,L=36;
+ const para=(d,y,s,o={})=>{d.setFont('helvetica',o.b?'bold':'normal');d.setFontSize(o.fs||9.5);d.setTextColor(0);const ind=o.ind||0,ls=d.splitTextToSize(s,W-ind-(o.bul?10:0));const lh=(o.fs||9.5)*1.32;if(y+ls.length*lh>750){d.addPage();y=48}
+  if(o.bul)d.text('•',L+ind,y);d.text(ls,L+ind+(o.bul?10:0),y);return y+ls.length*lh+(o.gap??3)};
+ const head=(d,y,s)=>{if(y>700){d.addPage();y=48}navyBar(d,L,y,W,17);d.setFontSize(9.5);d.text(s,L+6,y+12);d.setTextColor(0);d.setFont('helvetica','normal');return y+29};
+ const sub=(d,y,s)=>{if(y>715){d.addPage();y=48}d.setFont('helvetica','bold');d.setFontSize(10);d.setTextColor(...NAVY);d.text(s,L,y);d.setTextColor(0);return y+13};
+ const tick=(d,x,y)=>{d.setLineWidth(1.4);d.setDrawColor(...NAVY);d.line(x+1.8,y-3.8,x+3.8,y-1.2);d.line(x+3.8,y-1.2,x+8,y-7.5);d.setLineWidth(.6);d.setDrawColor(0)};
+ const sigImg=(d,png,x,y,w,h)=>{if(!png)return;try{d.addImage(png,'PNG',x,y,w,h)}catch(e){}};
+ const progPdf=()=>{if(!window.jspdf)return toast('PDF tool still loading. Try again in a moment.');const a=P(),f=FIRST(),own=OWN(),card=a.card||'OSHA 30-Hour',d=doc();
+  brand(d,'SAFETY PROGRAM',a.adDate?'Signed '+fd(a.adDate):'Written safety and health program');let y=118;
+  y=head(d,y,'1. OUR SAFETY POLICY');
+  y=para(d,y,'Eaton Refrigeration Heating & Cooling puts the safety of every person on our jobs ahead of speed and profit. No job is so urgent that it cannot be done safely. This program covers the owner, family members who help, our own helpers, and temporary or day laborers sent by a staffing agency.');
+  y=para(d,y,'Every worker has the right to stop work they believe is unsafe, without penalty, and the duty to report injuries, close calls and hazards right away.',{gap:6});
+  y=head(d,y,'2. WHO IS RESPONSIBLE');
+  y=para(d,y,'Safety coordinator: '+own+', owner ('+card+(a.cardYr?', '+a.cardYr:'')+'). The coordinator keeps this program up to date, gives every new worker a safety sign-on before they start, holds short safety talks, checks ladders, tools and safety gear, supervises helpers on the job, looks into every injury and close call, and keeps the records.',{bul:1});
+  y=para(d,y,'Every worker: follows the work rules, wears the safety gear handed out, and reports injuries and hazards right away.',{bul:1});
+  y=para(d,y,'Staffing agencies: when we use a temporary worker, the agency is that worker\'s employer. It carries their workers\' compensation and gives general safety training. As the host employer, we give job-specific safety training and safety gear for the hazards on our jobs, and we supervise the work each day. We tell the agency about any injury the same day.',{bul:1});
+  y=para(d,y,'Before using a new agency we tell them the tasks (carrying and holding duct, fastening, clean-up), that day laborers do no electrical, torch, refrigerant or roof work, and we confirm who supplies which safety gear.',{bul:1,gap:6});
+  y=head(d,y,'3. WORK RULES (GONE OVER WITH EVERY NEW WORKER)');
+  RULES().forEach((s,i)=>{y=para(d,y,(i+1)+'. '+s,{ind:4})});y+=3;
+  y=head(d,y,'4. HAZARDS ON OUR JOBS AND HOW WE CONTROL THEM');
+  [['Ladders and heights',['Ladders are checked before each use; damaged ladders are tagged and removed. Extension ladders are set at 1 foot out for every 4 feet up, extend 3 feet above the landing and are secured. Fiberglass ladders are used near electrical work.','Roof work, or any work 6 feet or more above a lower level, uses fall protection (guardrails, a personal fall arrest system, or a safety monitor where the rules allow it). Day laborers do not work on roofs.']],
+   ['Electrical and lockout',['Only '+f+' works on electrical parts. Before work on equipment, power is shut off at the disconnect or breaker, locked or tagged, and tested with a meter before touching. Helpers never open panels or disconnects.','Cords and tools are checked before use. A GFCI is used outdoors and in wet areas.']],
+   ['Attics, crawlspaces and weather',['Attic work is planned for cooler hours when possible, with water and rest breaks. Everyone learns the signs of heat illness. Workers step only on joists or boards.','Crawlspaces are looked over before entry for water, sewage, wiring and animals. Someone outside always knows who is inside.','Suspected asbestos (old duct wrap, tape, pipe insulation, vermiculite) is not disturbed. Work stops and the customer is told.','Cold, wet or icy days: layers, dry gloves, warm-up breaks, extra care on walkways.']],
+   ['Sheet metal, hand and power tools',['Cut-resistant gloves and safety glasses are worn when cutting, carrying and fitting duct. Scraps are picked up as work goes.','Tool guards stay in place. Tools are unplugged before changing blades or bits. Workers only use tools they have been shown how to use.']],
+   ['Lifting',['Loads over 50 lb or awkward loads are carried by two people or moved with a dolly. Workers lift with their legs and keep loads close.']],
+   ['Brazing, torch work and gas cylinders',['Only '+f+' does torch work. A fire extinguisher is within reach, wood and insulation are shielded, and the area is watched for 30 minutes after work.','Cylinders (acetylene, oxygen, MAPP, nitrogen) are kept upright and secured with valves closed when not in use. Nitrogen is always used through a regulator.']],
+   ['Refrigerants',['Only EPA Section 608 certified technicians handle refrigerant. Gloves and safety glasses are worn when connecting gauges or recovering. Refrigerant cylinders are never heated with a torch. Work in small closed rooms is ventilated, because refrigerant can push out the air.']],
+   ['Driving',['Seat belts always. No phone use while driving. Ladders, duct and cylinders are tied down. The van carries a first aid kit and a fire extinguisher.']]].forEach(([h,ls])=>{y=sub(d,y,h);ls.forEach(s=>{y=para(d,y,s,{bul:1})});y+=3});
+  y=head(d,y,'5. SAFETY GEAR (PPE)');
+  y=para(d,y,'The company supplies at no cost: safety glasses, work gloves, cut-resistant gloves, hearing protection, N95 dust masks and knee pads, plus hard hats and hi-vis vests when the job calls for them. Workers wear the gear for the task and tell us when it is worn out or damaged so it can be replaced.',{gap:6});
+  y=head(d,y,'6. TRAINING AND RECORDS');
+  y=para(d,y,'Owner: '+card+(a.cardYr?' ('+a.cardYr+')':'')+(a.lic?'; '+a.lic:'')+'.',{bul:1});
+  y=para(d,y,'New workers: a safety sign-on before their first task, every new worker and every agency worker, every time a new person shows up. It covers the work rules, the gear handed out and the hazards at that job, and the worker signs it. Records are kept in the Eaton Field Forms app.',{bul:1});
+  y=para(d,y,'Safety talks: a 5-minute talk at the start of each job where a helper works, with the topic, date and who attended recorded.',{bul:1});
+  y=para(d,y,'Records of sign-ons, talks and incident reports are kept for at least 5 years.',{bul:1,gap:6});
+  y=head(d,y,'7. EMERGENCIES');
+  y=para(d,y,'Serious injury or fire: call 911 and give the job address (it is on each day\'s sign-on). Get everyone out of a fire. Give first aid only within your training. First aid kit and fire extinguisher are in the van and are checked monthly.',{gap:6});
+  y=head(d,y,'8. INJURIES AND CLOSE CALLS');
+  y=para(d,y,'Any injury, even a small cut, is reported to '+f+' right away. First aid is given, and medical care is arranged when needed.',{bul:1});
+  y=para(d,y,'An incident report is filled out the same day: what happened, the injury, the care given, and what we will change so it does not happen again. Close calls are written up the same way.',{bul:1});
+  y=para(d,y,'If a temporary worker is hurt, the staffing agency is called the same day.',{bul:1});
+  y=para(d,y,'Kentucky requires reporting a work-related death within 8 hours, and an in-patient hospital stay, amputation or loss of an eye within 24 hours, to Kentucky OSH at (502) 564-3070 (after hours 1-800-321-6742).',{bul:1});
+  y=para(d,y,'The company has 10 or fewer workers, so it is not required to keep the OSHA 300 injury log. If it ever has more than 10 workers at any time during a year (counting temporary workers we supervise), it will start the log the next year.',{bul:1,gap:6});
+  y=head(d,y,'9. FOLLOWING THE RULES');
+  y=para(d,y,'A worker who breaks a safety rule is corrected on the spot. A worker who keeps breaking safety rules after a warning is sent home, and the agency is told why.',{gap:6});
+  y=head(d,y,'10. REVIEW');
+  y=para(d,y,'The owner reviews and signs this program every January, after any injury, and when we start a new kind of work. Kentucky\'s free, confidential safety consultation service (kysafe.ky.gov) can be asked to look it over.',{gap:10});
+  if(y>660){d.addPage();y=60}
+  y+=6;sigImg(d,a.osig,L,y,170,48);d.setDrawColor(120);d.line(L,y+50,L+230,y+50);d.line(L+290,y+50,L+430,y+50);d.setFont('helvetica','normal');d.setFontSize(9.5);if(a.adDate)d.text(fd(a.adDate),L+292,y+44);
+  d.setFontSize(8);d.setTextColor(90);d.text(own+', Owner and Safety Coordinator',L,y+62);d.text('Date',L+290,y+62);d.setTextColor(0);
+  out(fin(d),'Safety program - Eaton Refrigeration'+(a.adDate?' '+a.adDate.slice(0,4):'')+'.pdf')};
+ const onPdf=(e,blank)=>{const d=doc(),a=P();brand(d,'SAFETY SIGN-ON',blank?'New worker orientation':fd(e.d));let y=118;const B=blank;
+  const kv=(k,v,x,w)=>{d.setFont('helvetica','bold');d.setFontSize(7.5);d.setTextColor(...NAVY);d.text(k,x,y);d.setTextColor(0);d.setFont('helvetica','normal');d.setFontSize(10.5);if(v)d.text(d.splitTextToSize(String(v),w-6)[0],x,y+14);d.setDrawColor(190);d.line(x,y+18,x+w-10,y+18);d.setDrawColor(0)};
+  kv('WORKER NAME',B?'':e.name,L,270);kv('SENT BY',B?'':e.agency,L+270,270);y+=32;kv('JOB',B?'':e.job,L,270);kv('JOB ADDRESS (FOR 911)',B?'':e.addr,L+270,270);y+=36;
+  y=head(d,y,'WORK RULES GONE OVER');const R=RULES();R.forEach((s,i)=>{const ok=B||!e.rules||e.rules.includes(i);d.setDrawColor(0);d.rect(L,y-8,9,9);if(!B&&ok)tick(d,L,y);y=para(d,y,s,{ind:16})});y+=4;
+  const box=(title,list,sel)=>{y=head(d,y,title);let x=L;list.forEach(s=>{d.setFont('helvetica','normal');d.setFontSize(9);const w=d.getTextWidth(s)+30;if(x+w>L+W){x=L;y+=16}d.rect(x,y-8,9,9);if(!B&&sel.includes(s))tick(d,x,y);d.text(s,x+14,y);x+=w});y+=22};
+  box('SAFETY GEAR HANDED OUT',PPE,e.ppe||[]);box('HAZARDS ON THIS JOB TODAY',HZ,e.hz||[]);
+  if(y>640){d.addPage();y=60}
+  y=para(d,y,'I was shown these safety rules and I will follow them. I will tell '+FIRST()+' right away if I get hurt or see something unsafe. I know I can stop work and ask if something looks unsafe.',{fs:10,gap:8});
+  sigImg(d,B?'':e.sig,L,y,170,48);sigImg(d,B?'':a.osig,L+290,y,150,42);d.setDrawColor(120);d.line(L,y+50,L+250,y+50);d.line(L+290,y+50,L+W,y+50);
+  d.setFontSize(8);d.setTextColor(90);d.setFont('helvetica','normal');d.text('Worker signature'+(B?'':'  ·  '+fd(e.d)),L,y+62);d.text('Trained by '+OWN()+(a.card?', '+a.card:''),L+290,y+62);d.setTextColor(0);
+  return fin(d)};
+ const talkPdf=e=>{const d=doc(),t=TALKS.find(x=>x[0]===e.topic);brand(d,'SAFETY TALK',fd(e.d));let y=118;
+  y=para(d,y,'Topic: '+e.topic,{b:1,fs:12,gap:6});if(e.job)y=para(d,y,'Job: '+e.job,{gap:6});y=head(d,y,'POINTS COVERED');(t?t[1]:[]).forEach(s=>{y=para(d,y,s,{bul:1})});y+=6;
+  y=head(d,y,'WHO WAS THERE');String(e.who||'').split(',').map(s=>s.trim()).filter(Boolean).forEach(s=>{y=para(d,y,s,{bul:1})});y+=10;
+  y=para(d,y,'Talk given by '+OWN()+(P().card?', '+P().card:'')+'.',{gap:4});sigImg(d,P().osig,L,y,150,42);return fin(d)};
+ const incPdf=e=>{const d=doc();brand(d,'INCIDENT REPORT',fd(e.d)+(e.t?' '+e.t:''));let y=118;
+  const row=(k,v)=>{y=para(d,y,k,{b:1,fs:8.5,gap:1});y=para(d,y,v||'—',{fs:10.5,gap:8})};
+  row('TYPE',IK[e.ik]||'');row('PERSON',(e.name||'')+(e.agency?' (sent by '+e.agency+')':''));row('JOB AND ADDRESS',e.job);row('WHAT HAPPENED',e.what);row('INJURY',e.inj);row('CARE GIVEN',CARE[e.care]||'');row('WHAT WE WILL CHANGE',e.fix);
+  row('AGENCY TOLD',e.agency?(e.agT?'Yes':'No'):'Not a temp worker');row('REPORTED TO KENTUCKY OSH',e.osh?'Yes':'No');
+  y=para(d,y,'Kentucky: report a work-related death within 8 hours; an in-patient hospital stay, amputation or loss of an eye within 24 hours. (502) 564-3070, after hours 1-800-321-6742.',{fs:8.5,gap:12});
+  sigImg(d,P().osig,L,y,150,42);d.setDrawColor(120);d.line(L,y+46,L+250,y+46);d.setFontSize(8);d.setTextColor(90);d.text('Report by '+OWN(),L,y+58);d.setTextColor(0);return fin(d)};
+ const logPdf=()=>{if(!window.jspdf)return toast('PDF tool still loading. Try again in a moment.');const y0=today().slice(0,4),d=doc(),L2=P().log.filter(e=>!e.del&&(e.d||'').slice(0,4)===y0).sort((a,b)=>(a.d||'').localeCompare(b.d||''));
+  brand(d,'SAFETY RECORDS',y0);let y=118;const a=P();
+  y=para(d,y,'Written safety program '+(a.adDate?'signed by '+OWN()+' on '+fd(a.adDate):'on file')+'. Safety coordinator: '+OWN()+(a.card?', '+a.card:'')+'.',{gap:8});
+  const c=k=>L2.filter(e=>e.k===k).length;y=para(d,y,'This year: '+c('on')+' worker sign-ons, '+c('talk')+' safety talks, '+L2.filter(e=>e.k==='inc'&&e.ik==='inj').length+' injuries, '+L2.filter(e=>e.k==='inc'&&e.ik==='near').length+' close calls reported.',{b:1,gap:10});
+  const cols=[['DATE',70],['TYPE',90],['WHO / TOPIC',190],['JOB',190]],xs=[];let x=L;cols.forEach(c=>{xs.push(x);x+=c[1]});
+  const hd=()=>{navyBar(d,L,y,W,16);d.setFontSize(7.5);cols.forEach((c,i)=>d.text(c[0],xs[i]+4,y+11));d.setTextColor(0);d.setFont('helvetica','normal');y+=16};hd();
+  (L2.length?L2:[{d:'',k:'',none:1}]).forEach(e=>{if(y>740){d.addPage();y=48;hd()}d.setFontSize(8.8);d.setFont('helvetica','normal');
+   const v=e.none?['','','Nothing recorded yet this year.','']:[fd(e.d),e.k==='inc'?(IK[e.ik]||'Incident'):KIND[e.k],e.k==='on'?e.name+(e.agency?' ('+e.agency+')':''):e.k==='talk'?e.topic:(e.name||''),e.job||''];
+   v.forEach((s,i)=>d.text(d.splitTextToSize(String(s||''),cols[i][1]-8)[0]||'',xs[i]+4,y+11.5));d.setDrawColor(200);d.line(L,y+16,L+W,y+16);d.setDrawColor(0);y+=16});
+  out(fin(d),'Safety records '+y0+'.pdf')};
+ const out=async(d,name)=>{if(!dl){toast('Saving files is not available in this view. Open the page in the Claude app or a browser.');return}
+  try{await dl.save({filename:name,data:d.output('blob')});toast('Saved: '+name)}catch(e){toast(e&&e.code==='declined'?'Save cancelled':'Could not save ('+(e&&e.code||'error')+')')}};
+ const recPdf=e=>{if(!window.jspdf)return toast('PDF tool still loading. Try again in a moment.');const nm=s=>String(s||'').replace(/[^\w ]+/g,'').trim().slice(0,30);
+  if(e.k==='on')out(onPdf(e),'Safety sign-on '+e.d+' - '+nm(e.name)+'.pdf');else if(e.k==='talk')out(talkPdf(e),'Safety talk '+e.d+' - '+nm(e.topic)+'.pdf');else out(incPdf(e),'Incident report '+e.d+' - '+nm(e.name)+'.pdf')};
+ /* ---- wiring ---- */
+ padOn=pad('#sfSigBox','#sfSig');padOwn=pad('#sfOSigBox','#sfOSig');
+ $('#vSafe').addEventListener('click',e=>{const b=e.target.closest('[data-sfo],[data-sfx],[data-tp],[data-sfpdf],[data-sfdel]');if(!b)return;
+  if(b.dataset.sfo){if(b.dataset.sfo==='talk')topic=nextTopic();open(b.dataset.sfo)}
+  else if(b.dataset.sfx){$('#'+b.dataset.sfx).hidden=true}
+  else if(b.dataset.tp){topic=+b.dataset.tp;drawTalk()}
+  else if(b.dataset.sfpdf){const r=P().log.find(x=>x.id===b.dataset.sfpdf);if(r)recPdf(r)}
+  else if(b.dataset.sfdel){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Delete?';b.style.background='#c62828';b.style.color='#fff';setTimeout(()=>{if(b.isConnected){b.dataset.arm='';b.textContent='✕';b.style.background='';b.style.color=''}},3000);return}
+   const r=P().log.find(x=>x.id===b.dataset.sfdel);if(r){r.del=1;r.u=Date.now();delete r.sig;sv();draw();toast('Deleted')}}});
+ $('#sfAg').addEventListener('change',e=>{if(e.target.name==='sfag'){ag=e.target.value;$('#sfAgOF').hidden=ag!=='Other agency'}});
+ $('#sfSigClr').onclick=()=>padOn.clear();$('#sfOSigClr').onclick=()=>padOwn.clear();
+ $('#sfOnSave').onclick=()=>{const name=$('#sfName').value.trim();if(!name){toast('Type the worker\'s name first');$('#sfName').focus();return}if(!padOn.has()){toast('Have the worker sign first');return}
+  const agency=ag==='Other agency'?($('#sfAgO').value.trim()||'Agency'):ag==='Our own helper'?'':ag;
+  const e={id:'sf'+Date.now(),k:'on',d:$('#sfDate').value||today(),name,agency,job:$('#sfJob').value.trim(),addr:$('#sfAddr').value.trim(),rules:$$('input[name=sfr]:checked').map(x=>+x.value),ppe:picked('sfp',PPE),hz:picked('sfh',HZ),sig:padOn.png(),u:Date.now()};
+  add(e);toast('Signed on: '+name+'. Tap PDF in Safety records to save a copy.')};
+ $('#sfTalkSave').onclick=()=>{const e={id:'sf'+Date.now(),k:'talk',d:$('#sfTDate').value||today(),topic:TALKS[topic][0],job:$('#sfTJob').value.trim(),who:$('#sfTWho').value.trim(),u:Date.now()};add(e);toast('Safety talk saved: '+e.topic)};
+ $('#sfIncSave').onclick=()=>{const what=$('#sfIWhat').value.trim();if(!what){toast('Write what happened first');$('#sfIWhat').focus();return}
+  const e={id:'sf'+Date.now(),k:'inc',ik:($('input[name=sfik]:checked')||{}).value||'inj',d:$('#sfIDate').value||today(),t:$('#sfITime').value,name:$('#sfIName').value.trim(),agency:$('#sfIAg').value.trim(),job:$('#sfIJob').value.trim(),what,inj:$('#sfIInj').value.trim(),care:($('input[name=sfic]:checked')||{}).value||'none',fix:$('#sfIFix').value.trim(),agT:$('#sfIAgT').checked,osh:$('#sfIOsh').checked,u:Date.now()};
+  add(e);toast(e.care==='hosp'&&!e.osh?'Saved. A hospital stay must be reported to Kentucky OSH within 24 hours.':e.agency&&!e.agT?'Saved. Call the agency today.':'Report saved')};
+ $('#sfAdopt').onclick=()=>{const a=P();if(!padOwn.has()&&!a.osig){toast('Sign in the box first');return}a.own=$('#sfOwn').value.trim();a.card=$('#sfCard').value.trim();a.cardYr=$('#sfCardYr').value.trim();a.lic=$('#sfLic').value.trim();a.adDate=$('#sfAdDate').value||today();if(padOwn.has())a.osig=padOwn.png();a.setU=Date.now();sv();padOwn.clear();$('#sfAdoptD').open=false;draw();toast('Program signed. Tap "Save safety program PDF" for a copy.')};
+ $('#sfProgPdf').onclick=progPdf;$('#sfLogPdf').onclick=logPdf;
+ $('#sfBlank').onclick=()=>{if(!window.jspdf)return toast('PDF tool still loading. Try again in a moment.');out(onPdf({},true),'Blank safety sign-on sheet.pdf')};
+ return{draw}})();
+
 drawTiers();fill();route();
 if(!set0.book.length&&!localStorage.getItem('erh.skipStart')&&!localStorage.getItem('erh.syncUrl')){const fr=$('#firstRun');fr.hidden=false;$('#bkFile').addEventListener('change',()=>fr.remove())}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
