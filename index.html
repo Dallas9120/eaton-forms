@@ -620,7 +620,7 @@ button.dgb.none{border:1px dashed var(--rule)}
       <label class="f">Bills, $ every week<input id="saPB" class="num" inputmode="decimal"></label>
       <label class="f">Reserve goal $<input id="saPG" class="num" inputmode="decimal"></label>
     </div>
-    <p class="muted">Ask your tax preparer whether 15% is right for you.</p>
+    <p class="muted">Tax is 26% to match your Found account's estimate until your tax preparer gives you a real number.</p>
   </details>
 </section>
 <!-- ================= PRICE BOOK (private) ================= -->
@@ -2629,9 +2629,9 @@ const FIN=(()=>{
 showCost(!!set0.showCost);stNext();drawHand();openBadge();
 /* ---------- SET-ASIDES (Dallas 12/11): weekly Tax / Reserve / Bills buckets, kept in set0.sa so it rides settings sync + backup ---------- */
 const SA=(()=>{
- const P=()=>{const a=set0.sa=set0.sa||{};if(a.t==null)a.t='15';if(a.r==null)a.r='10';if(a.b==null)a.b='300';if(a.g==null)a.g='4000';a.log=a.log||[];return a};
+ const P=()=>{const a=set0.sa=set0.sa||{};if(a.t==null)a.t='26';if(a.r==null)a.r='10';if(a.b==null)a.b='300';if(a.g==null)a.g='4000';a.log=a.log||[];return a};
  const sv=()=>store.set('erh.settings2',set0);
- {const a=P();if(0&&!set0.sab310){if(String(a.b)==='300')a.b='310';if(!a.bills)a.bills=[].map((x,i)=>({id:'b'+i,n:x[0],amt:x[1],f:x[2],due:x[3]||''}));set0.sab310=1;sv()}if(0&&!set0.sab12){}}
+ {const a=P();if(0&&!set0.sab310){if(String(a.b)==='300')a.b='310';if(!a.bills)a.bills=[].map((x,i)=>({id:'b'+i,n:x[0],amt:x[1],f:x[2],due:x[3]||''}));set0.sab310=1;sv()}if(0&&!set0.sab12){}if(0&&!set0.sab13){(a.bills||[]).forEach(x=>{if(x.id==='b12')Object.assign(x,{n:'Storage unit',amt:'30',f:'m'});if(x.id==='b13')Object.assign(x,{n:'Garbage',amt:'25',f:'m'});if(x.id==='b7'&&!x.due)x.due='2026-12-31'});set0.sab13=1;sv()}if(0&&!set0.sab14){if(String(a.t)==='15')a.t='26';set0.sab14=1;sv()}}
  const r2=v=>Math.round(v*100)/100,NM={tax:'Tax',res:'Reserve',bills:'Bills'};
  const bal=()=>{const t={tax:0,res:0,bills:0};P().log.forEach(e=>{t.tax+=n(e.tax);t.res+=n(e.res);t.bills+=n(e.bills)});Object.keys(t).forEach(k=>t[k]=r2(t[k]));return t};
  const lastWk=()=>P().log.filter(e=>e.wk).sort((a,b)=>b.d.localeCompare(a.d))[0];
