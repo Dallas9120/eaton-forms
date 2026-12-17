@@ -364,7 +364,7 @@ a.maplk{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
   </fieldset>
 
   <fieldset><legend>Findings and work</legend>
-    <p style="margin:0 0 8px"><button class="b" id="dgAuto" type="button">Fill in from readings and checks</button></p>
+    <p style="margin:0 0 8px"><button class="b" id="dgAuto" type="button">Fill in from readings and checks</button> <span class="muted" style="display:block;margin-top:6px">Works for all-good visits too. A worn part that still tests good: mark it ATTENTION and add a note. It goes in the report, never on the bill.</span></p>
     <label class="f">Findings (one per line)<textarea data-dg="find" rows="4" placeholder="Hot surface igniter open (failed)."></textarea></label>
     <label class="f" style="margin-top:10px">Work performed (one per line)<textarea data-dg="work" rows="3" placeholder="Replaced hot surface igniter."></textarea></label>
     <label class="f" style="margin-top:10px">Recommendations (one per line)<textarea data-dg="recs" rows="3" placeholder="Annual heating tune-up before next season."></textarea></label>
@@ -2507,10 +2507,21 @@ const DG=(()=>{
  $('#dgEqAdd').onclick=()=>{D().eq.push({u:D().types.includes('A')?'Condenser':''});drawEq();save()};
  $('#dgAddPh').onclick=()=>$('#dgFile').click();
  $('#dgFile').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)addFiles(fs)};
- $('#dgAuto').onclick=()=>{const d=D(),add=(k,lines)=>{const have=String(d[k]||'').split('\n').map(s=>s.trim()).filter(Boolean);lines.forEach(l=>{if(!have.some(h=>h.toLowerCase()===l.toLowerCase()))have.push(l)});d[k]=have.join('\n')};
-  const f=[],w=[];checks().forEach(c=>{const nt=c.note?' ('+c.note+')':'';if(c.s==='fail'||c.s==='rep')f.push(c.n+': failed'+nt+'.');if(c.s==='attn')f.push(c.n+': needs attention'+nt+'.');if(c.s==='rep')w.push('Replaced '+c.n.toLowerCase()+(c.note?' ('+c.note+')':'')+'.')});
-  rows().forEach(r=>{if(r.s==='fail'||r.s==='attn')f.push(r.n+' '+(isOpen(r.v)?'open circuit':r.v+' '+r.u)+(r.t?' (target '+r.t+')':'')+(r.s==='fail'?': out of range.':': borderline.'))});
-  if(!f.length&&!w.length)return toast('Nothing flagged yet. Mark readings or checks first.');add('find',f);add('work',w);$$('#vDiag [data-dg]').forEach(e=>e.value=d[e.dataset.dg]||'');save();toast('Findings filled in. Edit them as you like.')};
+ $('#dgAuto').onclick=()=>{const d=D(),AUTO=/^(all measured readings|other readings within|checked and tested normal:|tested system operation|continue seasonal maintenance|monitor )/i,
+  add=(k,lines)=>{const have=String(d[k]||'').split('\n').map(s=>s.trim()).filter(Boolean).filter(h=>!AUTO.test(h));lines.forEach(l=>{if(!have.some(h=>h.toLowerCase()===l.toLowerCase()))have.push(l)});d[k]=have.join('\n')};
+  const C=checks(),R=rows();if(!C.length&&!R.length)return toast('Type readings or tap component checks first.');
+  const f=[],w=[],rc=[],lc=s=>s.charAt(0).toLowerCase()+s.slice(1);
+  C.forEach(c=>{const nt=c.note?' ('+c.note+')':'';if(c.s==='fail'||c.s==='rep')f.push(c.n+': failed'+nt+'.');if(c.s==='attn'){f.push(c.n+': needs attention'+nt+'.');rc.push('Monitor '+lc(c.n)+': not replaced today. Replace if it fails or tests weak.')}if(c.s==='rep')w.push('Replaced '+lc(c.n)+(c.note?' ('+c.note+')':'')+'.')});
+  R.forEach(r=>{if(r.s==='fail'||r.s==='attn')f.push(r.n+' '+(isOpen(r.v)?'open circuit':r.v+' '+r.u)+(r.t?' (target '+r.t+')':'')+(r.s==='fail'?': out of range.':': borderline.'));if(r.s==='attn')rc.push('Monitor '+lc(r.n)+': recheck at next visit.')});
+  const okC=C.filter(c=>c.s==='ok').map(c=>lc(c.n)),bad=C.some(c=>c.s!=='ok')||R.some(r=>r.s==='fail'||r.s==='attn'),badR=R.some(r=>r.s==='fail'||r.s==='attn'),okR=R.some(r=>r.s==='ok');
+  if(okR)f.push(badR?'Other readings within normal range.':'All measured readings within normal range.');
+  if(okC.length)f.push('Checked and tested normal: '+okC.join(', ')+'.');
+  const ty=d.types||[],sys=[ty.includes('F')?'heating':'',ty.includes('A')?'cooling / heat pump':'',ty.includes('R')?'refrigeration':''].filter(Boolean).join(' and ');
+  w.unshift('Tested system operation'+(sys?' ('+sys+')':'')+' and checked the components listed in this report.');
+  if(!C.some(c=>c.s==='fail')&&!R.some(r=>r.s==='fail'))rc.push('Continue seasonal maintenance.');
+  add('find',f);add('work',w);add('recs',rc);$$('#vDiag [data-dg]').forEach(e=>e.value=d[e.dataset.dg]||'');
+  if(!I.diagAttach){I.diagAttach=true;const cb=$('[data-i=diagAttach]');if(cb)cb.checked=true}
+  if(!d.ov)drawOv();invSt();save();toast(bad?'Findings filled in. Edit them as you like.':'All-good report filled in. Edit it as you like.')};
  $('#dgClear').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to clear';setTimeout(()=>{delete b.dataset.sure;b.textContent='Clear report'},3000);return}delete b.dataset.sure;b.textContent='Clear report';I.diag={};delete I.diagAttach;const c=$('[data-i=diagAttach]');if(c)c.checked=false;draw();save();toast('Report cleared')};
 
  /* ----- PDF ----- */
