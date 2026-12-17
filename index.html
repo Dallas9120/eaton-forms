@@ -626,11 +626,11 @@ button.dgb.none{border:1px dashed var(--rule)}
 </section>
 <!-- ================= PRICE BOOK (private) ================= -->
 <section id="vSafe" class="sheet" hidden>
-  <div class="bar"><div><h2>Safety</h2><span class="muted" id="sfSub">Your written safety program, worker sign-ons, 5-minute talks and injury reports.</span></div></div>
+  <div class="bar"><div><h2>Safety</h2><span class="muted" id="sfSub">Your written safety program, daily briefings, worker sign-ons and injury reports.</span></div></div>
   <div class="tiles" id="sfTiles"></div>
   <div class="qbtns">
     <button class="b p wide" type="button" data-sfo="on">👷 New worker sign-on</button>
-    <button class="b wide" type="button" data-sfo="talk">🗣 5-minute safety talk</button>
+    <button class="b wide" type="button" data-sfo="talk">🗣 Daily safety briefing</button>
     <button class="b wide" type="button" data-sfo="inc" style="border-color:#c62828;color:#c62828">🩹 Someone got hurt</button>
   </div>
 
@@ -658,16 +658,32 @@ button.dgb.none{border:1px dashed var(--rule)}
     <div class="qbtns"><button class="b p wide" type="button" id="sfOnSave" style="background:#1a7f37;border-color:#1a7f37">✓ Save sign-on</button><button class="b" type="button" data-sfx="sfOn">Cancel</button></div>
   </fieldset>
 
-  <fieldset id="sfTalk" hidden><legend>5-minute safety talk</legend>
-    <p class="muted" style="margin-top:0">Pick a topic, read the points out loud, then tap Save. Do one at the start of each job a helper works on.</p>
-    <div class="chips" id="sfTopics"></div>
-    <div id="sfTalkTxt" style="margin-top:10px"></div>
-    <div class="g" style="margin-top:8px">
+  <fieldset id="sfTalk" hidden><legend>Daily safety briefing</legend>
+    <p class="muted" style="margin-top:0">Every work day, before you start: tick what you checked, pick today's hazards, read the safety topic out loud, then everyone working signs.</p>
+    <div class="g">
       <label class="f">Date<input id="sfTDate" type="date"></label>
       <label class="f">Job<input id="sfTJob" placeholder="Customer or job name"></label>
-      <label class="f full">Who was there<input id="sfTWho" placeholder="Names, separated by commas"></label>
+      <label class="f full">Job address (for 911)<input id="sfTAddr" placeholder="Street, town"></label>
     </div>
-    <div class="qbtns"><button class="b p wide" type="button" id="sfTalkSave" style="background:#1a7f37;border-color:#1a7f37">✓ Save talk</button><button class="b" type="button" data-sfx="sfTalk">Cancel</button></div>
+    <p class="lbl">Checked before starting</p>
+    <div class="chips" id="sfCk"></div>
+    <p class="lbl">Hazards on this job today</p>
+    <div class="chips" id="sfTHz"></div>
+    <p class="lbl">Today's safety topic (read it out loud)</p>
+    <div class="chips" id="sfTopics"></div>
+    <div id="sfTalkTxt" style="margin-top:10px"></div>
+    <p class="lbl">Who is working today</p>
+    <div class="chips"><label class="chip"><input type="checkbox" id="sfKel"> Kelly is working with me</label></div>
+    <label class="f full" style="margin-top:8px">Other workers (optional)<input id="sfTWho" placeholder="Names, separated by commas"></label>
+    <p class="lbl" id="sfDLbl">Your signature</p>
+    <div class="sig on" id="sfDSigBox" style="height:130px"><canvas id="sfDSig"></canvas><span class="hint">Sign with a finger</span></div>
+    <div class="sigbar"><button class="b" type="button" id="sfDSigClr">Clear</button></div>
+    <div id="sfKBox" hidden>
+      <p class="lbl">Kelly's signature</p>
+      <div class="sig on" id="sfKSigBox" style="height:130px"><canvas id="sfKSig"></canvas><span class="hint">Kelly signs here</span></div>
+      <div class="sigbar"><button class="b" type="button" id="sfKSigClr">Clear</button></div>
+    </div>
+    <div class="qbtns"><button class="b p wide" type="button" id="sfTalkSave" style="background:#1a7f37;border-color:#1a7f37">✓ Save briefing</button><button class="b" type="button" data-sfx="sfTalk">Cancel</button></div>
   </fieldset>
 
   <fieldset id="sfInc" hidden><legend>Injury or close call report</legend>
@@ -2816,6 +2832,7 @@ const SF=(()=>{
   'No alcohol, drugs or horseplay. No phone use while driving.',
   'If something looks unsafe, stop and ask. You can stop work any time and you will not get in trouble.',
   'Tell '+f+' right away about ANY injury, even a small cut. First aid kit and fire extinguisher are in the van.']};
+ const CK=['First aid kit in van','Fire extinguisher in van','Ladders checked','Cords and tools checked','Safety gear on hand','Drinking water','Job address known for 911','Weather checked'];
  const PPE=['Safety glasses','Work gloves','Cut-resistant gloves','Hearing protection','Dust mask (N95)','Knee pads','Hard hat','Hi-vis vest'];
  const HZ=['Ladders','Roof / heights','Attic heat','Crawlspace','Sheet metal edges','Power tools','Heavy lifting','Electrical nearby','Torch work nearby','Insulation / dust','Hot weather','Cold or wet weather','Pets or animals','Road traffic'];
  const TALKS=[
@@ -2829,7 +2846,7 @@ const SF=(()=>{
   ['Eyes and ears',['Safety glasses on when cutting, drilling, grinding, or working overhead.','Insulation, dust and metal chips cause most eye injuries on our jobs.','Hearing protection when running saws, grinders or the hammer drill for more than a few minutes.','Something in your eye: don\'t rub it. Flush with clean water and tell the boss.']],
   ['Power tools and cords',['Check cords and plugs before use. Cracked or taped cords get tagged out.','Use a GFCI outlet or plug-in GFCI outside and in wet areas.','Guards stay on. Unplug or pull the battery before changing blades or bits.','Don\'t carry a tool by its cord. Keep cords out of walkways.']],
   ['Slips, trips and cold weather',['Keep walkways and stairs clear of tools, duct and cords.','Ice, mud and wet grass: slow down, short steps, use handrails.','Dress in layers, keep gloves and socks dry, take warm-up breaks.','Shivering, numb fingers, slurred speech: get warm and tell someone.']]];
- let ag=AG[0],topic=0,padOn,padOwn;
+ let ag=AG[0],topic=0,padOn,padOwn,padD,padK;
  const pad=(boxSel,cvSel)=>{const cv=$(cvSel),box=$(boxSel);let S=[],cur=null,dn=false;
   const paint=(c,w,h,lw)=>{c.clearRect(0,0,w,h);c.strokeStyle='#111';c.lineWidth=lw;c.lineCap='round';c.lineJoin='round';S.forEach(st=>{c.beginPath();st.forEach(([x,y],k)=>{k?c.lineTo(x*w,y*h):(c.moveTo(x*w,y*h),c.lineTo(x*w+.1,y*h+.1))});c.stroke()})};
   const size=()=>{const r=cv.getBoundingClientRect();if(!r.width)return;const d=window.devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);paint(c,r.width,r.height,2.4);box.querySelector('.hint').hidden=!!S.length};
@@ -2846,7 +2863,8 @@ const SF=(()=>{
  const open=k=>{['sfOn','sfTalk','sfInc'].forEach(id=>$('#'+id).hidden=id!=={on:'sfOn',talk:'sfTalk',inc:'sfInc'}[k]);const g=jobGuess(),t=today();
   if(k==='on'){$('#sfName').value='';$('#sfDate').value=t;$('#sfJob').value=g.job;$('#sfAddr').value=g.addr;$('#sfAgO').value='';drawAg();$('#sfRules').innerHTML=chk('sfr',RULES(),true);$('#sfPpe').innerHTML=chk('sfp',PPE,['Safety glasses','Work gloves','Cut-resistant gloves']);$('#sfHz').innerHTML=chk('sfh',HZ,[]);
    $('#sfAck').textContent='I was shown these safety rules and I will follow them. I will tell '+FIRST()+' right away if I get hurt or see something unsafe.';padOn.clear();requestAnimationFrame(padOn.size)}
-  if(k==='talk'){$('#sfTDate').value=t;$('#sfTJob').value=g.job;const w=P().log.filter(e=>e.k==='on'&&e.d===t).map(e=>e.name);$('#sfTWho').value=[OWN(),...w].join(', ');drawTalk()}
+  if(k==='talk'){$('#sfTDate').value=t;$('#sfTJob').value=g.job;$('#sfTAddr').value=g.addr;const w=P().log.filter(e=>e.k==='on'&&!e.del&&e.d===t).map(e=>e.name);$('#sfTWho').value=w.join(', ');$('#sfCk').innerHTML=chk('sfc',CK,[]);$('#sfTHz').innerHTML=chk('sfth',HZ,[]);
+   $('#sfKel').checked=!!P().kel;$('#sfKBox').hidden=!P().kel;$('#sfDLbl').textContent=OWN()+"'s signature";padD.clear();padK.clear();requestAnimationFrame(()=>{padD.size();padK.size()});drawTalk()}
   if(k==='inc'){['#sfIName','#sfIAg','#sfIWhat','#sfIInj','#sfIFix'].forEach(s=>$(s).value='');$('#sfIDate').value=t;const d=new Date();$('#sfITime').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');$('#sfIJob').value=[g.job,g.addr].filter(Boolean).join(', ');$('#sfIAgT').checked=false;$('#sfIOsh').checked=false;
    $$('input[name=sfik]')[0].checked=true;$$('input[name=sfic]')[0].checked=true}
   $('#'+{on:'sfOn',talk:'sfTalk',inc:'sfInc'}[k]).scrollIntoView({behavior:'smooth',block:'start'})};
@@ -2855,15 +2873,15 @@ const SF=(()=>{
   const done=P().log.filter(e=>e.k==='talk'&&e.topic===TALKS[topic][0]).sort((a,b)=>b.d.localeCompare(a.d))[0];
   $('#sfTalkTxt').innerHTML=`<div style="border:1px solid var(--rule);border-radius:10px;padding:10px 14px;background:var(--field)"><b style="font-size:19px">${esc(TALKS[topic][0])}</b><ul style="margin:8px 0 0;padding-left:20px;font-size:18px;line-height:1.45">${TALKS[topic][1].map(s=>'<li>'+esc(s)+'</li>').join('')}</ul></div>${done?'<p class="muted">Last given '+fd(done.d)+'.</p>':''}`};
  const nextTopic=()=>{const L=P().log.filter(e=>e.k==='talk');let best=0,bd='9999';TALKS.forEach((t,i)=>{const l=L.filter(e=>e.topic===t[0]).map(e=>e.d).sort().pop()||'';if(l<bd){bd=l;best=i}});return best};
- const KIND={on:'Worker sign-on',talk:'Safety talk',inc:'Incident report'},IK={inj:'Injury',near:'Close call',dmg:'Property damage'},CARE={none:'None needed',fa:'First aid on site',dr:'Doctor / urgent care',er:'Emergency room',hosp:'Kept in hospital'};
+ const KIND={on:'Worker sign-on',talk:'Daily briefing',inc:'Incident report'},IK={inj:'Injury',near:'Close call',dmg:'Property damage'},CARE={none:'None needed',fa:'First aid on site',dr:'Doctor / urgent care',er:'Emergency room',hosp:'Kept in hospital'};
  const add=e=>{P().log.push(e);sv();close();draw()};
  const draw=()=>{const a=P(),y=today().slice(0,4),L=a.log.filter(e=>!e.del),yr=L.filter(e=>(e.d||'').slice(0,4)===y);
   const lastInc=L.filter(e=>e.k==='inc'&&e.ik==='inj').map(e=>e.d).sort().pop();const days=lastInc?Math.floor((Date.now()-new Date(lastInc+'T12:00'))/864e5):null;
-  $('#sfTiles').innerHTML=`<div class="tile"><small>Sign-ons ${y}</small><b>${yr.filter(e=>e.k==='on').length}</b></div><div class="tile"><small>Safety talks ${y}</small><b>${yr.filter(e=>e.k==='talk').length}</b></div><div class="tile"><small>Injuries ${y}</small><b>${yr.filter(e=>e.k==='inc'&&e.ik==='inj').length}</b></div><div class="tile net"><small>Days since injury</small><b>${days==null?'None logged':days}</b></div>`;
+  $('#sfTiles').innerHTML=`<div class="tile"><small>Sign-ons ${y}</small><b>${yr.filter(e=>e.k==='on').length}</b></div><div class="tile"><small>Briefings ${y}</small><b>${yr.filter(e=>e.k==='talk').length}</b></div><div class="tile"><small>Injuries ${y}</small><b>${yr.filter(e=>e.k==='inc'&&e.ik==='inj').length}</b></div><div class="tile net"><small>Days since injury</small><b>${days==null?'None logged':days}</b></div>`;
   $('#sfProgSt').innerHTML=a.adDate?`Signed by <b>${esc(OWN())}</b> on ${fd(a.adDate)}.${a.adDate.slice(0,4)<y?' <b style="color:#c62828">Sign it again for '+y+'.</b>':''}`:'Not signed yet. Open "Sign the program" below and sign it once, then save the PDF for your insurance agent.';
   $('#sfOwn').value=a.own||'';$('#sfCard').value=a.card||'';$('#sfCardYr').value=a.cardYr||'';$('#sfLic').value=a.lic||'';if(!$('#sfAdDate').value)$('#sfAdDate').value=today();
   const S=L.slice().sort((p,q)=>(q.d||'').localeCompare(p.d||'')||(q.u||0)-(p.u||0));
-  $('#sfList').innerHTML=S.length?S.map(e=>{const ic=e.k==='on'?'👷':e.k==='talk'?'🗣':'🩹',top=e.k==='on'?esc(e.name)+(e.agency?' · '+esc(e.agency):''):e.k==='talk'?esc(e.topic):esc(IK[e.ik]||'Incident')+(e.name?': '+esc(e.name):''),sub=[fd(e.d),KIND[e.k],e.job].filter(Boolean).map(esc).join(' · ');
+  $('#sfList').innerHTML=S.length?S.map(e=>{const ic=e.k==='on'?'👷':e.k==='talk'?'🗣':'🩹',top=e.k==='on'?esc(e.name)+(e.agency?' · '+esc(e.agency):''):e.k==='talk'?'Daily briefing'+(e.kel?' (with Kelly)':'')+' · '+esc(e.topic):esc(IK[e.ik]||'Incident')+(e.name?': '+esc(e.name):''),sub=[fd(e.d),KIND[e.k],e.job].filter(Boolean).map(esc).join(' · ');
    return`<li><span class="ic" aria-hidden="true">${ic}</span><div><b>${top}</b><small>${sub}</small></div><button class="b" type="button" data-sfpdf="${esc(e.id)}">PDF</button><button class="b" type="button" data-sfdel="${esc(e.id)}" aria-label="Delete">✕</button></li>`}).join(''):'<li><div><small>Nothing yet. Records you save show up here.</small></div></li>'};
  /* ---- PDFs ---- */
  const pgNum=d=>{const N=d.getNumberOfPages();for(let i=1;i<=N;i++){d.setPage(i);d.setFont('helvetica','normal');d.setFontSize(7.5);d.setTextColor(120);d.text('Page '+i+' of '+N,576,778,{align:'right'});d.setTextColor(0)}return d};
@@ -2882,7 +2900,7 @@ const SF=(()=>{
   y=para(d,y,'Eaton Refrigeration Heating & Cooling puts the safety of every person on our jobs ahead of speed and profit. No job is so urgent that it cannot be done safely. This program covers the owner, family members who help, our own helpers, and temporary or day laborers sent by a staffing agency.');
   y=para(d,y,'Every worker has the right to stop work they believe is unsafe, without penalty, and the duty to report injuries, close calls and hazards right away.',{gap:6});
   y=head(d,y,'2. WHO IS RESPONSIBLE');
-  y=para(d,y,'Safety coordinator: '+own+', owner ('+card+(a.cardYr?', '+a.cardYr:'')+'). The coordinator keeps this program up to date, gives every new worker a safety sign-on before they start, holds short safety talks, checks ladders, tools and safety gear, supervises helpers on the job, looks into every injury and close call, and keeps the records.',{bul:1});
+  y=para(d,y,'Safety coordinator: '+own+', owner ('+card+(a.cardYr?', '+a.cardYr:'')+'). The coordinator keeps this program up to date, gives every new worker a safety sign-on before they start, gives a daily safety briefing, checks ladders, tools and safety gear, supervises helpers on the job, looks into every injury and close call, and keeps the records.',{bul:1});
   y=para(d,y,'Every worker: follows the work rules, wears the safety gear handed out, and reports injuries and hazards right away.',{bul:1});
   y=para(d,y,'Staffing agencies: when we use a temporary worker, the agency is that worker\'s employer. It carries their workers\' compensation and gives general safety training. As the host employer, we give job-specific safety training and safety gear for the hazards on our jobs, and we supervise the work each day. We tell the agency about any injury the same day.',{bul:1});
   y=para(d,y,'Before using a new agency we tell them the tasks (carrying and holding duct, fastening, clean-up), that day laborers do no electrical, torch, refrigerant or roof work, and we confirm who supplies which safety gear.',{bul:1,gap:6});
@@ -2902,7 +2920,7 @@ const SF=(()=>{
   y=head(d,y,'6. TRAINING AND RECORDS');
   y=para(d,y,'Owner: '+card+(a.cardYr?' ('+a.cardYr+')':'')+(a.lic?'; '+a.lic:'')+'.',{bul:1});
   y=para(d,y,'New workers: a safety sign-on before their first task, every new worker and every agency worker, every time a new person shows up. It covers the work rules, the gear handed out and the hazards at that job, and the worker signs it. Records are kept in the Eaton Field Forms app.',{bul:1});
-  y=para(d,y,'Safety talks: a 5-minute talk at the start of each job where a helper works, with the topic, date and who attended recorded.',{bul:1});
+  y=para(d,y,'Daily safety briefing: every work day before starting, the owner checks the first aid kit, fire extinguisher, ladders, tools and safety gear, goes over that job\'s hazards and a short safety topic, and notes the job address for 911. The owner signs it, and so does Kelly when she is working. Day laborers are listed and sign their own sign-on.',{bul:1});
   y=para(d,y,'Records of sign-ons, talks and incident reports are kept for at least 5 years.',{bul:1,gap:6});
   y=head(d,y,'7. EMERGENCIES');
   y=para(d,y,'Serious injury or fire: call 911 and give the job address (it is on each day\'s sign-on). Get everyone out of a fire. Give first aid only within your training. First aid kit and fire extinguisher are in the van and are checked monthly.',{gap:6});
@@ -2931,10 +2949,18 @@ const SF=(()=>{
   sigImg(d,B?'':e.sig,L,y,170,48);sigImg(d,B?'':a.osig,L+290,y,150,42);d.setDrawColor(120);d.line(L,y+50,L+250,y+50);d.line(L+290,y+50,L+W,y+50);
   d.setFontSize(8);d.setTextColor(90);d.setFont('helvetica','normal');d.text('Worker signature'+(B?'':'  ·  '+fd(e.d)),L,y+62);d.text('Trained by '+OWN()+(a.card?', '+a.card:''),L+290,y+62);d.setTextColor(0);
   return fin(d)};
- const talkPdf=e=>{const d=doc(),t=TALKS.find(x=>x[0]===e.topic);brand(d,'SAFETY TALK',fd(e.d));let y=118;
-  y=para(d,y,'Topic: '+e.topic,{b:1,fs:12,gap:6});if(e.job)y=para(d,y,'Job: '+e.job,{gap:6});y=head(d,y,'POINTS COVERED');(t?t[1]:[]).forEach(s=>{y=para(d,y,s,{bul:1})});y+=6;
-  y=head(d,y,'WHO WAS THERE');String(e.who||'').split(',').map(s=>s.trim()).filter(Boolean).forEach(s=>{y=para(d,y,s,{bul:1})});y+=10;
-  y=para(d,y,'Talk given by '+OWN()+(P().card?', '+P().card:'')+'.',{gap:4});sigImg(d,P().osig,L,y,150,42);return fin(d)};
+ const talkPdf=e=>{const d=doc(),t=TALKS.find(x=>x[0]===e.topic);brand(d,'SAFETY BRIEFING','Daily · '+fd(e.d));let y=118;
+  y=para(d,y,'Job: '+(e.job||'—')+(e.addr?'   ·   Address: '+e.addr:''),{b:1,gap:8});
+  const grid=(title,list,sel)=>{y=head(d,y,title);let x=L;list.forEach(s=>{d.setFont('helvetica','normal');d.setFontSize(9);const w=d.getTextWidth(s)+30;if(x+w>L+W){x=L;y+=16}d.rect(x,y-8,9,9);if(sel.includes(s))tick(d,x,y);d.setFont('helvetica','normal');d.text(s,x+14,y);x+=w});y+=22};
+  if(e.ck)grid('CHECKED BEFORE STARTING',CK,e.ck);if(e.hz)grid('HAZARDS ON THIS JOB TODAY',HZ,e.hz);
+  y=head(d,y,'SAFETY TOPIC: '+String(e.topic||'').toUpperCase());(t?t[1]:[]).forEach(s=>{y=para(d,y,s,{bul:1})});y+=6;
+  const others=String(e.who||'').split(',').map(s=>s.trim()).filter(Boolean);
+  y=head(d,y,'EVERYONE WORKING TODAY SIGNS');if(y>640){d.addPage();y=60}
+  y=para(d,y,'We went over today\'s hazards and safety topic before starting work.',{fs:9.5,gap:10});
+  const sl=(png,label,x)=>{sigImg(d,png,x,y,170,46);d.setDrawColor(120);d.line(x,y+50,x+250,y+50);d.setFontSize(8);d.setTextColor(90);d.setFont('helvetica','normal');d.text(label,x,y+62);d.setTextColor(0)};
+  sl(e.sigD||(e.ck?'':P().osig),OWN()+(P().card?', '+P().card:''),L);if(e.kel)sl(e.sigK,'Kelly',L+290);y+=80;
+  if(others.length){y=para(d,y,'Other workers present (signed their own sign-on): '+others.join(', '),{fs:9.5})}
+  return fin(d)};
  const incPdf=e=>{const d=doc();brand(d,'INCIDENT REPORT',fd(e.d)+(e.t?' '+e.t:''));let y=118;
   const row=(k,v)=>{y=para(d,y,k,{b:1,fs:8.5,gap:1});y=para(d,y,v||'—',{fs:10.5,gap:8})};
   row('TYPE',IK[e.ik]||'');row('PERSON',(e.name||'')+(e.agency?' (sent by '+e.agency+')':''));row('JOB AND ADDRESS',e.job);row('WHAT HAPPENED',e.what);row('INJURY',e.inj);row('CARE GIVEN',CARE[e.care]||'');row('WHAT WE WILL CHANGE',e.fix);
@@ -2944,7 +2970,7 @@ const SF=(()=>{
  const logPdf=()=>{if(!window.jspdf)return toast('PDF tool still loading. Try again in a moment.');const y0=today().slice(0,4),d=doc(),L2=P().log.filter(e=>!e.del&&(e.d||'').slice(0,4)===y0).sort((a,b)=>(a.d||'').localeCompare(b.d||''));
   brand(d,'SAFETY RECORDS',y0);let y=118;const a=P();
   y=para(d,y,'Written safety program '+(a.adDate?'signed by '+OWN()+' on '+fd(a.adDate):'on file')+'. Safety coordinator: '+OWN()+(a.card?', '+a.card:'')+'.',{gap:8});
-  const c=k=>L2.filter(e=>e.k===k).length;y=para(d,y,'This year: '+c('on')+' worker sign-ons, '+c('talk')+' safety talks, '+L2.filter(e=>e.k==='inc'&&e.ik==='inj').length+' injuries, '+L2.filter(e=>e.k==='inc'&&e.ik==='near').length+' close calls reported.',{b:1,gap:10});
+  const c=k=>L2.filter(e=>e.k===k).length;y=para(d,y,'This year: '+c('on')+' worker sign-ons, '+c('talk')+' daily safety briefings, '+L2.filter(e=>e.k==='inc'&&e.ik==='inj').length+' injuries, '+L2.filter(e=>e.k==='inc'&&e.ik==='near').length+' close calls reported.',{b:1,gap:10});
   const cols=[['DATE',70],['TYPE',90],['WHO / TOPIC',190],['JOB',190]],xs=[];let x=L;cols.forEach(c=>{xs.push(x);x+=c[1]});
   const hd=()=>{navyBar(d,L,y,W,16);d.setFontSize(7.5);cols.forEach((c,i)=>d.text(c[0],xs[i]+4,y+11));d.setTextColor(0);d.setFont('helvetica','normal');y+=16};hd();
   (L2.length?L2:[{d:'',k:'',none:1}]).forEach(e=>{if(y>740){d.addPage();y=48;hd()}d.setFontSize(8.8);d.setFont('helvetica','normal');
@@ -2954,9 +2980,10 @@ const SF=(()=>{
  const out=async(d,name)=>{if(!dl){toast('Saving files is not available in this view. Open the page in the Claude app or a browser.');return}
   try{await dl.save({filename:name,data:d.output('blob')});toast('Saved: '+name)}catch(e){toast(e&&e.code==='declined'?'Save cancelled':'Could not save ('+(e&&e.code||'error')+')')}};
  const recPdf=e=>{if(!window.jspdf)return toast('PDF tool still loading. Try again in a moment.');const nm=s=>String(s||'').replace(/[^\w ]+/g,'').trim().slice(0,30);
-  if(e.k==='on')out(onPdf(e),'Safety sign-on '+e.d+' - '+nm(e.name)+'.pdf');else if(e.k==='talk')out(talkPdf(e),'Safety talk '+e.d+' - '+nm(e.topic)+'.pdf');else out(incPdf(e),'Incident report '+e.d+' - '+nm(e.name)+'.pdf')};
+  if(e.k==='on')out(onPdf(e),'Safety sign-on '+e.d+' - '+nm(e.name)+'.pdf');else if(e.k==='talk')out(talkPdf(e),'Daily safety briefing '+e.d+(e.job?' - '+nm(e.job):'')+'.pdf');else out(incPdf(e),'Incident report '+e.d+' - '+nm(e.name)+'.pdf')};
  /* ---- wiring ---- */
- padOn=pad('#sfSigBox','#sfSig');padOwn=pad('#sfOSigBox','#sfOSig');
+ padOn=pad('#sfSigBox','#sfSig');padD=pad('#sfDSigBox','#sfDSig');padK=pad('#sfKSigBox','#sfKSig');$('#sfDSigClr').onclick=()=>padD.clear();$('#sfKSigClr').onclick=()=>padK.clear();
+ $('#sfKel').addEventListener('change',()=>{const on=$('#sfKel').checked;$('#sfKBox').hidden=!on;if(on)requestAnimationFrame(padK.size)});padOwn=pad('#sfOSigBox','#sfOSig');
  $('#vSafe').addEventListener('click',e=>{const b=e.target.closest('[data-sfo],[data-sfx],[data-tp],[data-sfpdf],[data-sfdel]');if(!b)return;
   if(b.dataset.sfo){if(b.dataset.sfo==='talk')topic=nextTopic();open(b.dataset.sfo)}
   else if(b.dataset.sfx){$('#'+b.dataset.sfx).hidden=true}
@@ -2970,7 +2997,9 @@ const SF=(()=>{
   const agency=ag==='Other agency'?($('#sfAgO').value.trim()||'Agency'):ag==='Our own helper'?'':ag;
   const e={id:'sf'+Date.now(),k:'on',d:$('#sfDate').value||today(),name,agency,job:$('#sfJob').value.trim(),addr:$('#sfAddr').value.trim(),rules:$$('input[name=sfr]:checked').map(x=>+x.value),ppe:picked('sfp',PPE),hz:picked('sfh',HZ),sig:padOn.png(),u:Date.now()};
   add(e);toast('Signed on: '+name+'. Tap PDF in Safety records to save a copy.')};
- $('#sfTalkSave').onclick=()=>{const e={id:'sf'+Date.now(),k:'talk',d:$('#sfTDate').value||today(),topic:TALKS[topic][0],job:$('#sfTJob').value.trim(),who:$('#sfTWho').value.trim(),u:Date.now()};add(e);toast('Safety talk saved: '+e.topic)};
+ $('#sfTalkSave').onclick=()=>{const kel=$('#sfKel').checked;if(!padD.has()){toast(FIRST()+' needs to sign first');return}if(kel&&!padK.has()){toast('Kelly needs to sign, or untick "Kelly is working"');return}
+  const e={id:'sf'+Date.now(),k:'talk',d:$('#sfTDate').value||today(),topic:TALKS[topic][0],job:$('#sfTJob').value.trim(),addr:$('#sfTAddr').value.trim(),ck:picked('sfc',CK),hz:picked('sfth',HZ),who:$('#sfTWho').value.trim(),kel:kel?1:0,sigD:padD.png(),u:Date.now()};if(kel)e.sigK=padK.png();
+  P().kel=kel?1:0;add(e);toast('Daily briefing saved'+(kel?' (with Kelly)':''))};
  $('#sfIncSave').onclick=()=>{const what=$('#sfIWhat').value.trim();if(!what){toast('Write what happened first');$('#sfIWhat').focus();return}
   const e={id:'sf'+Date.now(),k:'inc',ik:($('input[name=sfik]:checked')||{}).value||'inj',d:$('#sfIDate').value||today(),t:$('#sfITime').value,name:$('#sfIName').value.trim(),agency:$('#sfIAg').value.trim(),job:$('#sfIJob').value.trim(),what,inj:$('#sfIInj').value.trim(),care:($('input[name=sfic]:checked')||{}).value||'none',fix:$('#sfIFix').value.trim(),agT:$('#sfIAgT').checked,osh:$('#sfIOsh').checked,u:Date.now()};
   add(e);toast(e.care==='hosp'&&!e.osh?'Saved. A hospital stay must be reported to Kentucky OSH within 24 hours.':e.agency&&!e.agT?'Saved. Call the agency today.':'Report saved')};
