@@ -208,7 +208,7 @@ a.maplk{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
     <label class="f" style="width:140px">Invoice # (I-)<input data-i="no" class="num" inputmode="numeric"></label></div>
   <div class="chips" style="margin:0 0 10px"><button class="b p" id="bAppt" type="button">Start invoice from appointment</button><button class="b" id="bBlank" type="button">Print blank forms</button></div>
   <fieldset id="clkBox"><legend>Job clock</legend>
-    <div class="chips" style="align-items:center"><button class="b p" id="clkBtn" type="button" style="font-size:1.1em;padding:14px 18px">🚚 Leave for job</button><button class="b" id="clkSide" type="button" hidden>⏸ Side stop</button><button class="b" id="clkUndo" type="button">Undo</button></div>
+    <div class="chips" style="align-items:center"><button class="b p" id="clkBtn" type="button" style="font-size:1.1em;padding:14px 18px">🚚 Leave for job</button><button class="b" id="clkSide" type="button" hidden>⏸ Side stop</button><button class="b" id="clkUndo" type="button">Undo</button><button class="b" id="clkTxt" type="button" hidden>📱 Text Kelly</button></div>
     <p class="muted" id="clkSum" style="margin:6px 0 0"></p>
     <div id="clkOdo" hidden style="margin-top:8px">
       <div class="g"><label class="f">Odometer leaving shop<input class="num" inputmode="decimal" data-ck="os"></label><label class="f">Odometer back at shop<input class="num" inputmode="decimal" data-ck="oe"></label></div>
@@ -889,6 +889,17 @@ a.maplk{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
   <button class="b" id="bClose">Close</button>
 </dialog>
 
+<dialog id="dTrip">
+  <h3 style="margin:0" id="trH">Let Kelly know</h3>
+  <p class="muted" id="trInfo" style="margin:6px 0"></p>
+  <div id="trSet"><label class="f">Kelly's cell number<input id="trK" type="tel" inputmode="tel" autocomplete="off" placeholder="(270) 555-1234"></label>
+  <label class="f">Also text (optional, your other phone etc. Put a comma between numbers)<input id="trO" type="tel" autocomplete="off"></label></div>
+  <label class="f">Message<textarea id="trMsg" rows="3"></textarea></label>
+  <p><a id="trLink" style="display:inline-block;text-decoration:none;padding:14px 20px;border-radius:10px;font-weight:800;font-size:1.1em;background:#1f3864;color:#fff">📱 Open Messages to send</a></p>
+  <p class="muted" style="margin:4px 0">Messages opens with the text ready. Tap the blue Send arrow. The sent text stays in your Messages as your own record of the times.</p>
+  <label style="display:flex;gap:10px;align-items:center;margin:8px 0;font-weight:600"><input type="checkbox" id="trOn" style="width:26px;height:26px;flex:0 0 26px;margin:0"> Ask me every time I tap Leave, Arrived and Leaving job</label>
+  <button class="b" id="trEdit" type="button">Change numbers</button><button class="b" id="trClose" type="button">Skip / Close</button>
+</dialog>
 <dialog id="dText">
   <h3 style="margin:0">Text the customer</h3>
   <p class="muted" id="textInfo"></p>
@@ -1745,7 +1756,7 @@ const applyClock=()=>{const c=clkH(),trav=Math.round((c.out+c.back)*100)/100,sit
 const drawClock=()=>{const k=I.clock||{},i=CLK.findIndex(x=>!k[x[0]]),b=$('#clkBtn'),ps=onStop(),st=stops();
  if(ps){b.textContent='▶ Back on the road';b.disabled=false}else if(i<0){b.textContent='✓ Trip done';b.disabled=true}else{b.textContent=CLK[i][1];b.disabled=false}
  $('#clkSide').hidden=!!ps||!k.leave||!!k.home||(!!k.arrive&&!k.depart);
- $('#clkUndo').hidden=!CLK.some(x=>k[x[0]]);
+ $('#clkUndo').hidden=!CLK.some(x=>k[x[0]]);$('#clkTxt').hidden=!CLK.some(x=>k[x[0]]);
  $('#clkOdo').hidden=!k.leave&&!k.os;
  const sx=(s,j)=>'<div class="g" style="margin-top:8px"><label class="f">Side stop '+(st.length>1?j+1+' ':'')+'odometer start<input class="num" inputmode="decimal" data-cs="oa" data-n="'+j+'" value="'+esc(s.oa||'')+'"></label><label class="f">'+(s.b?'Odometer back on the road':'Odometer when you head back')+'<input class="num" inputmode="decimal" data-cs="ob" data-n="'+j+'" value="'+esc(s.ob||'')+'"></label></div>';
  const ae=document.activeElement,keep=ae&&ae.dataset&&ae.dataset.cs;if(!keep)$('#clkStops').innerHTML=st.map(sx).join('');
@@ -1759,8 +1770,39 @@ const drawClock=()=>{const k=I.clock||{},i=CLK.findIndex(x=>!k[x[0]]),b=$('#clkB
  const tot=k.home?'Drive '+hm(c.out+c.back)+' (unbilled) · On site '+hm(c.site):k.depart?'Drive out '+hm(c.out)+' · On site '+hm(c.site):'';
  $('#clkSum').textContent=parts.length?[parts.join(' · '),live,tot].filter(Boolean).join('  —  '):'Tap when you leave for the job. Tap again when you arrive, leave, and get back.';
  $$('[data-clk]').forEach(e=>{const v=k[e.dataset.clk];if(document.activeElement!==e)e.value=v?new Date(v).toTimeString().slice(0,5):''})};
+/* ---------- trip texts to Kelly (leave / arrive / depart) ---------- */
+const TRIPTX=(()=>{const d=$('#dTrip');let step='',after=null;
+ const cfg=()=>{set0.trip=set0.trip||{on:true,k:'',o:''};return set0.trip};
+ const nums=()=>{const t=cfg();return[t.k].concat(String(t.o||'').split(/[,;]/)).map(x=>String(x||'').replace(/[^\d+]/g,'')).filter(x=>x.length>=7)};
+ const where=()=>[I.jobName,I.billTo].map(x=>(x||'').trim()).filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).join(' / ')||'the job';
+ const msg=k=>{const c=I.clock||{},h=clkH(),a=(I.address||'').trim(),w=where();
+  if(k==='leave')return 'Dallas left for '+w+' at '+tm(c.leave||Date.now())+'.'+(a?' Address: '+a.replace(/\s*\n\s*/g,', ')+'.':'');
+  if(k==='arrive')return 'Dallas arrived at '+w+' at '+tm(c.arrive||Date.now())+'. Drive took '+hm(h.out)+'.';
+  if(k==='depart')return 'Dallas is leaving '+w+' at '+tm(c.depart||Date.now())+'. On site '+hm(h.site)+'. Heading back now.';
+  if(k==='home')return 'Dallas is back from '+w+' at '+tm(c.home||Date.now())+'.';
+  return 'Dallas: '+w};
+ const href=()=>{const ns=nums(),ios=/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent),b=encodeURIComponent($('#trMsg').value);
+  if(ns.length>1)return ios?'sms:/open?addresses='+ns.join(',')+'&body='+b:'sms:'+ns.join(',')+'?body='+b;
+  return 'sms:'+(ns[0]||'')+(ios?'&':'?')+'body='+b};
+ const upd=()=>{const ns=nums();$('#trLink').href=href();$('#trInfo').textContent=ns.length?'To: '+[cfg().k].concat(String(cfg().o||'').split(/[,;]/)).map(x=>String(x||'').trim()).filter(Boolean).join(', '):'Type Kelly\'s cell number once. The app remembers it.'};
+ const open=(k,cb)=>{step=k;after=cb||null;const t=cfg();$('#trK').value=t.k||'';$('#trO').value=t.o||'';$('#trSet').hidden=!!nums().length;$('#trOn').checked=t.on!==false;
+  $('#trH').textContent={leave:'Text Kelly: leaving for the job',arrive:'Text Kelly: arrived',depart:'Text Kelly: leaving the job',home:'Text Kelly: back'}[k]||'Text Kelly';
+  $('#trMsg').value=msg(k);upd();try{d.showModal()}catch(e){d.setAttribute('open','')}};
+ const done=()=>{try{d.close()}catch(e){d.removeAttribute('open')}};
+ d.addEventListener('close',()=>{const f=after;after=null;if(f)setTimeout(f,250)});
+ $('#trK').oninput=$('#trO').oninput=()=>{const t=cfg();t.k=$('#trK').value.trim();t.o=$('#trO').value.trim();store.set('erh.settings2',set0);upd()};
+ $('#trMsg').oninput=upd;
+ $('#trOn').onchange=e=>{cfg().on=e.target.checked;store.set('erh.settings2',set0);toast(e.target.checked?'The app will ask to text Kelly at each clock tap.':'Turned off. Use the 📱 Text Kelly button by the clock when you want to.')};
+ $('#trEdit').onclick=()=>{$('#trSet').hidden=false;$('#trK').focus()};
+ $('#trClose').onclick=done;
+ $('#trLink').addEventListener('click',e=>{if(!nums().length){e.preventDefault();$('#trSet').hidden=false;$('#trK').focus();toast('Type Kelly\'s cell number first');return}const c=I.clock=I.clock||{};c.tx=c.tx||{};c.tx[step]=Date.now();save();setTimeout(done,400)});
+ const auto=(k,cb)=>{if(['leave','arrive','depart'].includes(k)&&cfg().on!==false){open(k,cb);return true}return false};
+ const last=()=>{const c=I.clock||{};return[...CLK].reverse().map(x=>x[0]).find(k=>c[k])};
+ $('#clkTxt').onclick=()=>open(last()||'leave');
+ return{open,auto,last}})();
+window.__trip=TRIPTX;
 $('#clkBtn').onclick=()=>{I.clock=I.clock||{};const ps=onStop();if(ps){ps.b=Date.now();applyClock();save();drawClock();toast('Back on the road at '+tm(ps.b)+'. Side stop '+hm((ps.b-ps.a)/36e5)+' left off the job.'+(n(ps.oa)&&!n(ps.ob)?' Type the odometer now.':''));if(n(ps.oa)&&!n(ps.ob))setTimeout(()=>{const e=$('[data-cs="ob"][data-n="'+(stops().length-1)+'"]');if(e)e.focus()},300);return}
- const x=CLK.find(x=>!I.clock[x[0]]);if(!x)return;I.clock[x[0]]=Date.now();applyClock();save();drawClock();if(x[0]==='depart'&&!(I.fin&&I.fin.cust))setTimeout(()=>{try{FIN.open()}catch(e){}},700);if(x[0]==='home'&&n(I.clock.os)&&!n(I.clock.oe))setTimeout(()=>{const e=$('[data-ck="oe"]');if(e)e.focus()},300);
+ const x=CLK.find(x=>!I.clock[x[0]]);if(!x)return;I.clock[x[0]]=Date.now();applyClock();save();drawClock();const finNext=x[0]==='depart'&&!(I.fin&&I.fin.cust)?()=>{try{FIN.open()}catch(e){}}:null;if(!TRIPTX.auto(x[0],finNext)&&finNext)setTimeout(finNext,700);if(x[0]==='home'&&n(I.clock.os)&&!n(I.clock.oe))setTimeout(()=>{const e=$('[data-ck="oe"]');if(e)e.focus()},300);
  const c=clkH();toast(x[2]+' at '+tm(I.clock[x[0]])+(x[0]==='arrive'?'. Drive out: '+hm(c.out):x[0]==='depart'?'. On site: '+hm(c.site):x[0]==='home'?'. Total drive (unbilled): '+hm(c.out+c.back):'')+'.')};
 $('#clkUndo').onclick=()=>{const k=I.clock||{},x=[...CLK].reverse().find(x=>k[x[0]]),st=stops(),ls=st[st.length-1],lt=ls?(ls.b||ls.a):0;
  if(ls&&(!x||lt>=k[x[0]])){if(ls.b){ls.b=null;toast('Side stop is running again')}else{st.pop();toast('Removed the side stop')}applyClock();save();drawClock();return}
