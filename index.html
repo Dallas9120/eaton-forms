@@ -905,6 +905,7 @@ a.maplk{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
   <p class="muted" id="textInfo"></p>
   <p><b>Send the PDF:</b> tap the button below. On iPhone the share menu opens. Pick <b>Messages</b>, choose the customer, and the invoice goes as an attachment.</p>
   <p><button class="b p" id="bTextPdf">Save PDF and share</button></p>
+  <p class="muted" style="margin:4px 0">The texted PDF is made small (photos shrunk) so it goes through as a picture text. If Messages still says <b>Not Delivered</b>, her phone may not take picture texts: use <b>Open Messages</b> below (total and pay links, no attachment) and send the full report by Email.</p>
   <p><b>Or send a text with the total and pay links:</b></p>
   <p><a id="smsLink" class="b" style="display:inline-block;text-decoration:none;padding:12px 16px;border-radius:10px;border:1px solid var(--rule);color:var(--ink);font-weight:800">Open Messages</a>
   <button class="b" id="bCopyText">Copy text</button></p>
@@ -1939,14 +1940,17 @@ const gmailDraft=async()=>{const msg=$('#gmailMsg'),say=t=>{if(msg)msg.textConte
   await Promise.race([call,new Promise((_,j)=>setTimeout(()=>j({code:'no answer from Gmail after 60 s'}),60000))]);
   say('✓ In your Gmail Drafts: to '+to+(inp.bcc?', Bcc you':'')+', PDF attached. Open Gmail > Drafts, check it, tap Send.');return true}
  catch(e){say('Could not make the Gmail draft ('+(e&&(e.code||e.message)||'error')+'). Use Or share the PDF instead.');return false}};
-const savePdf=async()=>{if(!window.jspdf)return toast('PDF tool still loading. Try again in a moment.');
- const att=view!=='cost'&&!!I.diagAttach&&DG.has();if(att)await DG.warm();
- const isC=view==='cost',doc=isC?pdfCost():att?watermark(DG.pdf({d:pdfInvoice({raw:1})})):pdfInvoice(),who=(isC?C.job:I.billTo||'').replace(/[^\w ]+/g,'').trim().slice(0,30),
+const TXT_MAX=900e3;// keep texted PDFs under ~900 KB so picture texts go through
+const savePdf=async o=>{if(!window.jspdf)return toast('PDF tool still loading. Try again in a moment.');
+ const tx=!!(o&&o.text===1),att=view!=='cost'&&!!I.diagAttach&&DG.has(),isC=view==='cost';let doc,kb=0,dropped=0;
+ const build=async sm=>{const ps=Math.min(sm,2);if(att)await DG.warm(ps);return isC?pdfCost():att?watermark(DG.pdf({d:pdfInvoice({raw:1}),small:ps,noPhotos:sm===3})):pdfInvoice()};
+ if(tx&&!isC){for(const sm of [1,2,3]){doc=await build(sm);kb=doc.output('blob').size;dropped=sm===3&&DG.has()&&(I.diag&&I.diag.photos||[]).length>0;if(kb<=TXT_MAX||!att)break}}else doc=await build(0);
+ const who=(isC?C.job:I.billTo||'').replace(/[^\w ]+/g,'').trim().slice(0,30),
  name=(isC?'Cost sheet '+C.no:'Invoice I-'+I.no)+(who?' - '+who:'')+'.pdf';saveJob();
  if(!dl){toast('Saving files is not available in this view. Open the page in the Claude app or a browser.');return}
- try{await dl.save({filename:name,data:doc.output('blob')});toast('PDF saved. Job also saved on this device.');return true}
+ try{await dl.save({filename:name,data:doc.output('blob')});toast(tx&&!isC?'Text-size PDF ('+Math.round(kb/1024)+' KB)'+(dropped?', photos left out to fit a text. Email sends them.':'.')+' Pick Messages.':'PDF saved. Job also saved on this device.');return true}
  catch(e){toast(e&&e.code==='declined'?'Save cancelled':e&&e.code==='host_unavailable'?'This app cannot save files. Open the page in a browser.':'Could not save the PDF ('+(e&&e.code||'error')+')')}};
-$('#bPdf').onclick=savePdf;$('#bTextPdf').onclick=savePdf;
+$('#bPdf').onclick=savePdf;const textPdf=()=>savePdf({text:1});$('#bTextPdf').onclick=textPdf;
 const msgBody=()=>{const t=calcI();return `Hello${I.billTo?' '+I.billTo:''}, thank you for choosing Eaton Refrigeration Heating & Cooling. Invoice I-${I.no}${I.jobName?' for '+I.jobName:''}: ${m(t.total)}, due upon receipt.\n\nHow to pay:\n${ZEL()?'• Zelle (no fee): '+ZEL()+'\n':''}• Card (Square): ${PAY_SQ}${feeOn()?'':` (3.3% + $0.30 fee, total ${m(fee(t.total,.033,.3))})`}\n• JIM: ${PAY_JIM}${feeOn()?'':` (4.99% + $0.30 fee, total ${m(fee(t.total,.0499,.3))})`}\n• Cash or check also accepted (checks payable to ${PAYEE()})`+`\n\nQuestions? Call (270) 681-2925.`};
 const bccMe=()=>{const me=BIZ();return me&&me.toLowerCase()!==String(I.email||'').trim().toLowerCase()?'&bcc='+encodeURIComponent(me):''};
 const mailText=()=>({sub:'Invoice I-'+I.no+' from Eaton Refrigeration Heating & Cooling',body:msgBody()});
@@ -1968,7 +1972,7 @@ const smsHref=()=>{const ph=(I.phone||'').replace(/[^\d+]/g,''),ios=/iP(hone|ad|
 const mailHref=()=>{const{sub,body}=mailText();return 'mailto:'+encodeURIComponent(I.email||'')+'?subject='+encodeURIComponent(sub)+bccMe()+'&body='+encodeURIComponent(body)};
 $('#bBoth').onclick=()=>{$('#bothInfo').textContent=[I.phone?'Phone: '+I.phone:'No phone entered',I.email?'Email: '+I.email:'No email entered'].join(' · ');
  ['#bBoth1','#bBoth2'].forEach((k,i)=>$(k).textContent=['1. Text the PDF','2. Email the PDF (Gmail draft)'][i]);$('#bothSms').href=smsHref();$('#bothMail').href=mailHref();$('#dBoth').showModal()};
-$('#bBoth1').onclick=async()=>{if(await savePdf())$('#bBoth1').textContent='✓ 1. Texted. Tap again to resend'};
+$('#bBoth1').onclick=async()=>{if(await textPdf())$('#bBoth1').textContent='✓ 1. Texted. Tap again to resend'};
 $('#bBoth2').onclick=async()=>{if(await gmailDraft())$('#bBoth2').textContent='✓ 2. In Gmail Drafts. Open Gmail and tap Send'};
 $('#bClose').onclick=()=>$('#dBoth').close();
 $('#bCopyText').onclick=async()=>{try{await navigator.clipboard.writeText(msgBody());toast('Text copied. Paste it in Messages.')}catch(e){toast('Copy not allowed here')}};
@@ -2472,12 +2476,14 @@ const DG=(()=>{
  const capP=cap();
  const jpeg=(src,max,q)=>new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);const url=c.toDataURL('image/jpeg',q);c.toBlob(b=>res({blob:b,url,w:c.width,h:c.height}),'image/jpeg',q)};im.onerror=()=>rej(new Error('img'));im.src=src});
- const TH={},PC={};// thumbnails / PDF-ready jpeg {url,w,h} by photo id
+ const TH={},PC={},PS={},PX={};// thumbnails / PDF-ready jpeg {url,w,h} by photo id (PC full, PS text-size, PX extra small)
+ /* texting (2026-12-17, Angela I-1293 "failed to send"): picture texts to non-iMessage phones top out around 1 MB, so the Text buttons build photos small */
+ const SZ={0:[PC,1100,.66],1:[PS,640,.5],2:[PX,440,.4]};
  const srcOf=p=>TH[p.id]||(p.a?'/_blob/'+p.a:'');
- const pdfImg=async p=>{if(PC[p.id])return PC[p.id];let src=TH[p.id]||(p.a?'/_blob/'+p.a:null);
+ const pdfImg=async(p,sm)=>{const[M,mx,q]=SZ[sm|0];if(M[p.id])return M[p.id];let src=TH[p.id]||(p.a?'/_blob/'+p.a:null);
   if(!src){src=await idb.get(p.id);if(!src&&dbNS){try{const s=await dbNS.doc('work/photos/items/'+p.id).get();const v=s&&(s.data?s.data():s);src=v&&v.d}catch(e){}}if(src)TH[p.id]=src}
-  if(!src)return null;try{const j=await jpeg(src,1100,.66);PC[p.id]={url:j.url,w:j.w,h:j.h};return PC[p.id]}catch(e){return null}};
- const warm=async()=>{await Promise.all(D().photos.map(p=>pdfImg(p).catch(()=>null)))};
+  if(!src)return null;try{const j=await jpeg(src,mx,q);M[p.id]={url:j.url,w:j.w,h:j.h};return M[p.id]}catch(e){return null}};
+ const warm=async sm=>{await Promise.all(D().photos.map(p=>pdfImg(p,sm).catch(()=>null)))};
  const addFiles=async files=>{await Promise.race([capP,new Promise(r=>setTimeout(r,4000))]);const note=$('#dgPhNote');let ok=0,bad=0;
   for(const f of files){if(D().photos.length>=12){toast('12 photos is the limit for one report');break}note.textContent='Preparing photo '+(ok+bad+1)+' of '+files.length+'…';
    const u=URL.createObjectURL(f);try{const big=await jpeg(u,1600,.72),id=uid(),p={id,cap:'',w:big.w,h:big.h};TH[id]=big.url;
@@ -2608,8 +2614,8 @@ const DG=(()=>{
    arr.forEach(s=>{const ls=d.splitTextToSize(s,W-20);need(ls.length*12.5+4);d.setFillColor(...(boxed?RED:NAVY));d.circle(L+5,y+3.5,1.8,'F');d.text(ls,L+14,y+7);y+=ls.length*12.5+3});y+=10};
   bullets('Findings',lines(dd.find));bullets('Work performed',lines(dd.work));bullets('Recommendations',lines(dd.recs),1);
   // photos
-  const ph=dd.photos.filter(p=>PC[p.id]);if(ph.length){sect('Photos');const cw=264,gap=12,mh=190;let col=0,rowH=0;
-   ph.forEach((p,i)=>{const im=PC[p.id],k=Math.min(cw/im.w,mh/im.h),w=im.w*k,h=im.h*k;d.setFont('helvetica','normal');d.setFontSize(9);const cl=d.splitTextToSize(p.cap||'Photo '+(i+1),cw-4).slice(0,2),ch=h+cl.length*11+16;
+  const PM=SZ[o.small|0][0],ph=o.noPhotos?[]:dd.photos.filter(p=>PM[p.id]);if(ph.length){sect('Photos');const cw=264,gap=12,mh=190;let col=0,rowH=0;
+   ph.forEach((p,i)=>{const im=PM[p.id],k=Math.min(cw/im.w,mh/im.h),w=im.w*k,h=im.h*k;d.setFont('helvetica','normal');d.setFontSize(9);const cl=d.splitTextToSize(p.cap||'Photo '+(i+1),cw-4).slice(0,2),ch=h+cl.length*11+16;
     if(col===0){need(ch);rowH=0}const x=L+col*(cw+gap);d.setDrawColor(200);d.rect(x,y,cw,mh+0.5);d.setDrawColor(0);try{d.addImage(im.url,'JPEG',x+(cw-w)/2,y+(mh-h)/2,w,h)}catch(e){}
     d.setTextColor(40);d.text(cl,x+2,y+mh+12);d.setTextColor(0);rowH=Math.max(rowH,mh+cl.length*11+18);col++;if(col===2){col=0;y+=rowH}});if(col)y+=rowH;y+=6}
   need(40);d.setFont('helvetica','italic');d.setFontSize(7.5);d.setTextColor(110);d.text(d.splitTextToSize('Readings were taken at the time of service. Targets are the equipment data plate or manufacturer values where available, otherwise typical industry values. Questions about this report? Call (270) 681-2925.',W),L,y+8);d.setTextColor(0);
@@ -2828,7 +2834,7 @@ const FIN=(()=>{
   const el=k==='sig'?$('#sigLock')||$('canvas'):k==='mats'?$('#iMats'):$('[data-i="'+k+'"]');if(el){el.scrollIntoView({block:'center'});try{if(el.focus&&k!=='mats'&&k!=='sig')el.focus()}catch(x){}}};
  $('#finMe').onclick=async()=>{if(await savePdf())mark('me')};
  $('#finText').onclick=async()=>{if(!(I.fin&&I.fin.me)&&!$('#finText').dataset.sure){$('#finText').dataset.sure=1;$('#finText').textContent='You haven\'t sent yourself a review copy. Tap again to text the customer anyway';setTimeout(()=>{delete $('#finText').dataset.sure;draw()},4000);return}
-  delete $('#finText').dataset.sure;if(await savePdf())mark('cust')};
+  delete $('#finText').dataset.sure;if(await savePdf({text:1}))mark('cust')};
  $('#finMail').onclick=async e=>{e.preventDefault();if(await gmailDraft())mark('cust')};
  $('#finDone').onclick=()=>{$('#dFin').close();if(I.open){I.open=false;I.doneAt=Date.now()}newJob()};
  return{open,draw}})();
