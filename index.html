@@ -637,12 +637,12 @@ a.maplk{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
   </fieldset>
   <fieldset><legend>What the price covers</legend>
     <p>A PM is one flat price for the whole visit. It is not an hourly rate, and it does not change with how long the visit takes.</p>
-    <ul><li>The technician's time and the drive to your home and back</li><li>The truck, fuel and maintenance</li><li>Our insurance, license and training</li><li>Tools, gauges and test equipment</li><li>Supplies such as filters</li><li>Wages, payroll taxes and workers' compensation</li></ul>
-    <p>Example: a technician paid $40 an hour costs the employer about $52 an hour once payroll taxes, workers' compensation and insurance are added. That is before the truck, fuel, tools and the drive time to your door.</p>
+    <ul><li>The technician's time and the drive to your home and back</li><li>The truck, fuel and maintenance</li><li>Our insurance, license and training</li><li>Tools, gauges and test equipment</li><li>Supplies and materials</li><li>Wages, payroll taxes and workers' compensation</li></ul>
+    <p>Example: a licensed journeyman with one year of service experience now earns about $27 an hour, and a technician with a few more years earns about $35. At $35 an hour, payroll taxes, workers' compensation and insurance bring the cost to the employer to about $45 an hour. That is before the truck, fuel, tools and the drive time to your door.</p>
   </fieldset>
   <fieldset><legend>Every PM visit includes</legend>
-    <div class="two"><b>Heating</b><ul><li>Filter change</li><li>Heat exchanger and blower inspection</li><li>Clean and check burners</li><li>Gas pressures and exhaust vent</li><li>Voltage and amps</li><li>Safeties and thermostat</li><li>Temperature rise</li><li>Heat pumps: operation, heat strips, refrigerant if needed</li></ul>
-    <b>Cooling</b><ul><li>Filter change</li><li>Tighten electrical connections</li><li>Voltage and amps, blower</li><li>Inspect indoor coil</li><li>Inspect, clean and treat the drain</li><li>Wash the outdoor coil</li><li>Temperature drop, refrigerant if needed</li><li>Condensate pump and thermostat</li></ul></div>
+    <div class="two"><b>Heating</b><ul><li>Filter check, replaced with your filter</li><li>Heat exchanger and blower inspection</li><li>Clean and check burners</li><li>Gas pressures and exhaust vent</li><li>Voltage and amps</li><li>Safeties and thermostat</li><li>Temperature rise</li><li>Heat pumps: operation, heat strips, refrigerant if needed</li></ul>
+    <b>Cooling</b><ul><li>Filter check, replaced with your filter</li><li>Tighten electrical connections</li><li>Voltage and amps, blower</li><li>Inspect indoor coil</li><li>Inspect, clean and treat the drain</li><li>Wash the outdoor coil</li><li>Temperature drop, refrigerant if needed</li><li>Condensate pump and thermostat</li></ul></div>
   </fieldset>
   <fieldset><legend>Plan member benefits</legend>
     <ul><li>10% off repairs</li><li>Priority service over non-members</li><li>$100 for each year of enrollment toward a system change-out, up to $500</li><li>45 days' notice before any price change</li></ul>
@@ -1919,7 +1919,7 @@ function pdfInvoice(o={},I=o.blank?blankPrintInv():curI()){const{jsPDF}=window.j
  if(B&&o.noPay)return d;d.addPage();y=48;const tot=t.total,H=(s,yy)=>{d.setTextColor(...NAVY);d.setFont('helvetica','bold');d.setFontSize(12);d.text(s,L,yy);d.setFontSize(8.5)};
  const P=(s,yy,bold)=>{d.setFont('helvetica',bold?'bold':'normal');d.setFontSize(8.5);const ls=d.splitTextToSize(s,W);d.text(ls,L,yy);return yy+ls.length*11};
  H('Notes',y);y=P('Thank you for your business. Payment is due upon receipt.',y+16,1);y=P('A late fee of 1.5% per month applies to any balance not paid within 15 days of the invoice date.',y,1);
- if(I.pm&&!B){y+=14;H('WHAT YOUR PM VISIT COVERS',y);y=P("Your PM price is a flat price for the whole visit, not an hourly rate. It covers the technician's time and the drive to your home, the truck and fuel, our insurance, license and test equipment, supplies such as filters, and the technician's pay including payroll taxes and workers' compensation.",y+16,0)}
+ if(I.pm&&!B){y+=14;H('WHAT YOUR PM VISIT COVERS',y);y=P("Your PM price is a flat price for the whole visit, not an hourly rate. It covers the technician's time and the drive to your home, the truck and fuel, our insurance, license and test equipment, supplies and materials, and the technician's pay including payroll taxes and workers' compensation.",y+16,0)}
  y+=14;H('HOW TO PAY',y);y+=16;
  d.setFont('helvetica','bold');d.text('Pay by card: ',L,y);d.setTextColor(17,85,204);d.textWithLink(PAY_SQ,L+56,y,{url:PAY_SQ});d.setTextColor(...NAVY);y+=11;
  y=P('No account or app required. Debit, credit, Apple Pay, or Google Pay.',y,1);if(!feeOn())y=P('Card payments include a processing fee of 3.3% + $0.30. '+(B?'Add 3.3% of the balance plus $0.30 when paying by card.':'If paying by card, please send '+M(fee(tot,.033,.3))+' instead of '+M(tot)+'.'),y,1);
