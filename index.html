@@ -167,6 +167,7 @@ button.dgb.none{border:1px dashed var(--rule)}
 #stBk{font-weight:800}
 .stWarn{background:#fff1ef;border-bottom:2px solid #e33326;color:#7a1b12;padding:10px max(3vw,10px);font-weight:700;font-size:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;text-align:center}
 .stWarn .b{min-height:44px}
+#vPm p,#vPm li{font-size:17px;line-height:1.45}#vPm li{margin:5px 0}#vPm .cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0}#vPm .cmp .tile b{font-size:30px}#vPm .pmin{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}#vPm .pmin label{font-size:14px}#vPm .two{columns:2;column-gap:28px}@media(max-width:560px){#vPm .two{columns:1}#vPm .cmp{grid-template-columns:1fr}}
 a.maplk{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
 .custsug{display:flex;flex-wrap:wrap;gap:8px;margin:-2px 0 4px}
 .custsug button{min-height:48px;text-align:left;line-height:1.2}
@@ -195,7 +196,7 @@ a.maplk{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
 <header class="top">
   <div class="brand"><img id="logoImg" alt="Eaton logo"><div><p class="co">Eaton Refrigeration Heating &amp; Cooling</p>
   <p class="addr">3873 Austin Tracy Rd. Austin, KY 42123 · (270) 681-2925 · (270) 404-1613 · Master License HM06251</p></div></div>
-  <nav class="tabs"><a href="#invoice" id="tInv">Job invoice</a><a href="#diag" id="tDiag">Diagnostic report</a><a href="#cost" id="tCost">Job cost sheet</a><a href="#log" id="tLog">Miles + expenses</a><a href="#reports" id="tRep">Reports</a><a href="#money" id="tMoney">Set-asides</a><a href="#safety" id="tSafe">Safety</a><a href="#book" id="tBook">Price book</a></nav>
+  <nav class="tabs"><a href="#invoice" id="tInv">Job invoice</a><a href="#diag" id="tDiag">Diagnostic report</a><a href="#cost" id="tCost">Job cost sheet</a><a href="#log" id="tLog">Miles + expenses</a><a href="#reports" id="tRep">Reports</a><a href="#money" id="tMoney">Set-asides</a><a href="#safety" id="tSafe">Safety</a><a href="#pm" id="tPm">PM plan</a><a href="#book" id="tBook">Price book</a></nav>
 </header>
 <div id="stBar"><span id="stWhere"></span><span id="stNext"></span><span id="stBk"></span><span id="stSync" hidden style="cursor:pointer"></span><button class="b" id="stSwitch" type="button">⇄ Switch app</button></div>
 <div id="stWarn" class="stWarn" hidden></div>
@@ -628,6 +629,25 @@ a.maplk{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
   </details>
 </section>
 <!-- ================= PRICE BOOK (private) ================= -->
+<section id="vPm" class="sheet" hidden>
+  <div class="bar"><div><h2>PM plan: what a visit includes</h2><span class="muted">Show this to the customer. Nothing on this page shows your costs.</span></div></div>
+  <fieldset><legend>The price of a visit</legend>
+    <div class="pmin"><label class="f">Member price per visit $<input id="pmPrice" class="num" inputmode="decimal" style="max-width:130px"></label><label class="f">Minutes on site<input id="pmMin" class="num" inputmode="numeric" style="max-width:110px"></label></div>
+    <div class="cmp"><div class="tile"><small>Same visit billed as a regular service call</small><b id="pmReg"></b><div class="muted">service call plus labor, before any parts</div></div><div class="tile"><small>PM member visit</small><b id="pmMem"></b><div class="muted" id="pmSave"></div></div></div>
+  </fieldset>
+  <fieldset><legend>What the price covers</legend>
+    <p>A PM is one flat price for the whole visit. It is not an hourly rate, and it does not change with how long the visit takes.</p>
+    <ul><li>The technician's time and the drive to your home and back</li><li>The truck, fuel and maintenance</li><li>Our insurance, license and training</li><li>Tools, gauges and test equipment</li><li>Supplies such as filters</li><li>Wages, payroll taxes and workers' compensation</li></ul>
+    <p>Example: a technician paid $40 an hour costs the employer about $52 an hour once payroll taxes, workers' compensation and insurance are added. That is before the truck, fuel, tools and the drive time to your door.</p>
+  </fieldset>
+  <fieldset><legend>Every PM visit includes</legend>
+    <div class="two"><b>Heating</b><ul><li>Filter change</li><li>Heat exchanger and blower inspection</li><li>Clean and check burners</li><li>Gas pressures and exhaust vent</li><li>Voltage and amps</li><li>Safeties and thermostat</li><li>Temperature rise</li><li>Heat pumps: operation, heat strips, refrigerant if needed</li></ul>
+    <b>Cooling</b><ul><li>Filter change</li><li>Tighten electrical connections</li><li>Voltage and amps, blower</li><li>Inspect indoor coil</li><li>Inspect, clean and treat the drain</li><li>Wash the outdoor coil</li><li>Temperature drop, refrigerant if needed</li><li>Condensate pump and thermostat</li></ul></div>
+  </fieldset>
+  <fieldset><legend>Plan member benefits</legend>
+    <ul><li>10% off repairs</li><li>Priority service over non-members</li><li>$100 for each year of enrollment toward a system change-out, up to $500</li><li>45 days' notice before any price change</li></ul>
+  </fieldset>
+</section>
 <section id="vSafe" class="sheet" hidden>
   <div class="bar"><div><h2>Safety</h2><span class="muted" id="sfSub">Your written safety program, Monday safety meetings, daily briefings, worker sign-ons and injury reports.</span></div></div>
   <div class="tiles" id="sfTiles"></div>
@@ -1531,11 +1551,20 @@ $('#sigClear').onclick=()=>{I.sig='';I.strokes=[];loadSig();save()};
 lockSig(true);
 const sizeObs=new ResizeObserver(sizeCv);sizeObs.observe($('#sigBox'));
 
+const pmTalk=(()=>{const K='erh.pmtalk',ld=()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch(e){return{}}},sv=o=>{try{localStorage.setItem(K,JSON.stringify(o))}catch(e){}};
+ const dol=v=>'$'+Math.round(v).toLocaleString('en-US');
+ const draw=()=>{const st=ld();let pr=n(st.price),mn=n(st.min);if(!pr){try{pr=n(custPM())}catch(e){}}if(!pr)pr=180;if(!mn)mn=45;
+  const pi=$('#pmPrice'),mi=$('#pmMin');if(document.activeElement!==pi)pi.value=pr;if(document.activeElement!==mi)mi.value=mn;
+  const svc=n(set0.svcRT)||145,rate=n(set0.rtRate)||105,reg=Math.round(svc+rate*mn/60);
+  $('#pmReg').textContent=dol(reg);$('#pmMem').textContent=dol(pr);$('#pmSave').textContent=reg>pr?'flat price, you save about '+dol(reg-pr)+' on this visit':'flat price for the whole visit'};
+ const on=()=>{sv({price:n($('#pmPrice').value),min:n($('#pmMin').value)});draw()};
+ document.addEventListener('input',e=>{if(e.target.id==='pmPrice'||e.target.id==='pmMin')on()});
+ return{draw}})();
 /* ---------- views ---------- */
 let view='invoice';
-const route=()=>{const h=location.hash;view=h==='#diag'?'diag':h==='#book'?'book':h==='#cost'?'cost':h==='#log'?'log':h==='#reports'?'reports':h==='#money'?'money':h==='#safety'?'safe':'invoice';
- [['invoice','#vInv','#tInv'],['diag','#vDiag','#tDiag'],['cost','#vCost','#tCost'],['log','#vLog','#tLog'],['reports','#vRep','#tRep'],['money','#vMoney','#tMoney'],['safe','#vSafe','#tSafe'],['book','#vBook','#tBook']].forEach(([v,sec,tab])=>{$(sec).hidden=view!==v;if(view===v)$(tab).setAttribute('aria-current','page');else $(tab).removeAttribute('aria-current')});
- $('.dock').hidden=view==='log'||view==='reports'||view==='book'||view==='money'||view==='safe';if(view==='book')drawPB(true);{const a=$('nav.tabs [aria-current=page]');if(a)a.parentNode.scrollLeft=a.offsetLeft-a.parentNode.offsetLeft-8}
+const route=()=>{const h=location.hash;view=h==='#diag'?'diag':h==='#book'?'book':h==='#cost'?'cost':h==='#log'?'log':h==='#reports'?'reports':h==='#money'?'money':h==='#safety'?'safe':h==='#pm'?'pm':'invoice';
+ [['invoice','#vInv','#tInv'],['diag','#vDiag','#tDiag'],['cost','#vCost','#tCost'],['log','#vLog','#tLog'],['reports','#vRep','#tRep'],['money','#vMoney','#tMoney'],['safe','#vSafe','#tSafe'],['pm','#vPm','#tPm'],['book','#vBook','#tBook']].forEach(([v,sec,tab])=>{$(sec).hidden=view!==v;if(view===v)$(tab).setAttribute('aria-current','page');else $(tab).removeAttribute('aria-current')});
+ $('.dock').hidden=view==='log'||view==='reports'||view==='book'||view==='money'||view==='safe'||view==='pm';if(view==='book')drawPB(true);if(view==='pm')pmTalk.draw();{const a=$('nav.tabs [aria-current=page]');if(a)a.parentNode.scrollLeft=a.offsetLeft-a.parentNode.offsetLeft-8}
  if(view==='cost'){try{syncCost();store.set('erh.draft2',draft);fill()}catch(e){console.error(e)}}
  $('#bMail').hidden=view!=='invoice'&&view!=='diag';$('#bFin').hidden=view!=='invoice'&&view!=='diag';$('#bMe').hidden=view!=='invoice'&&view!=='diag';$('#bBoth').hidden=view!=='invoice'&&view!=='diag';$('#bText').hidden=view!=='invoice'&&view!=='diag';totals();if(view==='invoice')requestAnimationFrame(sizeCv);
  if(view==='log')BK.renderLog(true);if(view==='reports')BK.renderRep();if(view==='money'){try{SA.draw()}catch(e){console.error(e)}}if(view==='safe'){try{SF.draw()}catch(e){console.error(e)}}if(view==='diag'||view==='invoice'){try{DG.draw()}catch(e){console.error(e)}}};
@@ -1890,6 +1919,7 @@ function pdfInvoice(o={},I=o.blank?blankPrintInv():curI()){const{jsPDF}=window.j
  if(B&&o.noPay)return d;d.addPage();y=48;const tot=t.total,H=(s,yy)=>{d.setTextColor(...NAVY);d.setFont('helvetica','bold');d.setFontSize(12);d.text(s,L,yy);d.setFontSize(8.5)};
  const P=(s,yy,bold)=>{d.setFont('helvetica',bold?'bold':'normal');d.setFontSize(8.5);const ls=d.splitTextToSize(s,W);d.text(ls,L,yy);return yy+ls.length*11};
  H('Notes',y);y=P('Thank you for your business. Payment is due upon receipt.',y+16,1);y=P('A late fee of 1.5% per month applies to any balance not paid within 15 days of the invoice date.',y,1);
+ if(I.pm&&!B){y+=14;H('WHAT YOUR PM VISIT COVERS',y);y=P("Your PM price is a flat price for the whole visit, not an hourly rate. It covers the technician's time and the drive to your home, the truck and fuel, our insurance, license and test equipment, supplies such as filters, and the technician's pay including payroll taxes and workers' compensation.",y+16,0)}
  y+=14;H('HOW TO PAY',y);y+=16;
  d.setFont('helvetica','bold');d.text('Pay by card: ',L,y);d.setTextColor(17,85,204);d.textWithLink(PAY_SQ,L+56,y,{url:PAY_SQ});d.setTextColor(...NAVY);y+=11;
  y=P('No account or app required. Debit, credit, Apple Pay, or Google Pay.',y,1);if(!feeOn())y=P('Card payments include a processing fee of 3.3% + $0.30. '+(B?'Add 3.3% of the balance plus $0.30 when paying by card.':'If paying by card, please send '+M(fee(tot,.033,.3))+' instead of '+M(tot)+'.'),y,1);
