@@ -209,7 +209,7 @@ a.maplk{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
     <label class="f" style="width:140px">Invoice # (I-)<input data-i="no" class="num" inputmode="numeric"></label></div>
   <div class="chips" style="margin:0 0 10px"><button class="b p" id="bAppt" type="button">Start invoice from appointment</button><button class="b" id="bBlank" type="button">Print blank forms</button></div>
   <fieldset id="clkBox"><legend>Job clock</legend>
-    <div class="chips" style="align-items:center"><button class="b p" id="clkBtn" type="button" style="font-size:1.1em;padding:14px 18px">🚚 Leave for job</button><button class="b" id="clkSide" type="button" hidden>⏸ Side stop</button><button class="b" id="clkUndo" type="button">Undo</button><button class="b" id="clkTxt" type="button" hidden>📱 Text Kelly</button></div>
+    <div class="chips" style="align-items:center"><button class="b p" id="clkBtn" type="button" style="font-size:1.1em;padding:14px 18px">🚚 Leave for job</button><button class="b" id="clkSide" type="button" hidden>⏸ Side stop / parts run</button><button class="b" id="clkUndo" type="button">Undo</button><button class="b" id="clkTxt" type="button" hidden>📱 Text Kelly</button></div>
     <p class="muted" id="clkSum" style="margin:6px 0 0"></p>
     <div id="clkOdo" hidden style="margin-top:8px">
       <div class="g"><label class="f">Odometer leaving shop<input class="num" inputmode="decimal" data-ck="os"></label><label class="f">Odometer back at shop<input class="num" inputmode="decimal" data-ck="oe"></label></div>
@@ -1870,7 +1870,7 @@ const stops=()=>{const k=I.clock||{};return Array.isArray(k.stops)?k.stops:[]};
 const paused=(a,b)=>stops().reduce((t,s)=>{const x=Math.max(a,s.a||0),y=Math.min(b,s.b||Date.now());return t+(y>x?y-x:0)},0);
 const onStop=()=>{const s=stops(),l=s[s.length-1];return l&&!l.b?l:null};
 const clkH=()=>{const k=I.clock||{},h=(a,b)=>k[a]&&k[b]&&k[b]>k[a]?Math.max(0,k[b]-k[a]-paused(k[a],k[b]))/36e5:0;return{out:h('leave','arrive'),site:h('arrive','depart'),back:h('depart','home')}};
-const clkMi=()=>{const k=I.clock||{},st=stops(),os=n(k.os),oe=n(k.oe),side=st.reduce((t,s)=>t+(n(s.oa)&&n(s.ob)>n(s.oa)?n(s.ob)-n(s.oa):0),0),bad=st.some(s=>s.b&&!(n(s.oa)&&n(s.ob)>n(s.oa)));
+const clkMi=()=>{const k=I.clock||{},st=stops(),os=n(k.os),oe=n(k.oe),side=st.reduce((t,s)=>t+(s.t!=='parts'&&n(s.oa)&&n(s.ob)>n(s.oa)?n(s.ob)-n(s.oa):0),0),bad=st.some(s=>s.t!=='parts'&&s.b&&!(n(s.oa)&&n(s.ob)>n(s.oa)));
  const tot=os&&oe>os?Math.round((oe-os)*10)/10:0;return{tot,side:Math.round(side*10)/10,biz:tot?Math.max(0,Math.round((tot-side)*10)/10):0,bad}};
 const hm=h=>{const t=Math.round(h*60);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 const tm=ms=>new Date(ms).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
@@ -1882,11 +1882,11 @@ const applyClock=()=>{const c=clkH(),trav=Math.round((c.out+c.back)*100)/100,sit
   else if(!n(I.mechHrs)||I.mechHrs===I.mechClkV){I.mechHrs=String(site);I.mechClkV=I.mechHrs}}
  if(!C.job)C.job=[I.billTo,I.jobName].filter(Boolean).join(' / ')};
 const drawClock=()=>{const k=I.clock||{},i=CLK.findIndex(x=>!k[x[0]]),b=$('#clkBtn'),ps=onStop(),st=stops();
- if(ps){b.textContent='▶ Back on the road';b.disabled=false}else if(i<0){b.textContent='✓ Trip done';b.disabled=true}else{b.textContent=CLK[i][1];b.disabled=false}
- $('#clkSide').hidden=!!ps||!k.leave||!!k.home||(!!k.arrive&&!k.depart);
+ if(ps){b.textContent=(k.arrive&&!k.depart)?'▶ Back on site':'▶ Back on the road';b.disabled=false}else if(i<0){b.textContent='✓ Trip done';b.disabled=true}else{b.textContent=CLK[i][1];b.disabled=false}
+ $('#clkSide').hidden=!!ps||!k.leave||!!k.home;
  $('#clkUndo').hidden=!CLK.some(x=>k[x[0]]);$('#clkTxt').hidden=!CLK.some(x=>k[x[0]]);
  $('#clkOdo').hidden=!k.leave&&!k.os;
- const sx=(s,j)=>'<div class="g" style="margin-top:8px"><label class="f">Side stop '+(st.length>1?j+1+' ':'')+'odometer start<input class="num" inputmode="decimal" data-cs="oa" data-n="'+j+'" value="'+esc(s.oa||'')+'"></label><label class="f">'+(s.b?'Odometer back on the road':'Odometer when you head back')+'<input class="num" inputmode="decimal" data-cs="ob" data-n="'+j+'" value="'+esc(s.ob||'')+'"></label></div>';
+ const sx=(s,j)=>'<div class="g" style="margin-top:8px"><label class="f">Side stop '+(st.length>1?j+1+' ':'')+'odometer start<input class="num" inputmode="decimal" data-cs="oa" data-n="'+j+'" value="'+esc(s.oa||'')+'"></label><label class="f full">What was this stop?<select data-cty="'+j+'"><option value="parts"'+(s.t==='parts'?' selected':'')+'>Parts run for this job (miles count on the job)</option><option value="own"'+(s.t==='parts'?'':' selected')+'>Personal or other (miles and time off the job)</option></select></label><label class="f">'+(s.b?'Odometer back on the road':'Odometer when you head back')+'<input class="num" inputmode="decimal" data-cs="ob" data-n="'+j+'" value="'+esc(s.ob||'')+'"></label></div>';
  const ae=document.activeElement,keep=ae&&ae.dataset&&ae.dataset.cs;if(!keep)$('#clkStops').innerHTML=st.map(sx).join('');
  const tt=t=>t?new Date(t).toTimeString().slice(0,5):'';if(!(ae&&ae.dataset&&ae.dataset.cst))$('#clkStopT').innerHTML=st.map((s,j)=>'<div class="g" style="margin-top:6px"><label class="f">Side stop '+(j+1)+' started<input type="time" data-cst="a" data-n="'+j+'" value="'+tt(s.a)+'"></label><label class="f">Side stop '+(j+1)+' ended<input type="time" data-cst="b" data-n="'+j+'" value="'+tt(s.b)+'"></label><button class="b" type="button" data-cdel="'+j+'" style="grid-column:1/-1">Remove side stop '+(j+1)+'</button></div>').join('');
  $$('[data-ck]').forEach(e=>{if(document.activeElement!==e)e.value=k[e.dataset.ck]||''});
@@ -1935,8 +1935,9 @@ $('#clkBtn').onclick=()=>{I.clock=I.clock||{};const ps=onStop();if(ps){ps.b=Date
 $('#clkUndo').onclick=()=>{const k=I.clock||{},x=[...CLK].reverse().find(x=>k[x[0]]),st=stops(),ls=st[st.length-1],lt=ls?(ls.b||ls.a):0;
  if(ls&&(!x||lt>=k[x[0]])){if(ls.b){ls.b=null;toast('Side stop is running again')}else{st.pop();toast('Removed the side stop')}applyClock();save();drawClock();return}
  if(!x)return;delete k[x[0]];applyClock();save();drawClock();toast('Removed "'+x[2]+'" time')};
-$('#clkSide').onclick=()=>{const k=I.clock=I.clock||{};if(!k.leave||k.home||onStop())return;k.stops=stops().concat([{a:Date.now(),b:null,oa:'',ob:''}]);applyClock();save();drawClock();
+$('#clkSide').onclick=()=>{const k=I.clock=I.clock||{};if(!k.leave||k.home||onStop())return;k.stops=stops().concat([{a:Date.now(),b:null,oa:'',ob:'',t:(k.arrive&&!k.depart)?'parts':'own'}]);applyClock();save();drawClock();
  toast('Side stop at '+tm(Date.now())+'. Clock paused. Tap "Back on the road" when you head back.');setTimeout(()=>{const e=$('[data-cs="oa"][data-n="'+(stops().length-1)+'"]');if(e&&n(k.os))e.focus()},300)};
+$('#clkOdo').addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.cty!=null){const s=stops()[+t.dataset.cty];if(s){s.t=t.value;applyClock();save();drawClock()}}});
 $('#clkOdo').addEventListener('input',e=>{const t=e.target,k=I.clock=I.clock||{};if(t.dataset.ck){k[t.dataset.ck]=t.value.replace(/[^\d.]/g,'')}else if(t.dataset.cs){const s=stops()[+t.dataset.n];if(s)s[t.dataset.cs]=t.value.replace(/[^\d.]/g,'')}else if(t.id==='clkDel'){k.delLog=t.checked}else return;applyClock();save();drawClock()});
 $('#clkStopT').addEventListener('change',e=>{const t=e.target,s=stops()[+t.dataset.n];if(!s||!t.dataset.cst)return;if(!t.value){if(t.dataset.cst==='b')s.b=null}else{const[h,mi]=t.value.split(':').map(Number),d=new Date(s.a||I.clock.leave||Date.now());d.setHours(h,mi,0,0);if(t.dataset.cst==='b'&&d.getTime()<s.a)d.setDate(d.getDate()+1);s[t.dataset.cst]=d.getTime()}applyClock();save();drawClock()});
 $('#clkStopT').addEventListener('click',e=>{const b=e.target.closest('[data-cdel]');if(!b)return;stops().splice(+b.dataset.cdel,1);applyClock();save();drawClock();toast('Side stop removed')});
