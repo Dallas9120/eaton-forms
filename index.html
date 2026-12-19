@@ -346,7 +346,8 @@ a.maplk{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
   <fieldset id="payBox"><legend>Payment: mark this invoice paid</legend>
     <div class="chips"><label class="chip"><input type="radio" name="payM" value="" data-i="payM">Not paid yet</label><label class="chip"><input type="radio" name="payM" value="Cash" data-i="payM">Cash</label><label class="chip"><input type="radio" name="payM" value="Check" data-i="payM">Check</label><label class="chip"><input type="radio" name="payM" value="Square" data-i="payM">Card (Square)</label><label class="chip"><input type="radio" name="payM" value="Zelle" data-i="payM">Zelle</label><label class="chip"><input type="radio" name="payM" value="JIM" data-i="payM">JIM</label></div>
     <div class="g" style="margin-top:10px"><label class="f" id="payCkL" hidden>Check number (optional)<input data-i="payCk" class="num" inputmode="numeric"></label><label class="f" id="payDL" hidden>Paid on<input type="date" data-i="payDate"></label></div>
-    <p class="muted" style="margin:8px 0 0">Once marked paid, the PDF you text or email shows PAID with the method and date, and a balance due of $0.00. Card (Square) and JIM also tick "Paid by card and I covered the fee" on the cost sheet. Cash, check and Zelle clear it. For Cash, Check and Zelle the card fee built into flat-rate prices and the visit allowance comes off automatically as a "Cash/check discount" line (not on Commercial jobs).</p>
+    <label class="chip" style="margin-top:8px"><input type="checkbox" data-i="cashOn">Apply the cash/check discount (card fee out) on this invoice</label>
+    <p class="muted" style="margin:8px 0 0">Once marked paid, the PDF you text or email shows PAID with the method and date, and a balance due of $0.00. Card (Square) and JIM also tick "Paid by card and I covered the fee" on the cost sheet. Cash, check and Zelle clear it. The cash/check discount is off unless you tick the box above. Ticked, with Cash, Check or Zelle, the card fee built into flat-rate prices and the visit allowance comes off as a "Cash/check discount" line (not on Commercial jobs).</p>
   </fieldset>
 </section>
 
@@ -1429,6 +1430,7 @@ const CFR_BOOK=[];
 if(!set0.seedCfr3){const have=new Set(set0.book.map(it=>it.k).filter(Boolean));const add=CFR_BOOK.filter(it=>!have.has(it.k)).map(it=>Object.assign({},it));const j=set0.book.findIndex(it=>it.k==='CFR-SD2');set0.book.splice(j<0?set0.book.length:j+1,0,...add);set0.seedCfr3=1;try{localStorage.setItem('erh.settings2',JSON.stringify(set0))}catch(e){}}
 if(!set0.seedCfr4){const have=new Set(set0.book.map(it=>it.k).filter(Boolean));CFR_BOOK.forEach(it=>{if(!have.has(it.k))set0.book.push(Object.assign({},it))});set0.seedCfr4=1;try{localStorage.setItem('erh.settings2',JSON.stringify(set0))}catch(e){}}
 
+
 const EL_BOOK=[];
 const EL2_BOOK=[];
 function seedEl2(){return 0;if(set0.seedEl2||!Array.isArray(set0.book))return 0;const have=new Set(set0.book.map(it=>it.k).filter(Boolean));let j=set0.book.findIndex(it=>it.k==='EL-MAJ');j=j<0?set0.book.length:j+1;EL2_BOOK.filter(it=>!have.has(it.k)).forEach((it,q)=>set0.book.splice(j+q,0,Object.assign({},it)));set0.seedEl2=1;try{localStorage.setItem('erh.settings2',JSON.stringify(set0))}catch(e){}return 1}
@@ -1482,7 +1484,7 @@ const svDiag=()=>(I.mats||[]).some(r=>r.sv&&n(r.p));const svcAmt=()=>I.pm||I.bid
 const inclH=()=>svcAmt()?n(set0.svcIncl):0;
 const mechBill=()=>Math.max(0,n(I.mechHrs)-inclH());
 const CASHM=['Cash','Check','Zelle'];
-const cashDisc=svc=>{if(!CASHM.includes(I.payM)||I.pm||I.bid||I.jobClass==='Com'||String(set0.feeIn)!=='1')return 0;const c=n(set0.cardPct)/100,dn=v=>Math.round((v*(1-c)-.3)/5)*5,dd=v=>v>0?Math.max(0,v-dn(v)):0;let t=dd(svc);(I.mats||[]).forEach(r=>{if(n(r.fr)&&!r.sv&&n(r.p)>0)t+=n(r.q)*dd(n(r.p))});return Math.round(t*100)/100};
+const cashDisc=svc=>{if(!I.cashOn||!CASHM.includes(I.payM)||I.pm||I.bid||I.jobClass==='Com'||String(set0.feeIn)!=='1')return 0;const c=n(set0.cardPct)/100,dn=v=>Math.round((v*(1-c)-.3)/5)*5,dd=v=>v>0?Math.max(0,v-dn(v)):0;let t=dd(svc);(I.mats||[]).forEach(r=>{if(n(r.fr)&&!r.sv&&n(r.p)>0)t+=n(r.q)*dd(n(r.p))});return Math.round(t*100)/100};
 const calcI=()=>{const mat=I.mats.reduce((s,r)=>s+n(r.q)*n(r.p),0),tmat=I.mats.reduce((s,r)=>s+(r.cp?0:n(r.q)*Math.max(0,n(r.p)-(n(r.fr)&&r.lp!=null&&r.lp!==''?n(r.lp):0))),0),svc=svcAmt(),mech=I.pm||I.bid?0:mechBill()*n(I.mechRate),help=I.pm||I.bid?0:n(I.helpHrs)*n(I.helpRate),ot=I.pm||I.bid?0:Math.round(n(I.otHrs)*n(I.mechRate)*1.5*100)/100,lab=mech+help+ot,
  tax=I.jobClass==='Com'?Math.round((tmat+(I.taxLabor?lab+svc:0))*n(I.taxRate))/100:0;const bal=bidBal();const cd=cashDisc(svc);return{mat,svc,mech,help,ot,lab,tax,bal,cd,total:mat+svc+lab+tax+bal-cd}};
 const calcC=()=>{const ma=C.mats.reduce((s,r)=>s+n(r.q)*n(r.p),0),mc=C.mats.reduce((s,r)=>s+n(r.q)*taxed(n(r.c)),0),
