@@ -642,6 +642,37 @@ a.maplk{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
 <section id="vTools" class="sheet" hidden>
   <div class="bar"><div><h2>Field tools</h2><span class="muted">Type your readings and the answer shows right away. Works with no signal. Always follow the equipment maker's data plate and guides.</span></div></div>
   <div id="toolsBody"></div>
+  <fieldset id="elDx"><legend>Electrical diagnostics</legend>
+    <p class="muted">Steps in my own words for finding a short, a ground fault or a tripping breaker. Always test the meter on a known live source first, and turn the breaker off and lock it out before touching conductors.</p>
+    <details open><summary><b>Breaker trips right away, will not reset</b></summary><ol>
+      <li>Turn the breaker off. Unplug or switch off everything on the circuit.</li>
+      <li>Reset it with nothing connected. If it still trips, the fault is in the wiring or the breaker. If it holds, the problem is a load.</li>
+      <li>Plug or switch loads back in one at a time until it trips. That load or its cord is the fault.</li>
+      <li>Wiring fault: breaker off, disconnect the wires at the first device, and meter hot to neutral, hot to ground and neutral to ground. Low ohms means a short; keep splitting the run.</li></ol></details>
+    <details><summary><b>Split the circuit in half (divide and conquer)</b></summary><ol>
+      <li>Pick a box near the middle of the run, breaker off, and open the splice there.</li>
+      <li>Meter each leg back to the panel and out to the end. The fault is in the half that reads a short.</li>
+      <li>Repeat on that half until you reach one cable or one device.</li></ol></details>
+    <details><summary><b>Ground fault versus short</b></summary><ol>
+      <li>Hot to neutral low ohms = short circuit. Hot to ground low ohms = ground fault.</li>
+      <li>Neutral to ground low ohms = a neutral touching ground somewhere, or shared neutrals on two circuits.</li>
+      <li>A GFCI or AFCI that trips but a plain breaker would not: check shared neutrals and loose neutral splices first.</li></ol></details>
+    <details><summary><b>Finding which breaker feeds a dead outlet or box</b></summary><ol>
+      <li>Use a circuit tracer or breaker finder: transmitter in the outlet, receiver at the panel. Confirm with a lamp or radio before trusting it.</li>
+      <li>No tracer: switch breakers one at a time with a plug-in tester or lamp at the dead outlet.</li></ol></details>
+    <details><summary><b>Voltage checks that save time</b></summary><ol>
+      <li>Check hot to neutral and hot to ground. A big gap between them points to an open or loose neutral.</li>
+      <li>Check with the load on. Dropping more than about 5 percent under load points to a loose or corroded connection.</li>
+      <li>Hot, warm or discolored devices and splices are the first places to look.</li></ol></details>
+    <p><b>Mike Holt resources</b> (open in your browser, they are online only):</p>
+    <ul>
+      <li><a href="https://www.mikeholt.com/tv-safety.php" target="_blank" rel="noopener">Free videos</a></li>
+      <li><a href="https://forums.mikeholt.com/threads/top-5-electrical-troubleshooting-tips.121387/" target="_blank" rel="noopener">Top 5 electrical troubleshooting tips (forum thread)</a></li>
+      <li><a href="https://forums.mikeholt.com/threads/unique-tips-and-tricks.2574987/page-5" target="_blank" rel="noopener">Unique tips and tricks (forum thread)</a></li>
+      <li><a href="https://www.mikeholt.com/newsletters" target="_blank" rel="noopener">Newsletters</a></li>
+    </ul>
+    <p class="muted">Electrical work on house circuits has license limits in Kentucky. Know where your HVACR license stops and call Jim for the rest.</p>
+  </fieldset>
 </section>
 <section id="vPm" class="sheet" hidden>
   <div class="bar"><div><h2>PM plan: what a visit includes</h2><span class="muted">Show this to the customer. Nothing on this page shows your costs.</span></div></div>
@@ -2838,6 +2869,7 @@ const SYNC=(()=>{
   if(fs&&Array.isArray(fs.book)&&fs.book.length&&(j.sync.setAt||0)>(ls.at||0)){const hi=Math.max(n(set0.nextInv),n(fs.nextInv)),hc=Math.max(n(set0.nextCost),n(fs.nextCost));
    Object.keys(set0).forEach(k=>{if(!(k in fs))delete set0[k]});Object.assign(set0,fs,{nextInv:hi,nextCost:hc});delete set0.handoff;try{MIG20()}catch(e){}
    L.set('erh.syncS',{h:hash(skey()),at:j.sync.setAt});msgs.push('rates and price book')}
+  if(j.sync.src==='claude'&&fs&&Array.isArray(fs.book)&&Array.isArray(set0.book)&&!msgs.includes('rates and price book')){const have=new Set(set0.book.map(x=>x&&x.k));let na=0;fs.book.forEach(x=>{if(x&&x.k&&!have.has(x.k)){set0.book.push(x);have.add(x.k);na++}});if(na){try{MIG20()}catch(e){}msgs.push(na+' new price book item'+(na===1?'':'s'))}}
   if(fs){set0.nextInv=Math.max(n(set0.nextInv),n(fs.nextInv));set0.nextCost=Math.max(n(set0.nextCost),n(fs.nextCost))}
   set0.nextInv=Math.max(n(set0.nextInv),...jobs().map(x=>n(x.inv&&x.inv.no)+1));
   if(set0.handoff){delete set0.handoff;try{unwarn()}catch(e){}}
