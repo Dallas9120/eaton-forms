@@ -354,6 +354,9 @@ a.maplk{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
 
   <fieldset><legend>Equipment</legend>
     <div class="lbl" style="margin-top:0">System type (tap all that apply)</div>
+    <div class="lbl" style="margin-top:0">Check sheet (tap one to set up the readings and checklist)</div>
+    <div class="cats chips" id="dgSheets"></div>
+    <div class="lbl">Or tap the system types yourself</div>
     <div class="cats chips" id="dgTypes"></div>
     <div id="dgEq"></div>
     <button class="b add" id="dgEqAdd" type="button">+ Add another unit (outdoor unit, coil…)</button>
@@ -2507,7 +2510,15 @@ const DG=(()=>{
   ['cfan','Condenser fan amps','A','AR','',0,'target = <= FLA'],
   ['efan','Evaporator fan amps','A','R',''],
   ['cap','Capacitor','µF','FAR','',.06,'target = rated µF (±6%)'],
+  ['tot','Total outdoor unit amps','A','A','',0,'compressor plus condenser fan; target = <= RLA + FLA on the data plate'],
+  ['capH','Dual run capacitor, compressor side (HERM)','µF','A','',.06,'tested under power; target = rated µF (±6%)'],
+  ['capF','Dual run capacitor, fan side (FAN)','µF','A','',.06,'tested under power; target = rated µF (±6%)'],
+  ['cmv','Contactor voltage drop, each pole running','mV','A','<=100',0,'millivolts across a closed pole; change the target to your own limit'],
+  ['fdd','Filter drier temperature drop','°F','A','<=3.9',0,'4°F or more across the drier fails: recommend replacing it',1],
  ];
+ const SHEETS=[['HS','Split heat pump','A',['Outdoor unit','Indoor air handler']],['HP','Package heat pump','A',['Package unit']],['AF','Split AC + furnace','AF',['Condenser','Furnace']],['AS','Split AC','A',['Condenser','Air handler / coil']],['AP','Package AC','A',['Package unit']],['DS','Dual fuel split','AF',['Outdoor heat pump','Furnace']],['DP','Dual fuel package','AF',['Package unit']]];
+ const HPX=['Reversing valve / heat mode changeover','Defrost cycle test (forced defrost cycles and ends)','Auxiliary and emergency heat test'],PKG=['Package unit cabinet, base and curb','Duct connections sealed (supply and return)'],DFX=['Dual fuel changeover and balance point setting','Outdoor temperature lockout checked'];
+ const SX={HS:HPX,HP:HPX.concat(PKG),AF:[],AS:[],AP:PKG,DS:HPX.concat(DFX),DP:HPX.concat(DFX,PKG)};
  const SAFEF=['Heat exchanger (visual)','Flame appearance','Safety circuits tested','Rollout switches','High limit','Venting / combustion air','Gas leak check','CO alarm in home'];
  const QN={
   'Heat exchanger (visual)':['Visual through burner openings: no cracks or holes seen','Blower removed: primary and secondary inspected','Not fully inspected (blower not removed)','No change in flame when blower starts','Crack or hole found','Rust or scale on heat exchanger'],
@@ -2517,6 +2528,9 @@ const DG=(()=>{
   'High limit':['Tested: simulated failure shut off gas and flame','Tested: continuity OK','Opened properly on airflow test','Found tripped'],
   'Venting / combustion air':['Vent and intake intact and sealed','Terminations clear','Proper pitch, no sags','Vent corroded or disconnected'],
   'Gas leak check':['Gas valve and fittings leak-checked: no leaks found','Gas leak found'],
+  'Defrost cycle test (forced defrost cycles and ends)':['Forced defrost: started and ended normally','Defrost sensor tested within spec','Defrost board timer operating normal','Defrost did not end: check sensor and board','Heavy ice on coil before defrost'],
+  'Reversing valve / heat mode changeover':['Shifts normally between heat and cool','Slow or stuck to shift'],
+  'Auxiliary and emergency heat test':['Aux heat strips energize on an auxiliary call','Emergency heat locks out compressor and runs strips','Strip amps within nameplate'],
   'CO alarm in home':['CO alarm present and working','No CO alarm found: recommend installing one']};
  const CK={
   F:['Thermostat','Air filter','Hot surface igniter','Flame sensor','Fuse / breaker','Gas valve','Inducer motor','Pressure switch','Blower motor','Burners','Condensate drain','Wiring / connections'],
@@ -2536,11 +2550,11 @@ const DG=(()=>{
   if(q=s.match(/^(-?[\d.]+)$/)){const c=+q[1],t=tol||.1;return{lo:c*(1-t),hi:c*(1+t),txt:q[1]+' ±'+Math.round(t*100)+'%'}}
   return{txt:s}};
  const isOpen=v=>/^(o\.?l\.?|0l|open)$/i.test(String(v||'').trim());
- const auto=(v,t)=>{v=String(v||'').trim();if(!v)return'';if(isOpen(v))return'fail';const x=parseFloat(v);if(!isFinite(x)||!t||(t.lo==null&&t.hi==null))return'';
+ const auto=(v,t,sx)=>{v=String(v||'').trim();if(!v)return'';if(isOpen(v))return'fail';const x=parseFloat(v);if(!isFinite(x)||!t||(t.lo==null&&t.hi==null))return'';
   const lo=t.lo,hi=t.hi;if((lo==null||x>=lo)&&(hi==null||x<=hi))return'ok';
-  const b=lo!=null&&x<lo?lo:hi,band=Math.max(Math.abs(b)*.1,lo!=null&&hi!=null?(hi-lo)*.15:0,.05);return Math.abs(x-b)<=band?'attn':'fail'};
+  if(sx)return'fail';const b=lo!=null&&x<lo?lo:hi,band=Math.max(Math.abs(b)*.1,lo!=null&&hi!=null?(hi-lo)*.15:0,.05);return Math.abs(x-b)<=band?'attn':'fail'};
  const rows=()=>{const d=D(),out=[];
-  RD.forEach(def=>{const x=d.r[def[0]];if(!x||!String(x.v||'').trim())return;const ts=tgtOf(def[0],def),t=parseT(ts,def[5]);out.push({k:def[0],n:def[1],u:def[2],v:String(x.v).trim(),t:t?t.txt:'',s:x.s||auto(x.v,t)})});
+  RD.forEach(def=>{const x=d.r[def[0]];if(!x||!String(x.v||'').trim())return;const ts=tgtOf(def[0],def),t=parseT(ts,def[5]);out.push({k:def[0],n:def[1],u:def[2],v:String(x.v).trim(),t:t?t.txt:'',s:x.s||auto(x.v,t,def[7])})});
   d.cr.forEach(x=>{if(!x||!String(x.v||'').trim())return;const t=parseT(x.t);out.push({n:x.n||'Reading',u:x.u||'',v:String(x.v).trim(),t:t?t.txt:'',s:x.s||auto(x.v,t)})});return out};
  const checks=()=>Object.entries(D().ck).filter(([,x])=>x&&x.s).map(([n,x])=>({n,s:x.s,note:x.note||''}));
  const overallAuto=()=>{const r=rows().map(x=>x.s),c=checks().map(x=>x.s);return c.includes('fail')?'fail':r.includes('fail')||r.includes('attn')||c.includes('attn')?'attn':'ok'};
@@ -2577,12 +2591,12 @@ const DG=(()=>{
   $$('#dgPh img').forEach(im=>{const p=ph.find(x=>x.id===im.dataset.ph);const s=p&&srcOf(p);if(s)im.src=s;else if(p)pdfImg(p).then(r=>{if(r)im.src=TH[p.id]||r.url})})};
 
  /* ----- screen ----- */
- const drawTypes=()=>{const d=D();$('#dgTypes').innerHTML=TYPES.map(([k,l])=>`<button type="button" data-ty="${k}" aria-pressed="${d.types.includes(k)}">${l}</button>`).join('')};
+ const drawTypes=()=>{const d=D();$('#dgSheets').innerHTML=SHEETS.map(([k,l])=>`<button type="button" data-sheet="${k}" aria-pressed="${d.sheet===k}">${l}</button>`).join('');$('#dgTypes').innerHTML=TYPES.map(([k,l])=>`<button type="button" data-ty="${k}" aria-pressed="${d.types.includes(k)}">${l}</button>`).join('')};
  const EQF=[['u','Unit','Furnace'],['mk','Make','Carrier, Goodman…'],['mo','Model',''],['sn','Serial',''],['sz','Size (BTU / tons)',''],['ref','Refrigerant',''],['yr','Year made',''],['loc','Location','Basement, attic…']];
  const drawEq=()=>{const d=D();$('#dgEq').innerHTML=d.eq.map((e,i)=>`<div class="dgeq"><div class="eqh"><span>Unit ${i+1}</span>${i?`<button class="x" type="button" data-eqrm="${i}" aria-label="Remove unit">×</button>`:''}</div><div class="g" style="margin-top:6px">
   ${EQF.map(([k,l,ph])=>`<label class="f">${l}<input data-eq="${i}" data-ek="${k}" value="${esc(e[k]||'')}" placeholder="${esc(ph)}"${k==='mo'||k==='sn'?' autocapitalize="characters" autocorrect="off" spellcheck="false"':''}></label>`).join('')}
   <label class="f">Fuel / power<select data-eq="${i}" data-ek="fuel">${['','Natural gas','Propane (LP)','Electric','Oil'].map(o=>`<option${(e.fuel||'')===o?' selected':''}>${o}</option>`).join('')}</select></label></div></div>`).join('')};
- const rdRow=def=>{const x=D().r[def[0]]||{},ts=tgtOf(def[0],def),t=parseT(ts,def[5]),s=x.s||auto(x.v,t);const df=typeof def[4]==='function'?def[4]():def[4];
+ const rdRow=def=>{const x=D().r[def[0]]||{},ts=tgtOf(def[0],def),t=parseT(ts,def[5]),s=x.s||auto(x.v,t,def[7]);const df=typeof def[4]==='function'?def[4]():def[4];
   return `<div class="dgr${String(x.v||'').trim()?' has':''}"><span class="nm">${esc(def[1])} <span class="muted">${esc(def[2])}</span>${def[6]?`<small>${esc(def[6])}</small>`:''}</span>
   <input class="num" inputmode="decimal" data-rv="${def[0]}" value="${esc(x.v||'')}" placeholder="—" aria-label="${esc(def[1])} measured">
   <input class="tg" data-rt="${def[0]}" value="${esc(x.t||'')}" placeholder="${esc(df||'target')}" aria-label="${esc(def[1])} target">
@@ -2594,7 +2608,7 @@ const DG=(()=>{
    <input class="num" inputmode="decimal" data-cr="${i}" data-ck="v" value="${esc(x.v||'')}" placeholder="—"><input class="tg" data-cr="${i}" data-ck="t" value="${esc(x.t||'')}" placeholder="target"><button type="button" class="dgb ${s||'none'}" data-crs="${i}">${s?ST[s][0]:'—'}</button></div>`}).join('');
   $('#dgRead').innerHTML=h};
  const drawChk=()=>{const d=D(),ty=d.types;if(!ty.length){$('#dgChk').innerHTML='<p class="muted">Tap a system type above to see its checklist.</p>';return}
-  const saf=ty.includes('F')?SAFEF:[],names=[...new Set(ty.flatMap(k=>CK[k]||[]).concat(Object.keys(d.ck).filter(k=>d.ck[k]&&d.ck[k].s)))].filter(n=>!saf.includes(n));
+  const saf=ty.includes('F')?SAFEF:[],names=[...new Set(ty.flatMap(k=>CK[k]||[]).filter(n=>!(n==='Defrost controls (heat pump)'&&['AF','AS','AP'].includes(d.sheet))).concat(SX[d.sheet]||[]).concat(Object.keys(d.ck).filter(k=>d.ck[k]&&d.ck[k].s)))].filter(n=>!saf.includes(n));
   const row=n=>{const x=d.ck[n]||{},q=QN[n]||[];return `<div class="dgc"><span class="nm">${esc(n)}</span><button type="button" class="dgb ${x.s||'none'}" data-cs="${esc(n)}">${x.s?ST[x.s][1]:'Not checked'}</button>${x.s||x.note?`<textarea class="dgn${x.s==='ok'&&!x.note&&!q.length?' sm':''}" rows="2" data-cn="${esc(n)}" placeholder="${q.length?'Tap a phrase below or type':'Note (e.g. part number, what you found)'}">${esc(x.note||'')}</textarea>${q.length?`<div class="qchips chips dgq">${q.map(t=>`<button type="button" data-qn="${esc(n)}" data-qt="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:''}`:''}</div>`};
   $('#dgChk').innerHTML=(saf.length?'<div class="dgsub">Furnace safety inspection</div>'+saf.map(row).join('')+'<div class="dgsub">Components</div>':'')+names.map(row).join('');grow()};
  const grow=()=>$$('#dgChk textarea.dgn').forEach(t=>{t.style.height='auto';t.style.height=Math.max(t.classList.contains('sm')?40:60,t.scrollHeight+2)+'px'});
@@ -2603,7 +2617,7 @@ const DG=(()=>{
  let pend=0;const typing=()=>{const a=document.activeElement;return !!(a&&a.closest&&a.closest('#vDiag')&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))};
  const draw=()=>{if(typing()){pend=1;return}pend=0;const no=$('#dgInvNo');if(no)no.textContent='I-'+(I.no||'');drawTypes();drawEq();drawRead();drawChk();drawOv();drawPh();
   $$('#vDiag [data-dg]').forEach(e=>e.value=D()[e.dataset.dg]||'');invSt();if(D().photos.length)warm()};
- const refreshBadges=()=>{const d=D();$$('#dgRead [data-rs]').forEach(b=>{const def=RD.find(r=>r[0]===b.dataset.rs),x=d.r[def[0]]||{},s=x.s||auto(x.v,parseT(tgtOf(def[0],def),def[5]));b.className='dgb '+(s||'none');b.textContent=s?ST[s][0]:'—';b.closest('.dgr').classList.toggle('has',!!String(x.v||'').trim())});
+ const refreshBadges=()=>{const d=D();$$('#dgRead [data-rs]').forEach(b=>{const def=RD.find(r=>r[0]===b.dataset.rs),x=d.r[def[0]]||{},s=x.s||auto(x.v,parseT(tgtOf(def[0],def),def[5]),def[7]);b.className='dgb '+(s||'none');b.textContent=s?ST[s][0]:'—';b.closest('.dgr').classList.toggle('has',!!String(x.v||'').trim())});
   $$('#dgRead [data-crs]').forEach(b=>{const x=d.cr[+b.dataset.crs]||{},s=x.s||auto(x.v,parseT(x.t));b.className='dgb '+(s||'none');b.textContent=s?ST[s][0]:'—'});if(!d.ov)drawOv();invSt()};
  const touch=()=>{if(I.diagAttach===undefined&&has()){I.diagAttach=true;const c=$('[data-i=diagAttach]');if(c)c.checked=true}save()};
  const cyc=['','ok','attn','fail'],cycC=['','ok','attn','fail','rep'];
@@ -2622,7 +2636,8 @@ const DG=(()=>{
   else if(t.dataset.pc!=null){const p=d.photos[+t.dataset.pc];if(p)p.cap=t.value}
   else return;touch()});
  v.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!v.contains(b))return;const d=D();
-  if(b.dataset.ty){const k=b.dataset.ty;d.types=d.types.includes(k)?d.types.filter(x=>x!==k):d.types.concat(k);if(k==='A'&&d.types.includes('A')&&d.eq.length===1&&!d.types.includes('F')&&d.eq[0].u==='Furnace')d.eq[0].u='Condenser';drawTypes();drawRead();drawChk();save()}
+  if(b.dataset.sheet){const sh=SHEETS.find(x=>x[0]===b.dataset.sheet);if(sh){d.sheet=sh[0];d.types=sh[2].split('');const known=new Set(['Furnace','Condenser'].concat(...SHEETS.map(x=>x[3])));sh[3].forEach((nm,i)=>{if(!d.eq[i])d.eq[i]={};if(!d.eq[i].u||known.has(d.eq[i].u))d.eq[i].u=nm});drawTypes();drawEq();drawRead();drawChk();save()}}
+  else if(b.dataset.ty){const k=b.dataset.ty;d.types=d.types.includes(k)?d.types.filter(x=>x!==k):d.types.concat(k);if(k==='A'&&d.types.includes('A')&&d.eq.length===1&&!d.types.includes('F')&&d.eq[0].u==='Furnace')d.eq[0].u='Condenser';drawTypes();drawRead();drawChk();save()}
   else if(b.dataset.rs){const k=b.dataset.rs,x=d.r[k]=d.r[k]||{};x.s=cyc[(cyc.indexOf(x.s||'')+1)%cyc.length];refreshBadges();touch()}
   else if(b.dataset.crs!=null){const x=d.cr[+b.dataset.crs];x.s=cyc[(cyc.indexOf(x.s||'')+1)%cyc.length];refreshBadges();touch()}
   else if(b.dataset.cs){const n=b.dataset.cs,x=d.ck[n]=d.ck[n]||{};x.s=cycC[(cycC.indexOf(x.s||'')+1)%cycC.length];if(!x.s&&!x.note)delete d.ck[n];drawChk();if(!d.ov)drawOv();invSt();touch();
