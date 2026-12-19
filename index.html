@@ -1396,6 +1396,11 @@ const CFR_BOOK=[];
 if(!set0.seedCfr3){const have=new Set(set0.book.map(it=>it.k).filter(Boolean));const add=CFR_BOOK.filter(it=>!have.has(it.k)).map(it=>Object.assign({},it));const j=set0.book.findIndex(it=>it.k==='CFR-SD2');set0.book.splice(j<0?set0.book.length:j+1,0,...add);set0.seedCfr3=1;try{localStorage.setItem('erh.settings2',JSON.stringify(set0))}catch(e){}}
 if(!set0.seedCfr4){const have=new Set(set0.book.map(it=>it.k).filter(Boolean));CFR_BOOK.forEach(it=>{if(!have.has(it.k))set0.book.push(Object.assign({},it))});set0.seedCfr4=1;try{localStorage.setItem('erh.settings2',JSON.stringify(set0))}catch(e){}}
 
+const EL_BOOK=[];
+const EL2_BOOK=[];
+function seedEl2(){return 0;if(set0.seedEl2||!Array.isArray(set0.book))return 0;const have=new Set(set0.book.map(it=>it.k).filter(Boolean));let j=set0.book.findIndex(it=>it.k==='EL-MAJ');j=j<0?set0.book.length:j+1;EL2_BOOK.filter(it=>!have.has(it.k)).forEach((it,q)=>set0.book.splice(j+q,0,Object.assign({},it)));set0.seedEl2=1;try{localStorage.setItem('erh.settings2',JSON.stringify(set0))}catch(e){}return 1}
+function seedEl1(){return 0;if(set0.seedEl1||!Array.isArray(set0.book))return 0;const have=new Set(set0.book.map(it=>it.k).filter(Boolean));EL_BOOK.forEach(it=>{if(!have.has(it.k))set0.book.push(Object.assign({},it))});set0.seedEl1=1;try{localStorage.setItem('erh.settings2',JSON.stringify(set0))}catch(e){}return 1}
+seedEl1();seedEl2();
 
 
 if(!set0.seedIgn5){const C={'EL-ZB3':18.24,'IGN-PKG':75.16,'IGN-PKG-R':118.36};set0.book.forEach(it=>{if(C[it.k]!=null){it.c=C[it.k];if(it.k==='EL-ZB3')delete it.fl;if(it.k==='IGN-PKG')it.fl='Fixed $485. Parts $27.45 + $29.47 (Ed\'s Supply 12/8/26) + $18.24 breaker (Bryant ZB-ZK003)'}});set0.seedIgn5=1;try{localStorage.setItem('erh.settings2',JSON.stringify(set0))}catch(e){}}
@@ -1411,6 +1416,7 @@ Object.entries({feeIn:'1',cpPct:'32.5',cpMinH:'0',svcIncl:'0',buyTax:'6',tLo:'25
 /* MIG20 runs at load AND again after the account copy of settings is restored (iPhone storage comes up empty, and the restore used to wipe these). */
 const CAPH=['AC-004','PART-001','PART-002','PART-003','PART-014','COMM-005','MC-301'];
 const MIG20=()=>{let ch=0;
+if(seedEl1())ch=1;if(seedEl2())ch=1;
 if(!set0.rates20){Object.assign(set0,{frLab:'98',rtRate:'98',svcRT:'130',helpRT:'65',frHelp:'65',tLo:'20',tHi:'25'});const FX={'CFR-SD1':[300,230],'CFR-SD2':[500,335],'CFR-SD1B':[200,105]};(set0.book||[]).forEach(it=>{const f=FX[it.k];if(f&&n(it.f)===f[0])it.f=f[1]});set0.rates20=1;ch=1}
 if(!set0.rates25){Object.assign(set0,{frLab:'105',rtRate:'105',svcRT:'145',tLo:'25',tHi:'30'});const FX={'CFR-SD1':[[230,300],255],'CFR-SD2':[[335,500],365],'CFR-SD1B':[[105,200],110]};(set0.book||[]).forEach(it=>{const f=FX[it.k];if(f&&f[0].includes(n(it.f)))it.f=f[1];if((it.g==='Capacitors'||CAPH.includes(it.k)||it.k==='CFR-CAP')&&n(it.h)===0.25)it.h=0.5});set0.rates25=1;ch=1}
 
@@ -1972,6 +1978,7 @@ function pdfInvoice(o={},I=o.blank?blankPrintInv():curI()){const{jsPDF}=window.j
  if(B&&o.noPay)return d;d.addPage();y=48;const tot=t.total,H=(s,yy)=>{d.setTextColor(...NAVY);d.setFont('helvetica','bold');d.setFontSize(12);d.text(s,L,yy);d.setFontSize(8.5)};
  const P=(s,yy,bold)=>{d.setFont('helvetica',bold?'bold':'normal');d.setFontSize(8.5);const ls=d.splitTextToSize(s,W);d.text(ls,L,yy);return yy+ls.length*11};
  H('Notes',y);y=P('Thank you for your business. Payment is due upon receipt.',y+16,1);y=P('A late fee of 1.5% per month applies to any balance not paid within 15 days of the invoice date.',y,1);
+ if(!B&&(I.mats||[]).some(r=>/^wire (fish|re-feed)/i.test(r.d||''))){y+=14;H('WIRE FISHING AND DRYWALL',y);y=P('Flat-rate wire fishing includes normal concealed routing without major wall openings. If unexpected obstructions (fireblocking, cross-bracing, plumbing or ductwork) require cutting access holes in drywall or plaster to complete the run, the technician will stop and get your approval before cutting. Drywall patching, texture and painting are not included unless quoted separately.',y+16,0)}
  if(I.pm&&!B){y+=14;H('WHAT YOUR PM VISIT COVERS',y);y=P("Your PM price is a flat price for the whole visit, not an hourly rate. It covers the technician's time and the drive to your home, the truck and fuel, our insurance, license and test equipment, supplies and materials, and the technician's pay including payroll taxes and workers' compensation.",y+16,0)}
  if(I.payM&&!B){y+=14;H('PAID',y);y=P('Paid by '+PAYL()+' on '+fmtD(I.payDate||I.dateCompleted)+'. Balance due: '+M(0)+'. Thank you!',y+16,1);return d}
  y+=14;H('HOW TO PAY',y);y+=16;
