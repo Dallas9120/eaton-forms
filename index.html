@@ -151,6 +151,12 @@ button.dgb.none{border:1px dashed var(--rule)}
 .dgr.has{background:color-mix(in srgb,var(--acc) 6%,transparent)}
 .dgr .cnm{min-height:40px}
 .dgsub{font-weight:900;color:var(--acc);font-size:13px;text-transform:uppercase;letter-spacing:.04em;margin:12px 0 2px}
+.dgsub2{font-weight:800;color:var(--acc);font-size:14px;margin:12px 0 2px;padding-left:8px;border-left:3px solid var(--red)}
+details.dgel{border:1px solid var(--rule);border-radius:10px;margin:8px 0;padding:0 10px}
+details.dgel>summary{font-weight:800;font-size:16px;min-height:48px;display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--acc)}
+details.dgel[open]{padding-bottom:8px}
+.cats button.elb{border-color:#c77700}
+.cats button.elb[aria-pressed=true]{background:#c77700;border-color:#c77700;color:#fff}
 .dgc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rule)}
 .dgc .nm{font-weight:700;font-size:14px}.dgc input,.dgc textarea{grid-column:1/-1;min-height:40px;padding:6px 8px}.dgc textarea{min-height:60px;resize:vertical;line-height:1.35}.dgc textarea.sm{min-height:40px;font-size:14px}.dgq{grid-column:1/-1;gap:6px}.dgq button{min-height:36px;padding:6px 10px;font-size:13px}.dgc textarea.sm:focus{min-height:60px}
 .dgeq{border:1px solid var(--rule);border-radius:10px;padding:10px;margin-top:10px}
@@ -666,6 +672,27 @@ a.maplk{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
       <li>Check hot to neutral and hot to ground. A big gap between them points to an open or loose neutral.</li>
       <li>Check with the load on. Dropping more than about 5 percent under load points to a loose or corroded connection.</li>
       <li>Hot, warm or discolored devices and splices are the first places to look.</li></ol></details>
+    <details><summary><b>Motor will not start or just hums</b></summary><ol>
+      <li>Check voltage at the motor leads with the call on. No voltage: work back through the contactor or relay, the board and the fuse.</li>
+      <li>Voltage there and it hums: power off and spin the shaft by hand. Tight or gritty = bearings. Spins free = test the capacitor, then the windings.</li>
+      <li>Starts, then shuts off: read running amps against the nameplate FLA and feel for heat. A motor cycling on its overload is often a weak capacitor, low voltage, or a dirty coil or wheel.</li>
+      <li>Megohm the windings to ground with the leads off. Under 1 megohm, replace the motor.</li></ol></details>
+    <details><summary><b>Single-phase compressor windings (C, R, S)</b></summary><ol>
+      <li>Power off, discharge the capacitor, and pull the leads off the terminals.</li>
+      <li>Read C-R, C-S and R-S. R-S should equal C-R plus C-S. Lowest reading is C-R, highest is R-S. The terminal left out of the highest reading is Common.</li>
+      <li>Read each terminal to the copper line. It should be OL (or over 1 megohm on a megger). Any reading = grounded compressor: do not restart it.</li>
+      <li>C-R and C-S both OL but R-S reads: the internal overload is open. Let it cool, often an hour or more, before you condemn it.</li></ol></details>
+    <details><summary><b>Three-phase checks</b></summary><ol>
+      <li>Read L1-L2, L2-L3 and L1-L3. Over 2% voltage imbalance overheats motors. Find the cause before replacing anything (the report and the voltage imbalance tool do the math).</li>
+      <li>Read amps on all three legs. Over 10% current imbalance points to a bad connection, a burned contactor pole or a winding problem.</li>
+      <li>Roll the leads one position (L1 to L2, L2 to L3, L3 to L1) and read amps again. If the high reading follows the supply leg, the problem is the supply. If it stays on the same motor lead, it is the motor.</li>
+      <li>Rotation: a scroll compressor running backward is loud and the pressures do not move. Swap any two legs at the disconnect.</li>
+      <li>One leg dead (single-phasing): check each fuse leg to leg and leg to ground. Shut the unit off: a motor on two legs burns up fast.</li></ol></details>
+    <details><summary><b>24 V control circuit</b></summary><ol>
+      <li>Check 24 V at the transformer secondary. None: check the primary voltage, then the transformer.</li>
+      <li>Blown board fuse: look for a shorted thermostat wire (often at the outdoor unit, cut by a trimmer or chewed) or a shorted contactor coil. Coil near 0 ohms = shorted.</li>
+      <li>Jump R to Y, W or G at the board to tell a thermostat problem from an equipment problem.</li>
+      <li>Safeties in series: read voltage across each switch. Full 24 V across a switch means that switch is open.</li></ol></details>
     <p><b>Mike Holt resources</b> (open in your browser, they are online only):</p>
     <ul>
       <li><a href="https://www.mikeholt.com/tv-safety.php" target="_blank" rel="noopener">Free videos</a></li>
@@ -2534,7 +2561,7 @@ const mergeBooks=books=>{let cnt=0;Object.entries(books||{}).forEach(([y,items])
 
 /* ================= DIAGNOSTIC REPORT (MeasureQuick-style, with photos) ================= */
 const DG=(()=>{
- const TYPES=[['F','Gas furnace'],['A','AC / heat pump'],['R','Refrigeration']];
+ const TYPES=[['F','Gas furnace'],['A','AC / heat pump'],['R','Refrigeration'],['E','Electrical troubleshooting']];
  const fuelOf=()=>{const f=String(((D().eq||[])[0]||{}).fuel||'');return /LP|propane/i.test(f)?'LP':/natural|NG/i.test(f)?'NG':''};
  // [key, label, unit, types, default target (string or fn), tolerance for a single rated value, hint]
  const RD=[
@@ -2570,7 +2597,74 @@ const DG=(()=>{
   ['capF','Dual run capacitor, fan side (FAN)','µF','A','',.06,'tested under power; target = rated µF (±6%)'],
   ['cmv','Contactor voltage drop, each pole running','mV','A','<=100',0,'millivolts across a closed pole; change the target to your own limit'],
   ['fdd','Filter drier temperature drop','°F','A','<=3.9',0,'4°F or more across the drier fails: recommend replacing it',1],
+  // 2026-12-20 electrical troubleshooting (type E), shown in groups (EGRP)
+  ['eVnl','Supply voltage, no load','V','E','',0,'120 V circuit: 108-132. 240 V: 216-264. Type the range as the target'],
+  ['eVld','Supply voltage, under load','V','E','',0,'same spot, with the equipment running'],
+  ['eVdr','Voltage drop under load','%','E','<=5',0,'fills itself from the two readings above; over 5% points to a loose, corroded or undersized connection'],
+  ['eHG','Hot to ground','V','E',''],
+  ['eNG','Neutral to ground','V','E','<=2',0,'more than about 2 V points to a loose, open or overloaded neutral'],
+  ['eBrk','Breaker or fuse size','A','E','',0,'recorded only'],
+  ['eCir','Circuit amps (clamp meter)','A','E','',0,'target = 80% of the breaker size for a continuous load (20 A breaker = 16)'],
+  ['eGnd','Equipment ground continuity','Ω','E','<=1',0,'type OL if open'],
+  ['eIns','Wiring insulation to ground (megohm)','MΩ','E','>=1',0,'megohmmeter test with the load disconnected'],
+  ['eMV','Motor voltage at the terminals','V','E',''],
+  ['eMA','Motor running amps','A','E','',0,'target = nameplate FLA (type it)'],
+  ['eMLR','Motor starting (inrush) amps','A','E','',0,'target = nameplate LRA'],
+  ['eMC','Motor run capacitor','µF','E','',.06,'target = rated µF (±6%)'],
+  ['eMI','Motor winding to ground (megohm)','MΩ','E','>=1',0,'under 1 megohm fails; write it down to trend it'],
+  ['e1V','Voltage at the compressor or motor (L1-L2)','V','E',''],
+  ['e1CR','Common to Run (C-R)','Ω','E','',0,'power off, capacitor discharged, leads off. Type OL if open'],
+  ['e1CS','Common to Start (C-S)','Ω','E','',0,'start winding reads higher than run'],
+  ['e1RS','Run to Start (R-S)','Ω','E',()=>{const r=D().r,a=parseFloat((r.e1CR||{}).v),b=parseFloat((r.e1CS||{}).v);return isFinite(a)&&isFinite(b)?String(Math.round((a+b)*100)/100):''},.1,'should equal C-R plus C-S; the target fills itself'],
+  ['e1G','Compressor winding to ground (megohm)','MΩ','E','>=1',0,'any terminal to the copper line; under 1 megohm = grounded, do not restart'],
+  ['e1SC','Start capacitor','µF','E','',0,'target = the rated range on the can, e.g. 88-108'],
+  ['e3V12','Voltage L1-L2','V','E',''],
+  ['e3V23','Voltage L2-L3','V','E',''],
+  ['e3V13','Voltage L1-L3','V','E',''],
+  ['e3VI','Voltage imbalance','%','E','<=2',0,'fills itself from the three voltages; over 2% overheats motors'],
+  ['e3A1','Amps L1','A','E','',0,'target = nameplate FLA or RLA'],
+  ['e3A2','Amps L2','A','E','',0,'target = nameplate FLA or RLA'],
+  ['e3A3','Amps L3','A','E','',0,'target = nameplate FLA or RLA'],
+  ['e3AI','Current imbalance','%','E','<=10',0,'fills itself; over 10%: check connections, contactor poles, windings and voltage imbalance'],
+  ['e3T12','Winding T1-T2','Ω','E',''],
+  ['e3T23','Winding T2-T3','Ω','E',''],
+  ['e3T13','Winding T1-T3','Ω','E',''],
+  ['e3TI','Winding resistance imbalance','%','E','<=5',0,'fills itself; all three windings should read the same'],
+  ['eTxP','Transformer primary','VAC','E',''],
+  ['eTx','Transformer secondary (24 V)','VAC','E','22-30'],
+  ['eCA','Control circuit amps','A','E','',0,'target = transformer VA divided by 24 (40 VA = 1.6 A)'],
+  ['eCoil','Contactor or relay coil resistance','Ω','E','',0,'type OL if the coil is open; near 0 = shorted coil'],
+  ['eFu','Control fuse continuity','Ω','E','<=1',0,'type OL if blown'],
+  ['eHA','Heat strip or element amps','A','E','',0,'target = nameplate amps'],
+  ['eHR','Heat strip or element resistance','Ω','E','',0,'about volts squared divided by watts (240 V, 5 kW = 11.5). Type OL if open'],
  ];
+ const EGRP=[['Circuits and power supply',['eVnl','eVld','eVdr','eHG','eNG','eBrk','eCir','eGnd','eIns']],['Motors',['eMV','eMA','eMLR','eMC','eMI']],['Single-phase (1ph) motors and compressors',['e1V','e1CR','e1CS','e1RS','e1G','e1SC']],['Three-phase (3ph)',['e3V12','e3V23','e3V13','e3VI','e3A1','e3A2','e3A3','e3AI','e3T12','e3T23','e3T13','e3TI']],['Controls and low voltage',['eTxP','eTx','eCA','eCoil','eFu']],['Heat strips and elements',['eHA','eHR']]];
+ const EK=new Set(EGRP.flatMap(g=>g[1]));
+ const ECK=[['Circuits and power supply',['Breaker or fuse condition','Disconnect, fuses and whip','Wire size matches breaker','Terminations tight (no heat damage)','Equipment grounding','GFCI or AFCI operation','Shorts or ground faults']],
+  ['Motors',['Motor shaft and bearings','Motor overheating or thermal overload','Motor wiring and leads','Fan blade or blower wheel']],
+  ['Single-phase (1ph) motors and compressors',['Compressor windings (C-R-S)','Start components (start capacitor, relay, hard start kit)','Internal overload']],
+  ['Three-phase (3ph)',['Phase rotation','Single-phasing (lost phase)','Phase monitor relay','Motor starter and overloads','Voltage and current balanced']],
+  ['Controls and low voltage',['Transformer','Control fuse','Contactor and relay coils','Thermostat wire (shorts, nicks)','Safety switches in series (pressure, limits, float)','Control board and relays']],
+  ['Heat strips and elements',['Heat strip elements','Sequencers or heat relays','Heat strip limits and fusible links']]];
+ const ELN=new Set(ECK.flatMap(g=>g[1]));
+ const EQN={
+  'Breaker or fuse condition':['Breaker holds, not hot to the touch','Breaker trips under load','Breaker trips with nothing connected (wiring or breaker fault)','Breaker weak: trips below its rating','Wrong breaker brand or type for the panel'],
+  'Terminations tight (no heat damage)':['All terminations tight, no discoloration','Loose connection found and tightened','Burned or melted terminal found'],
+  'Shorts or ground faults':['No short hot to neutral','No ground fault hot to ground','Short found: low ohms hot to neutral','Ground fault found: low ohms hot to ground','Shared or crossed neutral found'],
+  'GFCI or AFCI operation':['Test button trips and resets','Trips with nothing connected','Nuisance trips: shared neutral suspected'],
+  'Motor shaft and bearings':['Spins freely, no play','Tight or noisy bearings','Shaft play end to end'],
+  'Motor overheating or thermal overload':['Runs cool','Hot to the touch, cycling on overload','Overload open: let cool and retest'],
+  'Compressor windings (C-R-S)':['C-R plus C-S equals R-S','No winding to ground','Open winding','Shorted winding','Winding grounded to shell','Internal overload open (compressor hot): let cool and retest'],
+  'Start components (start capacitor, relay, hard start kit)':['Start capacitor within rating','Start relay opens after start','Hard start kit installed','Start capacitor failed','Start relay stuck closed'],
+  'Phase rotation':['Rotation correct','Rotation reversed: swapped two legs at the disconnect','Scroll compressor ran backward (loud, pressures did not move)'],
+  'Single-phasing (lost phase)':['All three phases present','Lost phase: blown fuse','Lost phase: utility supply'],
+  'Phase monitor relay':['Monitor OK, contacts closed','Monitor tripped on imbalance or phase loss','Monitor tripped on rotation'],
+  'Transformer':['Secondary 24 V within range','Transformer open: no secondary voltage','Overloaded: check VA and look for shorts'],
+  'Control fuse':['Fuse OK','Fuse blown: found shorted thermostat wire','Fuse blown: found shorted coil'],
+  'Thermostat wire (shorts, nicks)':['No shorts in thermostat wire','Wire chewed or nicked: repaired','Shorted wire at outdoor unit'],
+  'Safety switches in series (pressure, limits, float)':['All safeties closed','High pressure switch open','Low pressure switch open','Float switch open (drain)'],
+  'Contactor and relay coils':['Coil resistance normal, pulls in','Coil open (OL)','Coil shorted (blows fuse)'],
+  'Heat strip elements':['All elements draw amps','Element open (OL)']};
  const SHEETS=[['HS','Split heat pump','A',['Outdoor unit','Indoor air handler']],['HP','Package heat pump','A',['Package unit']],['AF','Split AC + furnace','AF',['Condenser','Furnace']],['AS','Split AC','A',['Condenser','Air handler / coil']],['AP','Package AC','A',['Package unit']],['DS','Dual fuel split','AF',['Outdoor heat pump','Furnace']],['DP','Dual fuel package','AF',['Package unit']]];
  const HPX=['Reversing valve / heat mode changeover','Defrost cycle test (forced defrost cycles and ends)','Auxiliary and emergency heat test'],PKG=['Package unit cabinet, base and curb','Duct connections sealed (supply and return)'],DFX=['Dual fuel changeover and balance point setting','Outdoor temperature lockout checked'];
  const SX={HS:HPX,HP:HPX.concat(PKG),AF:[],AS:[],AP:PKG,DS:HPX.concat(DFX),DP:HPX.concat(DFX,PKG)};
@@ -2586,7 +2680,7 @@ const DG=(()=>{
   'Defrost cycle test (forced defrost cycles and ends)':['Forced defrost: started and ended normally','Defrost sensor tested within spec','Defrost board timer operating normal','Defrost did not end: check sensor and board','Heavy ice on coil before defrost'],
   'Reversing valve / heat mode changeover':['Shifts normally between heat and cool','Slow or stuck to shift'],
   'Auxiliary and emergency heat test':['Aux heat strips energize on an auxiliary call','Emergency heat locks out compressor and runs strips','Strip amps within nameplate'],
-  'CO alarm in home':['CO alarm present and working','No CO alarm found: recommend installing one']};
+  'CO alarm in home':['CO alarm present and working','No CO alarm found: recommend installing one'],...EQN};
  const CK={
   F:['Thermostat','Air filter','Hot surface igniter','Flame sensor','Fuse / breaker','Gas valve','Inducer motor','Pressure switch','Blower motor','Burners','Condensate drain','Wiring / connections'],
   A:['Thermostat','Air filter','Contactor','Capacitor','Compressor','Condenser fan motor','Condenser coil','Evaporator coil','Condensate drain','Refrigerant leak check','Defrost controls (heat pump)','Disconnect / whip','Wiring / connections'],
@@ -2605,7 +2699,7 @@ const DG=(()=>{
   if(q=s.match(/^(-?[\d.]+)$/)){const c=+q[1],t=tol||.1;return{lo:c*(1-t),hi:c*(1+t),txt:q[1]+' ±'+Math.round(t*100)+'%'}}
   return{txt:s}};
  const isOpen=v=>/^(o\.?l\.?|0l|open)$/i.test(String(v||'').trim());
- const auto=(v,t,sx)=>{v=String(v||'').trim();if(!v)return'';if(isOpen(v))return'fail';const x=parseFloat(v);if(!isFinite(x)||!t||(t.lo==null&&t.hi==null))return'';
+ const auto=(v,t,sx)=>{v=String(v||'').trim();if(!v)return'';if(isOpen(v))return t&&t.lo!=null&&t.hi==null?'ok':'fail';/* OL on a minimum target (megohm to ground) = infinite = pass */const x=parseFloat(v);if(!isFinite(x)||!t||(t.lo==null&&t.hi==null))return'';
   const lo=t.lo,hi=t.hi;if((lo==null||x>=lo)&&(hi==null||x<=hi))return'ok';
   if(sx)return'fail';const b=lo!=null&&x<lo?lo:hi,band=Math.max(Math.abs(b)*.1,lo!=null&&hi!=null?(hi-lo)*.15:0,.05);return Math.abs(x-b)<=band?'attn':'fail'};
  const rows=()=>{const d=D(),out=[];
@@ -2646,7 +2740,7 @@ const DG=(()=>{
   $$('#dgPh img').forEach(im=>{const p=ph.find(x=>x.id===im.dataset.ph);const s=p&&srcOf(p);if(s)im.src=s;else if(p)pdfImg(p).then(r=>{if(r)im.src=TH[p.id]||r.url})})};
 
  /* ----- screen ----- */
- const drawTypes=()=>{const d=D();$('#dgSheets').innerHTML=SHEETS.map(([k,l])=>`<button type="button" data-sheet="${k}" aria-pressed="${d.sheet===k}">${l}</button>`).join('');$('#dgTypes').innerHTML=TYPES.map(([k,l])=>`<button type="button" data-ty="${k}" aria-pressed="${d.types.includes(k)}">${l}</button>`).join('')};
+ const drawTypes=()=>{const d=D();$('#dgSheets').innerHTML=SHEETS.map(([k,l])=>`<button type="button" data-sheet="${k}" aria-pressed="${d.sheet===k}">${l}</button>`).join('')+`<button type="button" class="elb" data-ty="E" aria-pressed="${d.types.includes('E')}">⚡ Electrical troubleshooting</button>`;$('#dgTypes').innerHTML=TYPES.filter(t=>t[0]!=='E').map(([k,l])=>`<button type="button" data-ty="${k}" aria-pressed="${d.types.includes(k)}">${l}</button>`).join('')};
  const EQF=[['u','Unit','Furnace'],['mk','Make','Carrier, Goodman…'],['mo','Model',''],['sn','Serial',''],['sz','Size (BTU / tons)',''],['ref','Refrigerant',''],['yr','Year made',''],['loc','Location','Basement, attic…']];
  const drawEq=()=>{const d=D();$('#dgEq').innerHTML=d.eq.map((e,i)=>`<div class="dgeq"><div class="eqh"><span>Unit ${i+1}</span>${i?`<button class="x" type="button" data-eqrm="${i}" aria-label="Remove unit">×</button>`:''}</div><div class="g" style="margin-top:6px">
   ${EQF.map(([k,l,ph])=>`<label class="f">${l}<input data-eq="${i}" data-ek="${k}" value="${esc(e[k]||'')}" placeholder="${esc(ph)}"${k==='mo'||k==='sn'?' autocapitalize="characters" autocorrect="off" spellcheck="false"':''}></label>`).join('')}
@@ -2656,16 +2750,22 @@ const DG=(()=>{
   <input class="num" inputmode="decimal" data-rv="${def[0]}" value="${esc(x.v||'')}" placeholder="—" aria-label="${esc(def[1])} measured">
   <input class="tg" data-rt="${def[0]}" value="${esc(x.t||'')}" placeholder="${esc(df||'target')}" aria-label="${esc(def[1])} target">
   <button type="button" class="dgb ${s||'none'}" data-rs="${def[0]}">${s?ST[s][0]:'—'}</button></div>`};
+ const EOPEN=new Set(),ESHUT=new Set();
+ const elRead=()=>{const d=D();return '<div class="dgsub">⚡ Electrical troubleshooting</div><p class="muted" style="margin:0 0 6px">Open a group and fill in only what you measured. Step-by-step help is in <a href="#tools">Field tools</a> under Electrical diagnostics.</p>'+
+  EGRP.map(([g,keys])=>{const list=keys.map(k=>RD.find(r=>r[0]===k)),n=keys.filter(k=>String((d.r[k]||{}).v||'').trim()).length,op=EOPEN.has(g)||(n&&!ESHUT.has(g));
+   return `<details class="dgel" data-eg="${esc(g)}"${op?' open':''}><summary>${esc(g)}${n?` <span class="muted">(${n} filled in)</span>`:''}</summary>${list.map(rdRow).join('')}</details>`}).join('')};
  const drawRead=()=>{const d=D(),ty=d.types.length?d.types:[];let h='';
-  if(!ty.length)h='<p class="muted">Tap a system type above to see its readings.</p>';else{const seen=new Set();ty.forEach(k=>{const list=RD.filter(r=>r[3].includes(k)&&!seen.has(r[0]));if(!list.length)return;list.forEach(r=>seen.add(r[0]));
+  if(!ty.length)h='<p class="muted">Tap a system type above to see its readings.</p>';else{const seen=new Set();ty.forEach(k=>{if(k==='E')return;const list=RD.filter(r=>r[3].includes(k)&&!seen.has(r[0]));if(!list.length)return;list.forEach(r=>seen.add(r[0]));
    h+=`<div class="dgsub">${esc(TYPES.find(t=>t[0]===k)[1])}</div>`+list.map(rdRow).join('')})}
+  if(ty.includes('E')||[...EK].some(k=>String((d.r[k]||{}).v||'').trim()))h+=elRead();
   h+=d.cr.map((x,i)=>{const t=parseT(x.t),s=x.s||auto(x.v,t);return `<div class="dgr cus${String(x.v||'').trim()?' has':''}"><span class="nm" style="display:flex;gap:6px"><input class="cnm" data-cr="${i}" data-ck="n" value="${esc(x.n||'')}" placeholder="Reading name"><input class="cnm" style="max-width:70px" data-cr="${i}" data-ck="u" value="${esc(x.u||'')}" placeholder="unit"><button class="x" type="button" data-crrm="${i}" aria-label="Remove reading">×</button></span>
    <input class="num" inputmode="decimal" data-cr="${i}" data-ck="v" value="${esc(x.v||'')}" placeholder="—"><input class="tg" data-cr="${i}" data-ck="t" value="${esc(x.t||'')}" placeholder="target"><button type="button" class="dgb ${s||'none'}" data-crs="${i}">${s?ST[s][0]:'—'}</button></div>`}).join('');
   $('#dgRead').innerHTML=h};
  const drawChk=()=>{const d=D(),ty=d.types;if(!ty.length){$('#dgChk').innerHTML='<p class="muted">Tap a system type above to see its checklist.</p>';return}
-  const saf=ty.includes('F')?SAFEF:[],names=[...new Set(ty.flatMap(k=>CK[k]||[]).filter(n=>!(n==='Defrost controls (heat pump)'&&['AF','AS','AP'].includes(d.sheet))).concat(SX[d.sheet]||[]).concat(Object.keys(d.ck).filter(k=>d.ck[k]&&d.ck[k].s)))].filter(n=>!saf.includes(n));
+  const saf=ty.includes('F')?SAFEF:[],names=[...new Set(ty.flatMap(k=>CK[k]||[]).filter(n=>!(n==='Defrost controls (heat pump)'&&['AF','AS','AP'].includes(d.sheet))).concat(SX[d.sheet]||[]).concat(Object.keys(d.ck).filter(k=>d.ck[k]&&d.ck[k].s)))].filter(n=>!saf.includes(n)&&!ELN.has(n));
   const row=n=>{const x=d.ck[n]||{},q=QN[n]||[];return `<div class="dgc"><span class="nm">${esc(n)}</span><button type="button" class="dgb ${x.s||'none'}" data-cs="${esc(n)}">${x.s?ST[x.s][1]:'Not checked'}</button>${x.s||x.note?`<textarea class="dgn${x.s==='ok'&&!x.note&&!q.length?' sm':''}" rows="2" data-cn="${esc(n)}" placeholder="${q.length?'Tap a phrase below or type':'Note (e.g. part number, what you found)'}">${esc(x.note||'')}</textarea>${q.length?`<div class="qchips chips dgq">${q.map(t=>`<button type="button" data-qn="${esc(n)}" data-qt="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:''}`:''}</div>`};
-  $('#dgChk').innerHTML=(saf.length?'<div class="dgsub">Furnace safety inspection</div>'+saf.map(row).join('')+'<div class="dgsub">Components</div>':'')+names.map(row).join('');grow()};
+  const el=ty.includes('E')||[...ELN].some(n=>d.ck[n]&&d.ck[n].s)?'<div class="dgsub">⚡ Electrical troubleshooting</div>'+ECK.map(([g,ns])=>`<div class="dgsub2">${esc(g)}</div>`+ns.map(row).join('')).join(''):'';
+  $('#dgChk').innerHTML=(saf.length?'<div class="dgsub">Furnace safety inspection</div>'+saf.map(row).join('')+'<div class="dgsub">Components</div>':'')+names.map(row).join('')+el;grow()};
  const grow=()=>$$('#dgChk textarea.dgn').forEach(t=>{t.style.height='auto';t.style.height=Math.max(t.classList.contains('sm')?40:60,t.scrollHeight+2)+'px'});
  const drawOv=()=>{const o=D().ov;$$('#dgOverall [data-ov]').forEach(b=>b.setAttribute('aria-pressed',String((o||overallAuto())===b.dataset.ov)))};
  const invSt=()=>{const e=$('#dgInvSt');if(!e)return;if(!has()){e.textContent='No report yet.';return}const r=rows(),c=checks();e.textContent=(r.length?r.length+' reading'+(r.length>1?'s':''):'')+(c.length?(r.length?', ':'')+c.length+' check'+(c.length>1?'s':''):'')+(D().photos.length?', '+D().photos.length+' photo'+(D().photos.length>1?'s':''):'')+(I.diagAttach?' · attached to invoice PDF':' · not attached')};
@@ -2677,13 +2777,18 @@ const DG=(()=>{
  const touch=()=>{if(I.diagAttach===undefined&&has()){I.diagAttach=true;const c=$('[data-i=diagAttach]');if(c)c.checked=true}save()};
  const cyc=['','ok','attn','fail'],cycC=['','ok','attn','fail','rep'];
  const v=$('#vDiag');
+ const imb=a=>{const m=(a[0]+a[1]+a[2])/3;return m>0?Math.max(...a.map(x=>Math.abs(x-m)))/m*100:NaN};
+ const ECALC=[['eVdr',['eVnl','eVld'],a=>a[0]>0?(a[0]-a[1])/a[0]*100:NaN],['e3VI',['e3V12','e3V23','e3V13'],imb],['e3AI',['e3A1','e3A2','e3A3'],imb],['e3TI',['e3T12','e3T23','e3T13'],imb]];
+ const ecalc=k=>{const d=D();ECALC.forEach(([o,src,f])=>{if(!src.includes(k))return;const xs=src.map(s=>parseFloat((d.r[s]||{}).v));if(xs.some(x=>!isFinite(x)))return;const val=f(xs);if(!isFinite(val))return;
+  if(d.r[o]&&String(d.r[o].v||'').trim()&&!d.r[o].au)return;d.r[o]={...(d.r[o]||{}),v:String(Math.round(Math.max(0,val)*10)/10),au:1};const el=v.querySelector('[data-rv='+o+']');if(el){el.value=d.r[o].v;el.closest('.dgr').classList.add('has')}})};
+ v.addEventListener('toggle',e=>{const t=e.target;if(!t.dataset||!t.dataset.eg)return;const g=t.dataset.eg;if(t.open){EOPEN.add(g);ESHUT.delete(g)}else{ESHUT.add(g);EOPEN.delete(g)}},true);
  v.addEventListener('focusout',()=>setTimeout(()=>{if(pend&&!typing())draw()},250));
  v.addEventListener('input',e=>{const t=e.target,d=D();
   if(t.dataset.dg){d[t.dataset.dg]=t.value}
   else if(t.dataset.rv){const k=t.dataset.rv;d.r[k]=d.r[k]||{};d.r[k].v=t.value;
    if(k==='sup'||k==='ret'){const s=parseFloat((d.r.sup||{}).v),r=parseFloat((d.r.ret||{}).v);if(isFinite(s)&&isFinite(r)){
      [['rise',s-r,'F'],['split',r-s,'A']].forEach(([kk,val,ty])=>{if(d.types.includes(ty)&&val>0&&(!d.r[kk]||!String(d.r[kk].v||'').trim()||d.r[kk].au)){d.r[kk]={...(d.r[kk]||{}),v:String(Math.round(val*10)/10),au:1};const el=v.querySelector('[data-rv='+kk+']');if(el)el.value=d.r[kk].v}})}}
-   else if(d.r[k])delete d.r[k].au;refreshBadges()}
+   else if(d.r[k])delete d.r[k].au;ecalc(k);refreshBadges()}
   else if(t.dataset.rt){const k=t.dataset.rt;d.r[k]=d.r[k]||{};d.r[k].t=t.value;refreshBadges()}
   else if(t.dataset.cr!=null){const x=d.cr[+t.dataset.cr];if(x){x[t.dataset.ck]=t.value;refreshBadges()}}
   else if(t.dataset.cn){const x=d.ck[t.dataset.cn]=d.ck[t.dataset.cn]||{};x.note=t.value;t.style.height='auto';t.style.height=Math.max(60,t.scrollHeight+2)+'px'}
@@ -2691,8 +2796,8 @@ const DG=(()=>{
   else if(t.dataset.pc!=null){const p=d.photos[+t.dataset.pc];if(p)p.cap=t.value}
   else return;touch()});
  v.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!v.contains(b))return;const d=D();
-  if(b.dataset.sheet){const sh=SHEETS.find(x=>x[0]===b.dataset.sheet);if(sh){d.sheet=sh[0];d.types=sh[2].split('');const known=new Set(['Furnace','Condenser'].concat(...SHEETS.map(x=>x[3])));sh[3].forEach((nm,i)=>{if(!d.eq[i])d.eq[i]={};if(!d.eq[i].u||known.has(d.eq[i].u))d.eq[i].u=nm});drawTypes();drawEq();drawRead();drawChk();save()}}
-  else if(b.dataset.ty){const k=b.dataset.ty;d.types=d.types.includes(k)?d.types.filter(x=>x!==k):d.types.concat(k);if(k==='A'&&d.types.includes('A')&&d.eq.length===1&&!d.types.includes('F')&&d.eq[0].u==='Furnace')d.eq[0].u='Condenser';drawTypes();drawRead();drawChk();save()}
+  if(b.dataset.sheet){const sh=SHEETS.find(x=>x[0]===b.dataset.sheet);if(sh){d.sheet=sh[0];d.types=sh[2].split('').concat(d.types.includes('E')?['E']:[]);const known=new Set(['Furnace','Condenser'].concat(...SHEETS.map(x=>x[3])));sh[3].forEach((nm,i)=>{if(!d.eq[i])d.eq[i]={};if(!d.eq[i].u||known.has(d.eq[i].u))d.eq[i].u=nm});drawTypes();drawEq();drawRead();drawChk();save()}}
+  else if(b.dataset.ty){const k=b.dataset.ty;d.types=d.types.includes(k)?d.types.filter(x=>x!==k):d.types.concat(k);if(k==='A'&&d.types.includes('A')&&d.eq.length===1&&!d.types.includes('F')&&d.eq[0].u==='Furnace')d.eq[0].u='Condenser';if(k==='E'&&d.types.join()==='E'&&d.eq.length===1&&d.eq[0].u==='Furnace'&&!d.eq[0].mo){d.eq[0].u='Equipment / circuit';drawEq()}drawTypes();drawRead();drawChk();save()}
   else if(b.dataset.rs){const k=b.dataset.rs,x=d.r[k]=d.r[k]||{};x.s=cyc[(cyc.indexOf(x.s||'')+1)%cyc.length];refreshBadges();touch()}
   else if(b.dataset.crs!=null){const x=d.cr[+b.dataset.crs];x.s=cyc[(cyc.indexOf(x.s||'')+1)%cyc.length];refreshBadges();touch()}
   else if(b.dataset.cs){const n=b.dataset.cs,x=d.ck[n]=d.ck[n]||{};x.s=cycC[(cycC.indexOf(x.s||'')+1)%cycC.length];if(!x.s&&!x.note)delete d.ck[n];drawChk();if(!d.ov)drawOv();invSt();touch();
@@ -2715,7 +2820,7 @@ const DG=(()=>{
   const okC=C.filter(c=>c.s==='ok').map(c=>lc(c.n)),bad=C.some(c=>c.s!=='ok')||R.some(r=>r.s==='fail'||r.s==='attn'),badR=R.some(r=>r.s==='fail'||r.s==='attn'),okR=R.some(r=>r.s==='ok');
   if(okR)f.push(badR?'Other readings within normal range.':'All measured readings within normal range.');
   if(okC.length)f.push('Checked and tested normal: '+okC.join(', ')+'.');
-  const ty=d.types||[],sys=[ty.includes('F')?'heating':'',ty.includes('A')?'cooling / heat pump':'',ty.includes('R')?'refrigeration':''].filter(Boolean).join(' and ');
+  const ty=d.types||[],sys=[ty.includes('F')?'heating':'',ty.includes('A')?'cooling / heat pump':'',ty.includes('R')?'refrigeration':'',ty.includes('E')?'electrical':''].filter(Boolean).join(' and ');
   w.unshift('Tested system operation'+(sys?' ('+sys+')':'')+' and checked the components listed in this report.');
   if(!C.some(c=>c.s==='fail')&&!R.some(r=>r.s==='fail'))rc.push('Continue seasonal maintenance.');
   add('find',f);add('work',w);add('recs',rc);$$('#vDiag [data-dg]').forEach(e=>e.value=d[e.dataset.dg]||'');
@@ -2747,18 +2852,20 @@ const DG=(()=>{
   const rs=rows(),cs=checks(),ov=overall(),cnt=k=>rs.filter(r=>r.s===k).length+cs.filter(c=>c.s===k).length;
   need(52);d.setFillColor(...COL[ov]);d.roundedRect(L,y,W,40,6,6,'F');d.setTextColor(255);d.setFont('helvetica','bold');d.setFontSize(8);d.text('SYSTEM STATUS',L+12,y+14);d.setFontSize(14);d.text(statusTxt(ov),L+12,y+31);
   d.setFontSize(9);d.text([cnt('ok')+' pass',cnt('attn')+' attention',cnt('fail')+' fail',cnt('rep')?cnt('rep')+' replaced':''].filter(Boolean).join('   ·   '),R-12,y+25,{align:'right'});d.setTextColor(0);y+=54;
-  // readings
-  if(rs.length){sect('Measured readings');const cols=[['READING',210],['MEASURED',110],['TARGET',120],['STATUS',100]];
+  // readings (2026-12-20: electrical readings get their own table, by group)
+  const rdTable=(title,list,groups)=>{if(!list.length)return;sect(title);const cols=[['READING',210],['MEASURED',110],['TARGET',120],['STATUS',100]];
    const hdr=()=>{navyBar(d,L,y,W,15);d.setFontSize(7.5);let x=L;cols.forEach(([t,w],j)=>{d.text(t,j===1||j===2?x+w-6:x+4,y+10.5,j===1||j===2?{align:'right'}:undefined);x+=w});d.setTextColor(0);y+=15};hdr();
-   rs.forEach((r,i)=>{need(20,hdr);d.setFont('helvetica','normal');if(i%2){d.setFillColor(243,245,248);d.rect(L,y,W,20,'F')}d.setFont('helvetica','normal');d.setFontSize(9.5);d.text(d.splitTextToSize(r.n,200)[0],L+4,y+13.5);
+   const one=(r,i)=>{need(20,hdr);d.setFont('helvetica','normal');if(i%2){d.setFillColor(243,245,248);d.rect(L,y,W,20,'F')}d.setFont('helvetica','normal');d.setFontSize(9.5);d.text(d.splitTextToSize(T(r.n),200)[0],L+4,y+13.5);
     d.setFont('helvetica','bold');d.text(isOpen(r.v)?'OPEN (OL)':T(r.v+' '+r.u),L+320-6,y+13.5,{align:'right'});d.setFont('helvetica','normal');d.setTextColor(90);d.text(r.t?T(r.t+' '+r.u):'—',L+440-6,y+13.5,{align:'right'});d.setTextColor(0);
-    if(r.s)pill(r.s,L+450,y+3.5,82);else{d.setTextColor(120);d.text('recorded',L+491,y+13.5,{align:'center'});d.setTextColor(0)}y+=20});y+=14}
+    if(r.s)pill(r.s,L+450,y+3.5,82);else{d.setTextColor(120);d.text('recorded',L+491,y+13.5,{align:'center'});d.setTextColor(0)}y+=20};
+   if(!groups){list.forEach(one)}else groups.forEach(([g,keys])=>{const gl=list.filter(r=>keys.includes(r.k));if(!gl.length)return;need(38,hdr);d.setFont('helvetica','bold');d.setFontSize(8.5);d.setTextColor(...NAVY);d.text(g.toUpperCase(),L+4,y+12);d.setTextColor(0);d.setDrawColor(210);d.line(L,y+16,R,y+16);d.setDrawColor(0);y+=18;gl.forEach(one)});y+=14};
+  rdTable('Measured readings',rs.filter(r=>!EK.has(r.k)));rdTable('Electrical readings',rs.filter(r=>EK.has(r.k)),EGRP);
   // checks
   const ckTable=(title,cs)=>{if(!cs.length)return;sect(title);const cols=[['COMPONENT',180],['RESULT',96],['NOTES',264]];
    const hdr=()=>{navyBar(d,L,y,W,15);d.setFontSize(7.5);let x=L;cols.forEach(([t,w])=>{d.text(t,x+4,y+10.5);x+=w});d.setTextColor(0);y+=15};hdr();
    const ord={fail:0,rep:1,attn:2,ok:3};cs.slice().sort((a,b)=>ord[a.s]-ord[b.s]).forEach((c,i)=>{d.setFont('helvetica','normal');d.setFontSize(9);const nl=d.splitTextToSize(T(c.note),cols[2][1]-8),h=Math.max(20,nl.length*11+9);need(h,hdr);
     if(i%2){d.setFillColor(243,245,248);d.rect(L,y,W,h,'F')}d.setFont('helvetica','normal');d.setFontSize(9.5);d.text(T(c.n),L+4,y+13.5);pill(c.s,L+184,y+3.5,86,1);d.setFont('helvetica','normal');d.setFontSize(9);d.text(nl,L+280,y+13.5);y+=h});y+=14};
-  ckTable('Furnace safety inspection',cs.filter(c=>SAFEF.includes(c.n)));ckTable('Component checks',cs.filter(c=>!SAFEF.includes(c.n)));
+  ckTable('Furnace safety inspection',cs.filter(c=>SAFEF.includes(c.n)));ckTable('Component checks',cs.filter(c=>!SAFEF.includes(c.n)&&!ELN.has(c.n)));ckTable('Electrical checks',cs.filter(c=>ELN.has(c.n)));
   // text sections
   const lines=s=>T(s).split('\n').map(x=>x.replace(/^[-•*\s]+/,'').trim()).filter(Boolean);
   const bullets=(title,arr,boxed)=>{if(!arr.length)return;sect(title);d.setFont('helvetica','normal');d.setFontSize(10);
