@@ -182,6 +182,7 @@ a.maplk{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
 #undoBar .b{min-height:44px;background:#fff;color:#1f3864;font-weight:800}
 .finl{list-style:none;margin:8px 0;padding:0}.finl li{padding:6px 0;border-bottom:1px solid var(--rule);display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:16px}
 .finl .ok{color:#1a7f37;font-weight:800}.finl .no{color:#e33326;font-weight:800}
+#clkTrips{margin-top:10px;border-top:1px solid var(--rule)}#clkTrips .tr{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--rule)}#clkTrips .tr>div{flex:1;min-width:0}#clkTrips .on{font-weight:700}#clkTrips .wn{color:var(--red);font-weight:700}
 #dFin .b.p,#dSw .b.p{width:100%;font-size:17px;min-height:52px}
 #dFin .step{margin:10px 0}#dFin .go{background:#1a7f37;border-color:#1a7f37;color:#fff;font-size:19px;padding:14px 12px;width:100%;box-shadow:0 0 0 4px #1a7f3733}#finDoneHint{display:block;margin-top:4px}
 </style>
@@ -214,19 +215,23 @@ a.maplk{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
   <div class="bar"><div><h2>Job invoice</h2><span class="muted" id="savedNote">Draft saves on this device as you type.</span></div>
     <label class="f" style="width:140px">Invoice # (I-)<input data-i="no" class="num" inputmode="numeric"></label></div>
   <div class="chips" style="margin:0 0 10px"><button class="b p" id="bAppt" type="button">Start invoice from appointment</button><button class="b" id="bBlank" type="button">Print blank forms</button></div>
-  <fieldset id="clkBox"><legend>Job clock</legend>
-    <div class="chips" style="align-items:center"><button class="b p" id="clkBtn" type="button" style="font-size:1.1em;padding:14px 18px">🚚 Leave for job</button><button class="b" id="clkSide" type="button" hidden>⏸ Side stop / parts run</button><button class="b" id="clkUndo" type="button">Undo</button><button class="b" id="clkTxt" type="button" hidden>📱 Text Kelly</button></div>
+  <fieldset id="clkBox"><legend id="clkLeg">Job clock</legend>
+    <div class="chips" style="align-items:center"><button class="b p" id="clkBtn" type="button" style="font-size:1.1em;padding:14px 18px">🚚 Leave for job</button><button class="b" id="clkSide" type="button" hidden>⏸ Side stop / parts run</button><button class="b" id="clkNew" type="button" hidden>＋ New trip</button><button class="b" id="clkUndo" type="button">Undo</button><button class="b" id="clkTxt" type="button" hidden>📱 Text Kelly</button></div>
     <p class="muted" id="clkSum" style="margin:6px 0 0"></p>
+    <div id="clkTrips" hidden></div>
     <div id="clkOdo" hidden style="margin-top:8px">
       <div class="g"><label class="f">Odometer leaving shop<input class="num" inputmode="decimal" data-ck="os"></label><label class="f">Odometer back at shop<input class="num" inputmode="decimal" data-ck="oe"></label></div>
       <div id="clkStops"></div>
       <p id="clkMi" style="margin:6px 0 0;font-weight:700"></p>
       <label class="chip" id="clkDelBox" hidden style="margin-top:6px"><input type="checkbox" id="clkDel">Log side-stop miles under Delivery</label>
     </div>
-    <details style="margin-top:6px"><summary class="muted">Fix or type times</summary>
+    <details id="clkFix" style="margin-top:6px"><summary class="muted">Fix or type times</summary>
+      <div class="g" style="margin-top:6px"><label class="f">Date of this trip<input type="date" id="clkDate"></label><label class="f">Trip miles, if you have no odometer<input class="num" inputmode="decimal" data-ck="mi"></label></div>
+      <label class="chip" id="clkLogdBox" hidden style="margin-top:6px"><input type="checkbox" id="clkLogd">These miles are already in Miles + expenses</label>
       <div class="g" style="margin-top:6px"><label class="f">Left for job<input type="time" data-clk="leave"></label><label class="f">Arrived<input type="time" data-clk="arrive"></label><label class="f">Left job<input type="time" data-clk="depart"></label><label class="f">Back home / next stop<input type="time" data-clk="home"></label></div>
       <div id="clkStopT"></div>
-      <p class="muted" style="margin:4px 0 0">Side stops (DoorDash, personal errands) pause the clock and their miles stay off the job. Drive time goes to the cost sheet as unbilled time. Time on site fills Mechanics hours (hourly jobs) or the cost sheet labor (flat-rate and PM jobs).</p>
+      <div class="chips" style="margin-top:8px"><button class="b" id="clkAdd" type="button">＋ Add an earlier trip by hand</button><button class="b" id="clkDelT" type="button" hidden>Delete this trip</button></div>
+      <p class="muted" style="margin:4px 0 0">Side stops (DoorDash, personal errands) pause the clock and their miles stay off the job. Drive time goes to the cost sheet as unbilled time. Time on site fills Mechanics hours (hourly jobs) or the cost sheet labor (flat-rate and PM jobs). Going back another day? Tap Leave again: each trip keeps its own times and miles, and the cost sheet adds them up.</p>
     </details>
   </fieldset>
 
@@ -912,6 +917,7 @@ a.maplk{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
 
 <dialog id="dFin">
   <h3 style="margin:0" id="finTitle">Finish job</h3>
+  <div class="step" id="finBackBox"><button class="b" id="finBack" type="button" style="width:100%;font-size:17px;min-height:52px">Not finished: I'm coming back another day</button><span class="muted">Saves the job and keeps it open. Next time, tap Leave again on the job clock.</span></div>
   <ul class="finl" id="finChk"></ul>
   <div class="step"><button class="b p" id="finMe" type="button">1. Send the PDF to me to review</button><span class="muted" id="finMeHint"></span></div>
   <div class="step"><button class="b p" id="finText" type="button">2. Text the PDF to the customer</button><span class="muted">The share menu opens. Pick <b>Messages</b> and the customer. <a href="#" id="finMail">Email it instead (Gmail draft)</a></span></div>
@@ -1839,7 +1845,7 @@ const parseEvent=ev=>{const title=String(ev.summary||'').trim(),notes=stripHtml(
 const fromAppt=ev=>{const e=parseEvent(ev);{const k=String(e.cust||'').trim().toLowerCase(),oj=k&&jobs().find(x=>isOpenJob(x)&&String(x.inv.billTo||'').trim().toLowerCase()===k);
   if(oj){if(hasContent(draft)&&draft.id!==oj.id)saveJob();if(draft.id!==oj.id){draft={id:oj.id,inv:oj.inv,cost:oj.cost||blankCost()};I=draft.inv;C=draft.cost}if(!I.no){I.no=String(n(set0.nextInv)||1);C.no=I.no}save();fill();scrollTo(0,0);$('#dAppt').close();toast('Opened your open job for '+(I.billTo||'')+' (I-'+I.no+'). It stays in Saved jobs until you mark it finished.');return}}const had=I.billTo||I.address||I.mats.some(r=>r.d||n(r.p)),keepClk=!I.billTo&&I.clock&&Object.keys(I.clock).length?I.clock:null;if(had)saveJob();
  const ni=blankInv();Object.assign(ni,{billTo:e.cust,address:e.address,city:e.city,phone:e.phone,email:e.email,jobName:e.job,desc:e.prob,datePromised:e.day,ampm:e.ampm,dateCompleted:e.day||today(),jobClass:e.com?'Com':'Res',pm:e.pm,bid:e.bid,svc:!e.pm&&!e.bid,svcPrice:e.pm||e.bid?'':ni.svcPrice});
- if(keepClk)ni.clock=keepClk;draft={id:Date.now(),inv:ni,cost:blankCost()};draft.cost.no=ni.no;I=draft.inv;C=draft.cost;if(keepClk)applyClock();save();fill();scrollTo(0,0);$('#dAppt').close();
+ if(keepClk){ni.clock=keepClk;if(trips().length)ni.trips=I.trips}draft={id:Date.now(),inv:ni,cost:blankCost()};draft.cost.no=ni.no;I=draft.inv;C=draft.cost;if(keepClk)applyClock();save();fill();scrollTo(0,0);$('#dAppt').close();
  const miss=[['address',e.address],['phone',e.phone],['problem',e.prob]].filter(x=>!x[1]).map(x=>x[0]);toast('Invoice I-'+ni.no+' started for '+(e.cust||'(no name)')+(had?'. Previous job saved.':'.')+(miss.length?' Not in the event: '+miss.join(', ')+'.':''))};
 let apEvents=[];
 const apLoad=async()=>{const day=$('#apDay').value||today(),msg=$('#apMsg'),ul=$('#apList');ul.innerHTML='';msg.textContent='Loading your calendar…';
@@ -1897,37 +1903,62 @@ $('#bCalq').onclick=()=>CALQ.run(true);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){try{CALQ.run()}catch(e){}}});
 /* ---------- job clock: leave / arrive / depart / home ---------- */
 const CLK=[['leave','🚚 Leave for job','Left'],['arrive','📍 Arrived at job','Arrived'],['depart','🔧 Leaving job','Left job'],['home','🏠 Back home / next stop','Back']];
-const stops=()=>{const k=I.clock||{};return Array.isArray(k.stops)?k.stops:[]};
-const paused=(a,b)=>stops().reduce((t,s)=>{const x=Math.max(a,s.a||0),y=Math.min(b,s.b||Date.now());return t+(y>x?y-x:0)},0);
+/* several trips on one job (2026-12-28): I.clock is the current trip, I.trips holds the earlier ones, oldest first. Every trip after the first has its own tid, which names its mileage entry. VIEW = an earlier trip open for fixing. */
+let VIEW=null;
+const trips=()=>Array.isArray(I.trips)?I.trips:[];
+const clkCur=()=>VIEW&&trips().includes(VIEW)?VIEW:(VIEW=null,I.clock||{});
+const clkCurW=()=>{const k=clkCur();return k===VIEW?k:(I.clock=k)};
+const isoMs=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const clkFirst=k=>{const x=CLK.find(x=>k[x[0]]);return x?k[x[0]]:0};
+const clkUsed=k=>!!k&&!!(clkFirst(k)||n(k.os)||n(k.oe)||n(k.mi)||k.d||(k.stops||[]).length);
+const tripDay=(k,inv=I)=>{const f=clkFirst(k);return f?isoMs(f):k.d||((inv.trips||[]).length?today():inv.dateCompleted||today())};
+const jobTrips=inv=>(Array.isArray(inv.trips)?inv.trips:[]).concat([inv.clock]).filter(clkUsed).map(k=>[clkFirst(k)||new Date(tripDay(k,inv)+'T12:00').getTime(),k]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+const dayLbl=k=>new Date(tripDay(k)+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+/* a trip left open on an earlier day: the next tap starts a new trip instead of ending the old one */
+const clkStale=k=>{if(k.home)return false;const l=Math.max(0,...CLK.map(x=>k[x[0]]||0));return !!l&&isoMs(l)!==today()&&Date.now()-l>10*36e5};
+const stops=(k=clkCur())=>Array.isArray(k.stops)?k.stops:[];
+const paused=(a,b,k=clkCur())=>stops(k).reduce((t,s)=>{const x=Math.max(a,s.a||0),y=Math.min(b,s.b||Date.now());return t+(y>x?y-x:0)},0);
 const onStop=()=>{const s=stops(),l=s[s.length-1];return l&&!l.b?l:null};
-const clkH=()=>{const k=I.clock||{},h=(a,b)=>k[a]&&k[b]&&k[b]>k[a]?Math.max(0,k[b]-k[a]-paused(k[a],k[b]))/36e5:0;return{out:h('leave','arrive'),site:h('arrive','depart'),back:h('depart','home')}};
-const clkMi=()=>{const k=I.clock||{},st=stops(),os=n(k.os),oe=n(k.oe),side=st.reduce((t,s)=>t+(s.t!=='parts'&&n(s.oa)&&n(s.ob)>n(s.oa)?n(s.ob)-n(s.oa):0),0),bad=st.some(s=>s.t!=='parts'&&s.b&&!(n(s.oa)&&n(s.ob)>n(s.oa)));
- const tot=os&&oe>os?Math.round((oe-os)*10)/10:0;return{tot,side:Math.round(side*10)/10,biz:tot?Math.max(0,Math.round((tot-side)*10)/10):0,bad}};
+const clkH=(k=clkCur())=>{const h=(a,b)=>k[a]&&k[b]&&k[b]>k[a]?Math.max(0,k[b]-k[a]-paused(k[a],k[b],k))/36e5:0;return{out:h('leave','arrive'),site:h('arrive','depart'),back:h('depart','home')}};
+const clkMi=(k=clkCur())=>{const st=stops(k),os=n(k.os),oe=n(k.oe),side=st.reduce((t,s)=>t+(s.t!=='parts'&&n(s.oa)&&n(s.ob)>n(s.oa)?n(s.ob)-n(s.oa):0),0),bad=st.some(s=>s.t!=='parts'&&s.b&&!(n(s.oa)&&n(s.ob)>n(s.oa)));
+ const tot=os&&oe>os?Math.round((oe-os)*10)/10:0;return{tot,side:Math.round(side*10)/10,biz:tot?Math.max(0,Math.round((tot-side)*10)/10):n(k.mi),bad}};
 const hm=h=>{const t=Math.round(h*60);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 const tm=ms=>new Date(ms).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
-const applyClock=()=>{const c=clkH(),trav=Math.round((c.out+c.back)*100)/100,site=Math.round(c.site*100)/100;
+const applyClock=()=>{const T=jobTrips(I),multi=T.length>1,r2h=h=>Math.round(h*100)/100,trav=r2h(T.reduce((t,k)=>{const c=clkH(k);return t+r2h(c.out+c.back)},0)),sites=T.map(k=>r2h(clkH(k).site)),site=r2h(sites.reduce((a,b)=>a+b,0));
  C.travelHrs=trav?String(trav):(C.clkTrav?'':C.travelHrs);C.clkTrav=!!trav;
- const mi=clkMi();C.miles=mi.biz?String(mi.biz):(C.clkMi?'':C.miles);C.clkMi=!!mi.biz;
+ const mi=Math.round(T.reduce((t,k)=>t+clkMi(k).biz,0)*10)/10;C.miles=mi?String(mi):(C.clkMi?'':C.miles);C.clkMi=!!mi;
  const flat=I.pm||I.bid||I.mats.some(r=>n(r.fr)||n(r.ch));C.lab=C.lab.filter(r=>r.src!=='clk');
- if(site){if(flat)C.lab.push({date:I.dateCompleted||today(),tech:I.mechanic||'Mechanic',d:'On site (job clock)',h:String(site),r:'0',src:'clk'});
+ if(site){if(flat)T.forEach((k,i)=>{if(sites[i])C.lab.push({date:multi?tripDay(k):I.dateCompleted||today(),tech:I.mechanic||'Mechanic',d:multi?'On site, trip '+(i+1)+' (job clock)':'On site (job clock)',h:String(sites[i]),r:'0',src:'clk'})});
   else if(!n(I.mechHrs)||I.mechHrs===I.mechClkV){I.mechHrs=String(site);I.mechClkV=I.mechHrs}}
  if(!C.job)C.job=[I.billTo,I.jobName].filter(Boolean).join(' / ')};
-const drawClock=()=>{const k=I.clock||{},i=CLK.findIndex(x=>!k[x[0]]),b=$('#clkBtn'),ps=onStop(),st=stops();
- if(ps){b.textContent=(k.arrive&&!k.depart)?'▶ Back on site':'▶ Back on the road';b.disabled=false}else if(i<0){b.textContent='✓ Trip done';b.disabled=true}else{b.textContent=CLK[i][1];b.disabled=false}
- $('#clkSide').hidden=!!ps||!k.leave||!!k.home;
- $('#clkUndo').hidden=!CLK.some(x=>k[x[0]]);$('#clkTxt').hidden=!CLK.some(x=>k[x[0]]);
- $('#clkOdo').hidden=!k.leave&&!k.os;
+/* list of trips on this job, with totals; shown once there is more than one */
+const drawTrips=()=>{const T=jobTrips(I),box=$('#clkTrips');box.hidden=T.length<2;if(T.length<2){box.innerHTML='';return}
+ let dr=0,si=0,mi=0;const rows=T.map((k,i)=>{const c=clkH(k),m=clkMi(k),now=k===I.clock,live=now&&!k.home&&!clkStale(k),miss=live?[]:[!k.arrive&&'arrival time',!k.depart&&'time you left the job',!k.home&&'time back home',!m.biz&&(n(k.oe)&&!n(k.os)?'starting odometer':n(k.os)&&!n(k.oe)?'ending odometer':'miles'),stops(k).some(s=>!s.b)&&'end of a side stop'].filter(Boolean);
+  dr+=c.out+c.back;si+=c.site;mi+=m.biz;
+  return '<div class="tr'+(k===clkCur()?' on':'')+'"><div>Trip '+(i+1)+' · '+esc(dayLbl(k))+(live?' · now':'')+'<br><span class="muted">Drive '+hm(c.out+c.back)+' · On site '+hm(c.site)+(m.biz?' · '+m.biz+' mi':'')+'</span>'+(miss.length?'<br><span class="wn">Missing: '+miss.join(', ')+'</span>':'')+'</div>'+(k===clkCur()&&(now||VIEW)?'':'<button class="b" type="button" data-trip="'+i+'">'+(now?'Show':'Fix')+'</button>')+'</div>'});
+ box.innerHTML=rows.join('')+'<p style="margin:8px 0 0;font-weight:700">All '+T.length+' trips: drive '+hm(dr)+' · on site '+hm(si)+' · '+Math.round(mi*10)/10+' mi</p>'};
+const drawClock=()=>{const k=clkCur(),i=CLK.findIndex(x=>!k[x[0]]),b=$('#clkBtn'),ps=onStop(),st=stops(),stale=!VIEW&&clkStale(k),again='🚚 Leave for '+(String(I.billTo||'').trim()||'job')+' again (trip '+(jobTrips(I).length+1)+')',shut=!!(I.canceled||I.open===false);
+ if(VIEW){b.textContent='✓ Done fixing';b.disabled=false}else if(stale){b.textContent=again;b.disabled=false}else if(ps){b.textContent=(k.arrive&&!k.depart)?'▶ Back on site':'▶ Back on the road';b.disabled=false}else if(i<0){b.textContent=shut?'✓ Trip done':again;b.disabled=shut}else{b.textContent=CLK[i][1];b.disabled=false}
+ $('#clkSide').hidden=!!VIEW||stale||!!ps||!k.leave||!!k.home;
+ $('#clkUndo').hidden=!!VIEW||!(CLK.some(x=>k[x[0]])||trips().some(t=>!t.hand));$('#clkTxt').hidden=!!VIEW||!CLK.some(x=>k[x[0]]);
+ $('#clkNew').hidden=!!VIEW||stale||!!ps||!!I.canceled||!(k.home?shut:k.depart);
+ $('#clkOdo').hidden=!VIEW&&!k.leave&&!k.os;
+ $('#clkLeg').textContent=VIEW?'Job clock: fixing trip '+(jobTrips(I).indexOf(k)+1)+', '+dayLbl(k):'Job clock';
+ if(document.activeElement!==$('#clkDate'))$('#clkDate').value=tripDay(k);
+ $('#clkLogdBox').hidden=!n(k.mi)||!!clkMi(k).tot;$('#clkLogd').checked=!!k.logd;$('#clkDelT').hidden=!VIEW;if(!VIEW)$('#clkDelT').textContent='Delete this trip';
+ drawTrips();
  const sx=(s,j)=>'<div class="g" style="margin-top:8px"><label class="f">Side stop '+(st.length>1?j+1+' ':'')+'odometer start<input class="num" inputmode="decimal" data-cs="oa" data-n="'+j+'" value="'+esc(s.oa||'')+'"></label><label class="f full">What was this stop?<select data-cty="'+j+'"><option value="parts"'+(s.t==='parts'?' selected':'')+'>Parts run for this job (miles count on the job)</option><option value="own"'+(s.t==='parts'?'':' selected')+'>Personal or other (miles and time off the job)</option></select></label><label class="f">'+(s.b?'Odometer back on the road':'Odometer when you head back')+'<input class="num" inputmode="decimal" data-cs="ob" data-n="'+j+'" value="'+esc(s.ob||'')+'"></label></div>';
  const ae=document.activeElement,keep=ae&&ae.dataset&&ae.dataset.cs;if(!keep)$('#clkStops').innerHTML=st.map(sx).join('');
  const tt=t=>t?new Date(t).toTimeString().slice(0,5):'';if(!(ae&&ae.dataset&&ae.dataset.cst))$('#clkStopT').innerHTML=st.map((s,j)=>'<div class="g" style="margin-top:6px"><label class="f">Side stop '+(j+1)+' started<input type="time" data-cst="a" data-n="'+j+'" value="'+tt(s.a)+'"></label><label class="f">Side stop '+(j+1)+' ended<input type="time" data-cst="b" data-n="'+j+'" value="'+tt(s.b)+'"></label><button class="b" type="button" data-cdel="'+j+'" style="grid-column:1/-1">Remove side stop '+(j+1)+'</button></div>').join('');
  $$('[data-ck]').forEach(e=>{if(document.activeElement!==e)e.value=k[e.dataset.ck]||''});
- const m=clkMi();$('#clkMi').textContent=m.tot?'Job miles: '+m.biz+(m.side?' ('+m.tot+' on the odometer − '+m.side+' side-stop miles)':'')+(m.bad?' · Fill in both side-stop odometers':''):(st.length&&m.side?'Side-stop miles: '+m.side:'');
+ const m=clkMi();$('#clkMi').textContent=m.tot?'Job miles: '+m.biz+(m.side?' ('+m.tot+' on the odometer − '+m.side+' side-stop miles)':'')+(m.bad?' · Fill in both side-stop odometers':''):(m.biz?'Job miles: '+m.biz+' (typed)':st.length&&m.side?'Side-stop miles: '+m.side:n(k.oe)&&!n(k.os)?'Type the odometer leaving the shop to get the miles.':'');
+ try{if(m.tot&&BK.handMi(k,tripDay(k)))$('#clkMi').textContent+=' · Already in Miles + expenses, so they are not logged twice'}catch(e){}
  try{const lo=BK.hvOdo();$('[data-ck="os"]').placeholder=lo?'last logged '+lo:''}catch(e){}
  $('#clkDelBox').hidden=!m.side;$('#clkDel').checked=k.delLog!==false;
  const c=clkH(),now=Date.now(),parts=CLK.filter(x=>k[x[0]]).map(x=>x[2]+' '+tm(k[x[0]])).concat(st.length?[st.length+' side stop'+(st.length>1?'s':'')+' '+hm(paused(0,now)/36e5)]:[]);
  const dv=a=>hm(Math.max(0,now-a-paused(a,now))/36e5);let live='';if(ps)live='Side stop '+hm((now-ps.a)/36e5)+' (clock paused)';else if(k.leave&&!k.arrive)live='Driving '+dv(k.leave);else if(k.arrive&&!k.depart)live='On site '+hm((now-k.arrive)/36e5);else if(k.depart&&!k.home)live='Driving back '+dv(k.depart);
  const tot=k.home?'Drive '+hm(c.out+c.back)+' (unbilled) · On site '+hm(c.site):k.depart?'Drive out '+hm(c.out)+' · On site '+hm(c.site):'';
- $('#clkSum').textContent=parts.length?[parts.join(' · '),live,tot].filter(Boolean).join('  —  '):'Tap when you leave for the job. Tap again when you arrive, leave, and get back.';
+ $('#clkSum').textContent=parts.length?[(tripDay(k)!==today()?dayLbl(k)+': ':'')+parts.join(' · '),stale?'':live,tot].filter(Boolean).join('  —  '):'Tap when you leave for the job. Tap again when you arrive, leave, and get back.';
  $$('[data-clk]').forEach(e=>{const v=k[e.dataset.clk];if(document.activeElement!==e)e.value=v?new Date(v).toTimeString().slice(0,5):''})};
 /* ---------- trip texts to Kelly (leave / arrive / depart) ---------- */
 const TRIPTX=(()=>{const d=$('#dTrip');let step='',after=null;
@@ -1960,21 +1991,34 @@ const TRIPTX=(()=>{const d=$('#dTrip');let step='',after=null;
  $('#clkTxt').onclick=()=>open(last()||'leave');
  return{open,auto,last}})();
 window.__trip=TRIPTX;
-$('#clkBtn').onclick=()=>{I.clock=I.clock||{};const ps=onStop();if(ps){ps.b=Date.now();if(ps.b-ps.a<60000&&!n(ps.oa)&&!n(ps.ob)){stops().splice(stops().indexOf(ps),1);applyClock();save();drawClock();toast('Side stop removed (it lasted under a minute). Clock is running again.');return}applyClock();save();drawClock();toast('Back on the road at '+tm(ps.b)+'. Side stop '+hm((ps.b-ps.a)/36e5)+' left off the job.'+(n(ps.oa)&&!n(ps.ob)?' Type the odometer now.':''));if(n(ps.oa)&&!n(ps.ob))setTimeout(()=>{const e=$('[data-cs="ob"][data-n="'+(stops().length-1)+'"]');if(e)e.focus()},300);return}
- const x=CLK.find(x=>!I.clock[x[0]]);if(!x)return;I.clock[x[0]]=Date.now();applyClock();save();drawClock();const finNext=x[0]==='depart'&&!(I.fin&&I.fin.cust)?()=>{try{FIN.open()}catch(e){}}:null;if(!TRIPTX.auto(x[0],finNext)&&finNext)setTimeout(finNext,700);if(x[0]==='home'&&n(I.clock.os)&&!n(I.clock.oe))setTimeout(()=>{const e=$('[data-ck="oe"]');if(e)e.focus()},300);
+const newTrip=()=>{if(clkUsed(I.clock))I.trips=trips().concat([I.clock]);I.clock={tid:Date.now().toString(36)};if(I.open==null)I.open=true};
+const leaveAgain=()=>{newTrip();I.clock.leave=Date.now();applyClock();save();if(I.billTo&&I.no)saveJob();drawClock();TRIPTX.auto('leave');toast('Trip '+jobTrips(I).length+' started at '+tm(I.clock.leave)+'. Your earlier trips are kept.')};
+const viewTrip=k=>{VIEW=k&&k!==I.clock?k:null;if(VIEW)$('#clkFix').open=true;drawClock()};
+$('#clkNew').onclick=leaveAgain;
+$('#clkTrips').onclick=e=>{const b=e.target.closest('[data-trip]');if(b){viewTrip(jobTrips(I)[+b.dataset.trip]);$('#clkBox').scrollIntoView({block:'start'})}};
+$('#clkAdd').onclick=()=>{const k={tid:Date.now().toString(36),d:today(),hand:1};if(!clkUsed(I.clock)&&!trips().length)k.d=I.dateCompleted||today();I.trips=trips().concat([k]);applyClock();save();viewTrip(k);toast('Set the date, then type the times and miles for that trip.')};
+$('#clkDelT').onclick=e=>{const k=clkCur();if(k!==VIEW)return;const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete this trip';setTimeout(()=>{delete b.dataset.sure;b.textContent='Delete this trip'},4000);return}
+ delete b.dataset.sure;const inv=I,at=trips().indexOf(k),redo=()=>{applyClock();save();drawClock()};I.trips=trips().filter(x=>x!==k);viewTrip(null);redo();undoBar('Trip deleted.',()=>{if(I!==inv)return;const t=trips().slice();t.splice(at,0,k);I.trips=t;redo()})};
+$('#clkDate').onchange=e=>{const v=e.target.value,k=clkCurW();if(!v)return;const days=Math.round((new Date(v+'T12:00')-new Date(tripDay(k)+'T12:00'))/864e5),mv=t=>{if(!t)return t;const d=new Date(t);d.setDate(d.getDate()+days);return d.getTime()};
+ CLK.forEach(x=>{if(k[x[0]])k[x[0]]=mv(k[x[0]])});stops(k).forEach(s=>{s.a=mv(s.a);s.b=mv(s.b)});k.d=v;applyClock();save();drawClock()};
+$('#clkFix').addEventListener('input',e=>{const t=e.target,k=clkCurW();if(t.dataset.ck==='mi')k.mi=t.value.replace(/[^\d.]/g,'');else if(t.id==='clkLogd')k.logd=t.checked;else return;applyClock();save();drawClock()});
+$('#clkBtn').onclick=()=>{if(VIEW&&clkCur()===VIEW){viewTrip(null);return}I.clock=I.clock||{};if(I.clock.home||clkStale(I.clock)){leaveAgain();return}const ps=onStop();if(ps){ps.b=Date.now();if(ps.b-ps.a<60000&&!n(ps.oa)&&!n(ps.ob)){stops().splice(stops().indexOf(ps),1);applyClock();save();drawClock();toast('Side stop removed (it lasted under a minute). Clock is running again.');return}applyClock();save();drawClock();toast('Back on the road at '+tm(ps.b)+'. Side stop '+hm((ps.b-ps.a)/36e5)+' left off the job.'+(n(ps.oa)&&!n(ps.ob)?' Type the odometer now.':''));if(n(ps.oa)&&!n(ps.ob))setTimeout(()=>{const e=$('[data-cs="ob"][data-n="'+(stops().length-1)+'"]');if(e)e.focus()},300);return}
+ const x=CLK.find(x=>!I.clock[x[0]]);if(!x)return;I.clock[x[0]]=Date.now();if(x[0]==='depart'&&jobTrips(I).length>1&&(I.dateCompleted||'')<today()){I.dateCompleted=today();const e=$('[data-i="dateCompleted"]');if(e)e.value=I.dateCompleted}applyClock();save();drawClock();const finNext=x[0]==='depart'&&!(I.fin&&I.fin.cust)?()=>{try{FIN.open()}catch(e){}}:null;if(!TRIPTX.auto(x[0],finNext)&&finNext)setTimeout(finNext,700);if(x[0]==='home'&&n(I.clock.os)&&!n(I.clock.oe))setTimeout(()=>{const e=$('[data-ck="oe"]');if(e)e.focus()},300);
  const c=clkH();toast(x[2]+' at '+tm(I.clock[x[0]])+(x[0]==='arrive'?'. Drive out: '+hm(c.out):x[0]==='depart'?'. On site: '+hm(c.site):x[0]==='home'?'. Total drive (unbilled): '+hm(c.out+c.back):'')+'.')};
-$('#clkUndo').onclick=()=>{const k=I.clock||{},x=[...CLK].reverse().find(x=>k[x[0]]),st=stops(),ls=st[st.length-1],lt=ls?(ls.b||ls.a):0;
+$('#clkUndo').onclick=()=>{const k=clkCur(),x=[...CLK].reverse().find(x=>k[x[0]]),st=stops(),ls=st[st.length-1],lt=ls?(ls.b||ls.a):0;
  if(ls&&(!x||lt>=k[x[0]])){if(ls.b){ls.b=null;toast('Side stop is running again')}else{st.pop();toast('Removed the side stop')}applyClock();save();drawClock();return}
- if(!x)return;delete k[x[0]];applyClock();save();drawClock();toast('Removed "'+x[2]+'" time')};
-$('#clkSide').onclick=()=>{const k=I.clock=I.clock||{};if(!k.leave||k.home||onStop())return;k.stops=stops().concat([{a:Date.now(),b:null,oa:'',ob:'',t:(k.arrive&&!k.depart)?'parts':'own'}]);applyClock();save();drawClock();
+ /* undoing the only tap of a new trip brings the earlier trip back on screen */
+ const back=()=>{const t=trips().filter(z=>!z.hand).pop();if(!t)return false;I.trips=trips().filter(z=>z!==t);I.clock=t;applyClock();save();drawClock();toast('New trip removed. The trip before it is back.');return true};
+ if(!x){back();return}delete k[x[0]];if(!clkUsed(k)&&back())return;applyClock();save();drawClock();toast('Removed "'+x[2]+'" time')};
+$('#clkSide').onclick=()=>{const k=clkCurW();if(!k.leave||k.home||onStop())return;k.stops=stops().concat([{a:Date.now(),b:null,oa:'',ob:'',t:(k.arrive&&!k.depart)?'parts':'own'}]);applyClock();save();drawClock();
  toast('Side stop at '+tm(Date.now())+'. Clock paused. Type the odometer in the side stop box below. Tap "'+((k.arrive&&!k.depart)?'Back on site':'Back on the road')+'" when you return.')};
 $('#clkOdo').addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.cty!=null){const s=stops()[+t.dataset.cty];if(s){s.t=t.value;applyClock();save();drawClock()}}});
-$('#clkOdo').addEventListener('input',e=>{const t=e.target,k=I.clock=I.clock||{};if(t.dataset.ck){k[t.dataset.ck]=t.value.replace(/[^\d.]/g,'')}else if(t.dataset.cs){const s=stops()[+t.dataset.n];if(s)s[t.dataset.cs]=t.value.replace(/[^\d.]/g,'')}else if(t.id==='clkDel'){k.delLog=t.checked}else return;applyClock();save();drawClock()});
-$('#clkStopT').addEventListener('change',e=>{const t=e.target,s=stops()[+t.dataset.n];if(!s||!t.dataset.cst)return;if(!t.value){if(t.dataset.cst==='b')s.b=null}else{const[h,mi]=t.value.split(':').map(Number),d=new Date(s.a||I.clock.leave||Date.now());d.setHours(h,mi,0,0);if(t.dataset.cst==='b'&&d.getTime()<s.a)d.setDate(d.getDate()+1);s[t.dataset.cst]=d.getTime()}applyClock();save();drawClock()});
+$('#clkOdo').addEventListener('input',e=>{const t=e.target,k=clkCurW();if(t.dataset.ck){k[t.dataset.ck]=t.value.replace(/[^\d.]/g,'')}else if(t.dataset.cs){const s=stops()[+t.dataset.n];if(s)s[t.dataset.cs]=t.value.replace(/[^\d.]/g,'')}else if(t.id==='clkDel'){k.delLog=t.checked}else return;applyClock();save();drawClock()});
+$('#clkStopT').addEventListener('change',e=>{const t=e.target,s=stops()[+t.dataset.n];if(!s||!t.dataset.cst)return;if(!t.value){if(t.dataset.cst==='b')s.b=null}else{const[h,mi]=t.value.split(':').map(Number),d=new Date(s.a||clkCur().leave||Date.now());d.setHours(h,mi,0,0);if(t.dataset.cst==='b'&&d.getTime()<s.a)d.setDate(d.getDate()+1);s[t.dataset.cst]=d.getTime()}applyClock();save();drawClock()});
 $('#clkStopT').addEventListener('click',e=>{const b=e.target.closest('[data-cdel]');if(!b)return;stops().splice(+b.dataset.cdel,1);applyClock();save();drawClock();toast('Side stop removed')});
-$$('[data-clk]').forEach(e=>e.onchange=()=>{I.clock=I.clock||{};const key=e.dataset.clk;if(!e.value){delete I.clock[key]}else{
-  const prev=CLK.slice(0,CLK.findIndex(x=>x[0]===key)).map(x=>I.clock[x[0]]).filter(Boolean).pop(),base=prev?new Date(prev):new Date((I.dateCompleted||today())+'T00:00');
-  const[h,mi]=e.value.split(':').map(Number),d=new Date(base);d.setHours(h,mi,0,0);if(prev&&d.getTime()<prev)d.setDate(d.getDate()+1);I.clock[key]=d.getTime()}
+$$('[data-clk]').forEach(e=>e.onchange=()=>{const k=clkCurW();const key=e.dataset.clk;if(!e.value){delete k[key]}else{
+  const prev=CLK.slice(0,CLK.findIndex(x=>x[0]===key)).map(x=>k[x[0]]).filter(Boolean).pop(),base=prev?new Date(prev):new Date(tripDay(k)+'T00:00');
+  const[h,mi]=e.value.split(':').map(Number),d=new Date(base);d.setHours(h,mi,0,0);if(prev&&d.getTime()<prev)d.setDate(d.getDate()+1);k[key]=d.getTime()}
  applyClock();save();drawClock()});
 setInterval(()=>{if(I.clock&&!I.clock.home&&I.clock.leave)drawClock()},30000);
 /* ---------- blank forms to print ---------- */
@@ -2398,7 +2442,7 @@ const edit=id=>{const f=find(id);if(!f)return;const e=f[1];cancelEdit();editId=i
  if(e.k==='inc'){$('#iAmt').value=e.amt;$('#iDate').value=e.d;$('#iWho').value=e.who||'';$('#iDue').checked=!!e.due;$('#iSave').textContent='Update income';$('#iCancel').hidden=false}
  scrollTo({top:0,behavior:'smooth'})};
 const tile=(a,b,c,cls)=>`<div class="tile ${cls||''}"><small>${a}</small><b>${b}</b>${c?`<div class="muted">${c}</div>`:''}</div>`;
-const tripMap=e=>{let q='';if(e.src==='job'&&/^jm/.test(e.id||'')){const j=jobs().find(x=>x.id===e.id.slice(2));q=j?invPlace(j.inv):''}
+const tripMap=e=>{let q='';if(e.src==='job'&&/^jm/.test(e.id||'')){const j=jobs().find(x=>String(x.id)===e.id.slice(2).split('t')[0]);q=j?invPlace(j.inv):''}
  if(!q&&e.why&&!/^(Job I-|DoorDash \/ side stop)/.test(e.why))q=e.why;return q?' · <a href="'+esc(mapsUrl(q))+'" target="_blank" rel="noopener">📍 map</a>':''};
 const itemHtml=e=>{const auto=(e.src==='job'?' · from invoice':'')+(bizOf(e)==='del'?' · 📦 Delivery':'');
  const [ic,top,sub]=e.k==='mile'?['🚚',fmtMi(e.mi)+' mi · '+esc(e.why||''),'']:e.k==='exp'?['🧾',m(e.amt)+' · '+esc((CAT[e.cat]||CAT.other)[1]),esc(e.who||'')]:['💵',m(e.amt)+(e.due?' billed · <span style="color:#e33326">NOT PAID</span>':' income'),esc(e.who||'')];
@@ -2543,21 +2587,27 @@ $('#bkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
   if(pbn)saveBook();syncNote();refresh();toast(msg)}catch(x){toast('That file is not an Eaton records backup')}};
 
 /* ---------- link to invoices ---------- */
+const jobMi=jid=>[...new Set(Object.values(B).flatMap(b=>Object.keys(b.items)))].filter(id=>['jm','jd'].some(p=>id===p+jid||id.startsWith(p+jid+'t')));
+const handMi=(k,d)=>{const a=n(k.os),b=n(k.oe),t=new Date(d+'T12:00').getTime();if(!a||b<=a)return 0;return r2(Object.values(B).flatMap(x=>Object.values(x.items)).reduce((s,e)=>s+(!e.del&&e.k==='mile'&&e.src!=='job'&&e.d&&bizOf(e)==='hvac'&&n(e.os)&&n(e.oe)>n(e.os)&&Math.abs(new Date(e.d+'T12:00')-t)<1.6*864e5?Math.max(0,Math.min(b,n(e.oe))-Math.max(a,n(e.os))):0),0))};
 const fromJob=(jid,Iv,Cv,total)=>{const d=Iv.dateCompleted||today(),who=[Iv.billTo,Iv.jobName].filter(Boolean).join(' / ');Y(yr(d));
  const up=(id,want)=>{const r=raw(id);if(r&&r.man)return;if(!want){if(r&&!r.del)rm(id);return}
   const ent={...(r&&!r.del?r:{}),...want,id,src:'job'};delete ent.del;
   if(r&&!r.del&&['d','mi','why','amt','who','k','os','oe','biz'].every(k=>String(r[k]??'')===String(ent[k]??'')))return;save(ent)};
- const ck=Iv.clock||{},cst=Array.isArray(ck.stops)?ck.stops:[],odo=n(ck.os)&&n(ck.oe)>n(ck.os)&&Cv.clkMi,side=Math.round(cst.reduce((t,s)=>t+(n(s.oa)&&n(s.ob)>n(s.oa)?n(s.ob)-n(s.oa):0),0)*10)/10;
- up('jm'+jid,n(Cv.miles)>0?{k:'mile',biz:'hvac',d,mi:n(Cv.miles),why:'Job I-'+Iv.no+(who?': '+who:'')+(odo&&side?' (side stops left out)':''),...(odo?{os:String(n(ck.os)),oe:String(n(ck.oe))}:{})}:null);
- up('jd'+jid,side>0&&ck.delLog!==false?{k:'mile',biz:'del',d,mi:side,why:'DoorDash / side stop during job I-'+Iv.no+' trip'}:null);
+ /* one mileage entry per trip, on the day it was driven. Miles already logged by hand with Start / End trip (same odometer range) are left out. */
+ const T=jobTrips(Iv),multi=T.length>1,used=new Set(),one=(id,want)=>{used.add(id);up(id,want)},name='Job I-'+Iv.no+(who?': '+who:'');
+ (T.length?T:[{}]).forEach((k,i)=>{const M=clkMi(k),x=k.tid?'t'+k.tid:'',td=multi||k.d?tripDay(k,Iv):d,odo=M.tot>0&&!!Cv.clkMi,ov=odo?handMi(k,td):0;
+  const all=multi?(Cv.clkMi?M.biz:i?0:n(Cv.miles)):n(Cv.miles),mi=k.logd&&!odo?0:r2(Math.max(0,all-ov));
+  one('jm'+jid+x,mi>0.5||(mi>0&&!ov)?{k:'mile',biz:'hvac',d:td,mi,why:name+(multi?' · trip '+(i+1):'')+(odo&&M.side?' (side stops left out)':'')+(ov?' (rest of the trip logged by hand)':''),...(odo&&!ov?{os:String(n(k.os)),oe:String(n(k.oe))}:multi||ov?{os:'',oe:''}:{})}:null);
+  one('jd'+jid+x,M.side>0&&k.delLog!==false?{k:'mile',biz:'del',d:td,mi:M.side,why:'DoorDash / side stop during job I-'+Iv.no+' trip'}:null)});
+ jobMi(jid).forEach(id=>{const r=raw(id);if(!used.has(id)&&!(r&&r.man))rm(id)});
  up('ji'+jid,(Iv.billTo&&total>0&&!Iv.canceled)?{k:'inc',biz:'hvac',d,amt:r2(total),who:'Invoice I-'+Iv.no+' · '+Iv.billTo}:null)};
-const dropJob=jid=>{rm('jm'+jid);rm('ji'+jid);rm('jd'+jid)};
+const dropJob=jid=>{rm('ji'+jid);jobMi(jid).forEach(id=>rm(id))};
 const refresh=()=>{if(view==='log')renderLog();if(view==='reports')renderRep()};
 Y(cy);Y(cy-1);setBiz(biz);$('#rBiz').value=biz;['#mDate','#eDate','#iDate'].forEach(k=>$(k).value=today());setMode(mode);syncNote();
 const mergeBooks=books=>{let cnt=0;Object.entries(books||{}).forEach(([y,items])=>{if(!/^\d{4}$/.test(y))return;const b=Y(y);Object.values(items||{}).forEach(it=>{if(!it||!it.id||!/^[\w.~:@+-]+$/.test(it.id))return;const cur=b.items[it.id];if(!cur||(it.u||0)>(cur.u||0)){b.items[it.id]=it;b.pend[it.id]=1;cnt++;push(y,it.id)}});keep(y)});return cnt};
  const hvOdo=()=>{let best=0;Object.values(B).forEach(b=>Object.values(b.items).forEach(e=>{if(!e.del&&e.k==='mile'&&bizOf(e)==='hvac')best=Math.max(best,n(e.oe))}));return best};
  const paidIn=(a,b)=>{const ys=[...new Set([a.slice(0,4),b.slice(0,4)])];let t=0,c=0;ys.forEach(y=>live(y).forEach(e=>{if(e.k==='inc'&&!e.due&&e.biz!=='del'&&e.d>a&&e.d<=b){t+=n(e.amt);c++}}));return{t:r2(t),c}};
- return{paidIn,hvOdo,renderLog,renderRep,fromJob,dropJob,mergeBooks,allBooks,after:()=>{try{syncNote();refresh()}catch(e){}}}})();
+ return{handMi,paidIn,hvOdo,renderLog,renderRep,fromJob,dropJob,mergeBooks,allBooks,after:()=>{try{syncNote();refresh()}catch(e){}}}})();
 
 /* ================= DIAGNOSTIC REPORT (MeasureQuick-style, with photos) ================= */
 const DG=(()=>{
@@ -3081,7 +3131,7 @@ const CUST=(()=>{const box=$('#custSug'),inp=$('[data-i="billTo"]');let list=[];
 /* finish job: check it, send it to me, send it to the customer, start the next one */
 const FIN=(()=>{
  const items=()=>{const t=calcI();return[['Customer name',!!I.billTo,'billTo'],['Phone or email',!!(I.phone||I.email),'phone'],['Description of work',!!String(I.desc||'').trim(),'desc'],['Total '+m(t.total),t.total>0,'mats'],['Customer signature',!!(I.sig||(I.strokes&&I.strokes.length)),'sig']]};
- const draw=()=>{const f=I.fin||{};$('#finTitle').textContent='Finish job I-'+(I.no||'')+(I.billTo?' · '+I.billTo:'');
+ const draw=()=>{const f=I.fin||{};$('#finBackBox').hidden=!CLK.some(x=>(I.clock||{})[x[0]])||!!f.cust;$('#finTitle').textContent='Finish job I-'+(I.no||'')+(I.billTo?' · '+I.billTo:'');
   $('#finChk').innerHTML=items().map(([l,ok,k])=>`<li><span>${esc(l)}</span>${ok?'<span class="ok">✓</span>':`<button class="b" type="button" data-fx="${k}">Fix ⚠</button>`}</li>`).join('');
   $('#finMe').textContent=(f.me?'✓ ':'')+'1. Send the PDF to me to review'+(f.me?' (sent '+hmT(f.me)+')':'');
   $('#finMeHint').textContent='The share menu opens. Pick Mail and send it to '+(BIZ()||'yourself')+'. Check it before step 2.';
@@ -3089,6 +3139,7 @@ const FIN=(()=>{
   $('#finDone').classList.toggle('go',!!f.cust);$('#finDoneHint').textContent=f.cust?'The customer has it. Tap Done: I-'+(I.no||'')+' goes to Finished jobs and the screen clears for the next job.':'Already sent it another way? Tap Done anyway. The job is saved and the screen clears for the next job.'};
  const open=()=>{if(view!=='invoice')location.hash='#invoice';draw();if(!$('#dFin').open)$('#dFin').showModal();if(I.fin&&I.fin.cust)setTimeout(()=>{try{$('#finDone').scrollIntoView({block:'center'})}catch(e){}},80)};
  const mark=k=>{I.fin=Object.assign({},I.fin||{},{[k]:Date.now()});save();draw()};
+ $('#finBack').onclick=()=>{$('#dFin').close();I.open=true;save();saveJob();drawClock();toast('Saved. This job stays open for your next trip.')};
  $('#bFin').onclick=open;$('#finClose').onclick=()=>$('#dFin').close();
  $('#finChk').onclick=e=>{const b=e.target.closest('[data-fx]');if(!b)return;const k=b.dataset.fx;$('#dFin').close();
   const el=k==='sig'?$('#sigLock')||$('canvas'):k==='mats'?$('#iMats'):$('[data-i="'+k+'"]');if(el){el.scrollIntoView({block:'center'});try{if(el.focus&&k!=='mats'&&k!=='sig')el.focus()}catch(x){}}};
