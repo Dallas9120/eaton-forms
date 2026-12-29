@@ -846,8 +846,9 @@ a.maplk{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
 
   <fieldset><legend>Written safety program</legend>
     <p class="muted" style="margin-top:0" id="sfProgSt"></p>
-    <div class="qbtns"><button class="b p wide" type="button" id="sfProgPdf">📄 Save safety program PDF</button><button class="b" type="button" id="sfBlank">Blank sign-on sheet PDF</button></div>
-    <details style="margin-top:10px" id="sfAdoptD"><summary class="sum2">Sign the program (once a year)</summary>
+    <div class="qbtns"><button class="b wide" type="button" id="sfSignBtn" style="background:#1a7f37;border-color:#1a7f37;color:#fff">✍ Sign the safety program</button><button class="b p wide" type="button" id="sfProgPdf">📄 Save safety program PDF</button></div>
+    <div id="sfAdoptD" hidden style="margin-top:12px;border:2px solid #1a7f37;border-radius:10px;padding:12px">
+      <p style="margin:0 0 8px;font-weight:800">Sign the written safety program (once a year)</p>
       <div class="g">
         <label class="f">Your name<input id="sfOwn" placeholder="Dallas Eaton"></label>
         <label class="f">Safety training<input id="sfCard" placeholder="OSHA 30-Hour Construction"></label>
@@ -857,12 +858,12 @@ a.maplk{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
       </div>
       <div class="sig on" id="sfOSigBox" style="height:130px;margin-top:8px"><canvas id="sfOSig"></canvas><span class="hint">Your signature</span></div>
       <div class="sigbar"><button class="b" type="button" id="sfOSigClr">Clear signature</button><button class="b p" type="button" id="sfAdopt">✓ Save my signature</button></div>
-      <p class="muted">The PDF prints your name, training and signature on the first page. Sign again each January, or after any injury once you've looked the program over.</p>
-    </details>
+      <p class="muted">The PDF shows the date you signed at the top of page 1, your name and training in section 2, and your signature on the last page. Sign again each January, or after any injury once you've looked the program over.</p>
+    </div>
   </fieldset>
 
   <fieldset><legend>Safety records</legend>
-    <div class="qbtns" style="margin-top:0"><button class="b" type="button" id="sfLogPdf">📄 Records list PDF (for your insurance agent)</button></div>
+    <div class="qbtns" style="margin-top:0"><button class="b" type="button" id="sfLogPdf">📄 Records list PDF (for your insurance agent)</button><button class="b" type="button" id="sfBlank">Blank paper sign-on sheet for a new worker</button></div>
     <ul class="jobs" id="sfList" style="max-height:none"></ul>
   </fieldset>
   <p class="muted">This program was built from OSHA and Kentucky OSH guidance for a small HVAC shop. It is not legal advice. Ask your insurance agent what they want to see, and Kentucky's free, confidential safety consultation (kysafe.ky.gov) can look it over with no fines.</p>
@@ -3311,7 +3312,7 @@ const SF=(()=>{
   const dn=wkDone(today()),wi=Math.min(51,Math.max(0,isoWk(today())-1));
   $('#sfDue').innerHTML=dn?`<p class="muted" style="margin:10px 0 0">✓ This week's safety meeting is done (${esc(dn.topic)}, ${fd(dn.d)}).</p>`:`<div style="border:2px solid #e8912d;background:#fff7ec;border-radius:10px;padding:10px 14px;margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>This week's safety meeting is due.</b><br><span class="muted">Week ${wi+1}: ${esc(WK[wi][0])}</span></div><button class="b p" type="button" data-sfo="wk">Start it</button></div>`;
   $('#sfTiles').innerHTML=`<div class="tile"><small>Weekly meetings ${y}</small><b>${yr.filter(e=>e.k==='wk').length}</b></div><div class="tile"><small>Sign-ons ${y}</small><b>${yr.filter(e=>e.k==='on').length}</b></div><div class="tile"><small>Briefings ${y}</small><b>${yr.filter(e=>e.k==='talk').length}</b></div><div class="tile"><small>Injuries ${y}</small><b>${yr.filter(e=>e.k==='inc'&&e.ik==='inj').length}</b></div><div class="tile net"><small>Days since injury</small><b>${days==null?'None logged':days}</b></div>`;
-  $('#sfProgSt').innerHTML=a.adDate?`Signed by <b>${esc(OWN())}</b> on ${fd(a.adDate)}.${a.adDate.slice(0,4)<y?' <b style="color:#c62828">Sign it again for '+y+'.</b>':''}`:'Not signed yet. Open "Sign the program" below and sign it once, then save the PDF for your insurance agent.';
+  $('#sfProgSt').innerHTML=a.adDate?`Signed by <b>${esc(OWN())}</b> on ${fd(a.adDate)}.${a.adDate.slice(0,4)<y?' <b style="color:#c62828">Sign it again for '+y+'.</b>':''}`:'Not signed yet. Tap the green "Sign the safety program" button and sign it once, then save the PDF for your insurance agent.';
   $('#sfOwn').value=a.own||'';$('#sfCard').value=a.card||'';$('#sfCardYr').value=a.cardYr||'';$('#sfLic').value=a.lic||'';if(!$('#sfAdDate').value)$('#sfAdDate').value=today();
   const S=L.slice().sort((p,q)=>(q.d||'').localeCompare(p.d||'')||(q.u||0)-(p.u||0));
   $('#sfList').innerHTML=S.length?S.map(e=>{const ic=e.k==='wk'?'📅':e.k==='on'?'👷':e.k==='talk'?'🗣':'🩹',top=e.k==='on'?esc(e.name)+(e.agency?' · '+esc(e.agency):''):e.k==='wk'?'Weekly meeting'+(e.kel?' (with Kelly)':'')+' · '+esc(e.topic):e.k==='talk'?'Daily briefing'+(e.wt?' · '+esc(WTN[e.wt]):'')+(e.kel?' (with Kelly)':'')+' · '+esc(e.topic):esc(IK[e.ik]||'Incident')+(e.name?': '+esc(e.name):''),sub=[fd(e.d),KIND[e.k],e.job].filter(Boolean).map(esc).join(' · ');
@@ -3454,7 +3455,8 @@ const SF=(()=>{
  $('#sfIncSave').onclick=()=>{const what=$('#sfIWhat').value.trim();if(!what){toast('Write what happened first');$('#sfIWhat').focus();return}
   const e={id:'sf'+Date.now(),k:'inc',ik:($('input[name=sfik]:checked')||{}).value||'inj',d:$('#sfIDate').value||today(),t:$('#sfITime').value,name:$('#sfIName').value.trim(),agency:$('#sfIAg').value.trim(),job:$('#sfIJob').value.trim(),what,inj:$('#sfIInj').value.trim(),care:($('input[name=sfic]:checked')||{}).value||'none',fix:$('#sfIFix').value.trim(),agT:$('#sfIAgT').checked,osh:$('#sfIOsh').checked,u:Date.now()};
   add(e);toast(e.care==='hosp'&&!e.osh?'Saved. A hospital stay must be reported to Kentucky OSH within 24 hours.':e.agency&&!e.agT?'Saved. Call the agency today.':'Report saved')};
- $('#sfAdopt').onclick=()=>{const a=P();if(!padOwn.has()&&!a.osig){toast('Sign in the box first');return}a.own=$('#sfOwn').value.trim();a.card=$('#sfCard').value.trim();a.cardYr=$('#sfCardYr').value.trim();a.lic=$('#sfLic').value.trim();a.adDate=$('#sfAdDate').value||today();if(padOwn.has())a.osig=padOwn.png();a.setU=Date.now();sv();padOwn.clear();$('#sfAdoptD').open=false;draw();toast('Program signed. Tap "Save safety program PDF" for a copy.')};
+ $('#sfAdopt').onclick=()=>{const a=P();if(!padOwn.has()&&!a.osig){toast('Sign in the box first');return}a.own=$('#sfOwn').value.trim();a.card=$('#sfCard').value.trim();a.cardYr=$('#sfCardYr').value.trim();a.lic=$('#sfLic').value.trim();a.adDate=$('#sfAdDate').value||today();if(padOwn.has())a.osig=padOwn.png();a.setU=Date.now();sv();padOwn.clear();$('#sfAdoptD').hidden=true;$('#sfSignBtn').hidden=false;draw();toast('Program signed. Tap "Save safety program PDF" for a copy.')};
+ $('#sfSignBtn').onclick=()=>{$('#sfAdoptD').hidden=false;$('#sfSignBtn').hidden=true;requestAnimationFrame(padOwn.size);$('#sfAdoptD').scrollIntoView({behavior:'smooth',block:'start'})};
  $('#sfProgPdf').onclick=progPdf;$('#sfLogPdf').onclick=logPdf;
  $('#sfBlank').onclick=()=>{if(!window.jspdf)return toast('PDF tool still loading. Try again in a moment.');out(onPdf({},true),'Blank safety sign-on sheet.pdf')};
  return{draw}})();
