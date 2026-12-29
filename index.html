@@ -223,7 +223,7 @@ a.maplk{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
       <div class="g"><label class="f">Odometer leaving shop<input class="num" inputmode="decimal" data-ck="os"></label><label class="f">Odometer back at shop<input class="num" inputmode="decimal" data-ck="oe"></label></div>
       <div id="clkStops"></div>
       <p id="clkMi" style="margin:6px 0 0;font-weight:700"></p>
-      <label class="chip" id="clkDelBox" hidden style="margin-top:6px"><input type="checkbox" id="clkDel">Log side-stop miles under Delivery</label>
+      <label class="chip" id="clkDelBox" hidden style="margin-top:6px"><input type="checkbox" id="clkDel">This was a delivery stop (log its miles under Delivery)</label>
     </div>
     <details id="clkFix" style="margin-top:6px"><summary class="muted">Fix or type times</summary>
       <div class="g" style="margin-top:6px"><label class="f">Date of this trip<input type="date" id="clkDate"></label><label class="f">Trip miles, if you have no odometer<input class="num" inputmode="decimal" data-ck="mi"></label></div>
@@ -1954,7 +1954,7 @@ const drawClock=()=>{const k=clkCur(),i=CLK.findIndex(x=>!k[x[0]]),b=$('#clkBtn'
  const m=clkMi();$('#clkMi').textContent=m.tot?'Job miles: '+m.biz+(m.side?' ('+m.tot+' on the odometer − '+m.side+' side-stop miles)':'')+(m.bad?' · Fill in both side-stop odometers':''):(m.biz?'Job miles: '+m.biz+' (typed)':st.length&&m.side?'Side-stop miles: '+m.side:n(k.oe)&&!n(k.os)?'Type the odometer leaving the shop to get the miles.':'');
  try{if(m.tot&&BK.handMi(k,tripDay(k)))$('#clkMi').textContent+=' · Already in Miles + expenses, so they are not logged twice'}catch(e){}
  try{const lo=BK.hvOdo();$('[data-ck="os"]').placeholder=lo?'last logged '+lo:''}catch(e){}
- $('#clkDelBox').hidden=!m.side;$('#clkDel').checked=k.delLog!==false;
+ $('#clkDelBox').hidden=!m.side;$('#clkDel').checked=k.delLog===true;
  const c=clkH(),now=Date.now(),parts=CLK.filter(x=>k[x[0]]).map(x=>x[2]+' '+tm(k[x[0]])).concat(st.length?[st.length+' side stop'+(st.length>1?'s':'')+' '+hm(paused(0,now)/36e5)]:[]);
  const dv=a=>hm(Math.max(0,now-a-paused(a,now))/36e5);let live='';if(ps)live='Side stop '+hm((now-ps.a)/36e5)+' (clock paused)';else if(k.leave&&!k.arrive)live='Driving '+dv(k.leave);else if(k.arrive&&!k.depart)live='On site '+hm((now-k.arrive)/36e5);else if(k.depart&&!k.home)live='Driving back '+dv(k.depart);
  const tot=k.home?'Drive '+hm(c.out+c.back)+' (unbilled) · On site '+hm(c.site):k.depart?'Drive out '+hm(c.out)+' · On site '+hm(c.site):'';
@@ -2598,7 +2598,7 @@ const fromJob=(jid,Iv,Cv,total)=>{const d=Iv.dateCompleted||today(),who=[Iv.bill
  (T.length?T:[{}]).forEach((k,i)=>{const M=clkMi(k),x=k.tid?'t'+k.tid:'',td=multi||k.d?tripDay(k,Iv):d,odo=M.tot>0&&!!Cv.clkMi,ov=odo?handMi(k,td):0;
   const all=multi?(Cv.clkMi?M.biz:i?0:n(Cv.miles)):n(Cv.miles),mi=k.logd&&!odo?0:r2(Math.max(0,all-ov));
   one('jm'+jid+x,mi>0.5||(mi>0&&!ov)?{k:'mile',biz:'hvac',d:td,mi,why:name+(multi?' · trip '+(i+1):'')+(odo&&M.side?' (side stops left out)':'')+(ov?' (rest of the trip logged by hand)':''),...(odo&&!ov?{os:String(n(k.os)),oe:String(n(k.oe))}:multi||ov?{os:'',oe:''}:{})}:null);
-  one('jd'+jid+x,M.side>0&&k.delLog!==false?{k:'mile',biz:'del',d:td,mi:M.side,why:'DoorDash / side stop during job I-'+Iv.no+' trip'}:null)});
+  one('jd'+jid+x,M.side>0&&k.delLog===true?{k:'mile',biz:'del',d:td,mi:M.side,why:'DoorDash / side stop during job I-'+Iv.no+' trip'}:null)});
  jobMi(jid).forEach(id=>{const r=raw(id);if(!used.has(id)&&!(r&&r.man))rm(id)});
  up('ji'+jid,(Iv.billTo&&total>0&&!Iv.canceled)?{k:'inc',biz:'hvac',d,amt:r2(total),who:'Invoice I-'+Iv.no+' · '+Iv.billTo}:null)};
 const dropJob=jid=>{rm('ji'+jid);jobMi(jid).forEach(id=>rm(id))};
