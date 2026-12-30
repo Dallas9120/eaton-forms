@@ -214,6 +214,8 @@ a.maplk{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
   <div id="cxlBan" hidden><span id="cxlBanT"></span><button class="b" type="button" id="cxlBanRe">Reopen job</button></div>
   <div class="bar"><div><h2>Job invoice</h2><span class="muted" id="savedNote">Draft saves on this device as you type.</span></div>
     <label class="f" style="width:140px">Invoice # (I-)<input data-i="no" class="num" inputmode="numeric"></label></div>
+  <div class="chips" style="margin:0 0 10px"><label class="chip"><input type="checkbox" data-i="est" id="estOn">This is an estimate (not a bill yet)</label></div>
+  <p id="estBan" hidden style="background:#fff7ec;border:2px solid #e8912d;border-radius:8px;padding:10px 12px;margin:0 0 10px;font-weight:700;color:#1f3864">ESTIMATE. The PDF, text and email say Estimate and carry your deposit terms. Nothing counts as income until the customer approves and the job is finished.</p>
   <div class="chips" style="margin:0 0 10px"><button class="b p" id="bAppt" type="button">Start invoice from appointment</button><button class="b" id="bBlank" type="button">Print blank forms</button></div>
   <fieldset id="clkBox"><legend id="clkLeg">Job clock</legend>
     <div class="chips" style="align-items:center"><button class="b p" id="clkBtn" type="button" style="font-size:1.1em;padding:14px 18px">🚚 Leave for job</button><button class="b" id="clkSide" type="button" hidden>⏸ Side stop / parts run</button><button class="b" id="clkNew" type="button" hidden>＋ New trip</button><button class="b" id="clkUndo" type="button">Undo</button><button class="b" id="clkTxt" type="button" hidden>📱 Text Kelly</button></div>
@@ -344,8 +346,23 @@ a.maplk{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
     <div class="tot" id="iTot"></div>
   </fieldset>
 
+  <fieldset id="estBox" hidden><legend id="estLeg">Deposit</legend>
+    <div id="estA">
+      <div class="g"><label class="f">Deposit to ask for<input class="num" inputmode="decimal" data-i="depAmt" id="depAmt"></label><label class="f">Balance due on completion<input class="num" readonly tabindex="-1" id="depBal"></label></div>
+      <p class="muted" id="depWhy" style="margin:6px 0 0"></p>
+      <label class="chip" style="margin-top:8px"><input type="checkbox" data-i="depNo">No deposit (small repair, paid before I leave)</label>
+      <p style="margin:10px 0 0"><b>On the estimate:</b> <span id="depTxt"></span></p>
+      <p style="margin:12px 0 0"><button class="b p" id="estOk" type="button" style="width:100%;font-size:17px;min-height:52px">✓ Customer approved: turn into invoice</button></p>
+    </div>
+    <div id="estB">
+      <div class="g"><label class="f">Deposit received<input class="num" inputmode="decimal" data-i="depGot"></label><label class="f">Date received<input type="date" data-i="depDate"></label></div>
+      <p style="margin:8px 0 0"><button class="b p" id="depGotB" type="button" hidden></button></p>
+      <p class="muted" id="depLeft" style="margin:6px 0 0"></p>
+    </div>
+  </fieldset>
+
   <fieldset><legend>Sign-off</legend>
-    <p class="ack">I hereby acknowledge the satisfactory completion of the above described work.</p>
+    <p class="ack" id="ackT">I hereby acknowledge the satisfactory completion of the above described work.</p>
     <div class="sig" id="sigBox"><canvas id="sig"></canvas><span class="hint" id="sigHint">Customer signs here with a finger</span><button class="lock" id="sigLock" type="button"><span id="sigLockTxt">Tap to sign</span></button></div>
     <div class="sigbar"><button class="b" id="sigUndo" type="button">↶ Undo stroke</button><button class="b" id="sigClear" type="button">Clear signature</button><button class="b p" id="sigDone" type="button" hidden>Done signing</button></div>
     <div class="g" style="margin-top:10px">
@@ -1530,6 +1547,12 @@ const CASHM=['Cash','Check','Zelle'];
 const cashDisc=svc=>{if(!I.cashOn||!CASHM.includes(I.payM)||I.pm||I.bid||I.jobClass==='Com'||String(set0.feeIn)!=='1')return 0;const c=n(set0.cardPct)/100,dn=v=>Math.round((v*(1-c)-.3)/5)*5,dd=v=>v>0?Math.max(0,v-dn(v)):0;let t=dd(svc);(I.mats||[]).forEach(r=>{if(n(r.fr)&&!r.sv&&n(r.p)>0)t+=n(r.q)*dd(n(r.p))});return Math.round(t*100)/100};
 const calcI=()=>{const mat=I.mats.reduce((s,r)=>s+n(r.q)*n(r.p),0),tmat=I.mats.reduce((s,r)=>s+(r.cp?0:n(r.q)*Math.max(0,n(r.p)-(n(r.fr)&&r.lp!=null&&r.lp!==''?n(r.lp):0))),0),svc=svcAmt(),mech=I.pm||I.bid?0:mechBill()*n(I.mechRate),help=I.pm||I.bid?0:n(I.helpHrs)*n(I.helpRate),ot=I.pm||I.bid?0:Math.round(n(I.otHrs)*n(I.mechRate)*1.5*100)/100,lab=mech+help+ot,
  tax=I.jobClass==='Com'?Math.round((tmat+(I.taxLabor?lab+svc:0))*n(I.taxRate))/100:0;const bal=bidBal();const cd=cashDisc(svc);return{mat,svc,mech,help,ot,lab,tax,bal,cd,total:mat+svc+lab+tax+bal-cd}};
+/* estimates (Dallas 12/30): I.est on = estimate, deposit terms printed. Suggested deposit = your parts cost with tax (rounded up to $25) or half the job, whichever is more. The customer only ever sees the deposit amount. */
+const depSug=()=>{const t=calcI().total;if(!(t>0))return{v:0,parts:0,half:0};const c=calcC(),parts=Math.ceil(Math.round((c.mc+c.oc)*100)/2500)*25,half=Math.ceil(Math.round(t*50)/500)*5;return{v:Math.min(t,Math.max(half,parts)),parts,half}};
+const depDue=()=>!I.est||I.depNo?0:n(I.depAmt)>0?Math.min(n(I.depAmt),calcI().total):depSug().v;
+const depTxt=()=>depDue()?'A deposit of '+m(depDue())+' is due on approval to order materials and schedule the work. It is applied to your total. The balance is due on the day of completion.':'Payment is due on the day of completion.';
+const payNow=()=>I.est?(depDue()||calcI().total):Math.max(0,calcI().total-n(I.depGot));
+const docNo=()=>(I.est?'Estimate E-':'Invoice I-')+I.no;
 const calcC=()=>{const ma=C.mats.reduce((s,r)=>s+n(r.q)*n(r.p),0),mc=C.mats.reduce((s,r)=>s+n(r.q)*taxed(n(r.c)),0),
  oa=C.out.reduce((s,r)=>s+n(r.a),0),oc=C.out.reduce((s,r)=>s+n(r.c),0),hrs=C.lab.reduce((s,r)=>s+n(r.h),0),
  la=C.lab.reduce((s,r)=>s+n(r.h)*n(r.r),0),mult={RT:1,OT:1.5,DT:2}[C.rt]||1,bp=n(set0.pay)*mult*(1+n(set0.burden)/100),
@@ -1565,10 +1588,15 @@ const tl=(rows)=>rows.map(([a,b,c])=>`<span class="${c||''}">${esc(a)}</span><sp
 const tgt=(pr,chg)=>{if(!chg)return '';const pc=pr/chg*100,lo=n(set0.tLo),hi=n(set0.tHi),need=(chg-pr)/(1-lo/100);
  const [col,msg]=pc<lo?['var(--red)','Below your '+lo+'–'+hi+'% target. To hit '+lo+'%, this job needed to bring in '+m(need)+' (+'+m(need-chg)+').']:pc>hi?['#1a7f37','Above your '+lo+'–'+hi+'% target.']:['#1a7f37','On target ('+lo+'–'+hi+'%).'];
  return `<p style="text-align:right;font-weight:800;margin:4px 0 0;color:${col}">${msg}</p>`};
+const drawEst=()=>{const on=!!I.est,t=calcI().total,s=depSug(),d=depDue();$('#estBan').hidden=!on;$('#payBox').hidden=on;$('#estBox').hidden=!(on||I.wasEst||n(I.depGot));$('#estA').hidden=!on;$('#estB').hidden=on;$('#vInv h2').textContent=on?'Estimate':'Job invoice';
+ $('#ackT').textContent=on?'I approve this estimate and the payment terms on it.':'I hereby acknowledge the satisfactory completion of the above described work.';$('#estLeg').textContent=on?'Deposit':'Deposit received';
+ $('#depAmt').placeholder=I.depNo?'none':s.v?s.v.toFixed(2):'0.00';$('#depAmt').disabled=!!I.depNo;$('#depBal').value=m(t-d);$('#depTxt').textContent=depTxt();
+ $('#depWhy').textContent=I.depNo?'No deposit on this one.':!s.v?'Add the prices above and the deposit fills in.':'Suggested: '+m(s.v)+(s.parts>s.half?', to cover your parts with tax.':', half the job.')+(s.parts?'':' No part costs are entered, so check that half covers your materials.')+' Type over it to change it. Clear it to go back to the suggestion.'+(n(I.depAmt)&&s.parts>d?' Careful: '+m(d)+' does not cover your parts (about '+m(s.parts)+').':'');
+ const g=$('#depGotB');g.hidden=!n(I.depAsk)||!!n(I.depGot);g.textContent='Got the '+m(I.depAsk)+' deposit today';$('#depLeft').textContent=n(I.depGot)?'The invoice shows '+m(I.depGot)+' received and '+m(payNow())+' due.':'Order materials and set the date after you have the deposit.'};
 const totals=()=>{try{drawVis()}catch(e){}const t=calcI();{const ih=inclH(),e=$('#inclNote');e.textContent=ih?'Type total time on site. The first '+ih+' h is included in the service call'+(n(I.mechHrs)?', so '+mechBill()+' h is billed.':'.'):n(I.svcPrice)?'Service call is diagnosis only, so every mechanic hour is billed.':'No service call price, so every mechanic hour is billed.'}
  $('#pmNote').hidden=!I.pm;$('#svDiagNote').hidden=!svDiag()||!!I.pm||!!I.bid;$('#bidBox').hidden=!I.bid;{const cp=custPM();$('#custPMNote').textContent=cp?'Saved PM price for '+I.billTo+': '+m(n(cp))+' per visit (used automatically when you add a seasonal PM).':'Select customer with a special price? Type it on the PM line, then tap Remember.'}$('#pmBox').hidden=!I.pm;$('#apprBox').hidden=!I.fromPm;{const com=I.jobClass==='Com';$('#bFlat').textContent=I.pm?'+ Add PM item':com?'+ Add part from price book':'+ Add flat-rate repair'}
  $('#oMech').value=m(t.mech);$('#oHelp').value=m(t.help);$('#oOt').value=m(t.ot);$('#oOtRate').value=m(n(I.mechRate)*1.5);
- $('#iTot').innerHTML=tl([...(I.bid?[['Contract total',m(I.bidTotal)],['Less payments received','−'+m(I.bidPaid)],['Balance on contract',m(t.bal)]]:[]),['Total materials'+(I.bid?' / extras':''),m(t.mat)],['Service call',m(t.svc)],['Total labor',m(t.lab)],...(I.jobClass==='Com'?[['Tax ('+n(I.taxRate)+'%'+(I.taxLabor?' on all':' on parts')+')',m(t.tax)]]:[]),...(t.cd?[['Cash/check discount (card fee out)','−'+m(t.cd)]]:[]),['Total',m(t.total),'big']]);
+ $('#iTot').innerHTML=tl([...(I.bid?[['Contract total',m(I.bidTotal)],['Less payments received','−'+m(I.bidPaid)],['Balance on contract',m(t.bal)]]:[]),['Total materials'+(I.bid?' / extras':''),m(t.mat)],['Service call',m(t.svc)],['Total labor',m(t.lab)],...(I.jobClass==='Com'?[['Tax ('+n(I.taxRate)+'%'+(I.taxLabor?' on all':' on parts')+')',m(t.tax)]]:[]),...(t.cd?[['Cash/check discount (card fee out)','−'+m(t.cd)]]:[]),[I.est?'Estimate total':'Total',m(t.total),'big'],...(I.est?(depDue()?[['Deposit due on approval',m(depDue())],['Balance due on completion',m(t.total-depDue())]]:[]):n(I.depGot)?[['Less deposit received','−'+m(I.depGot)],['Balance due',m(payNow()),'big']]:[])]);setTimeout(drawEst);
  $('#taxNote').textContent=I.jobClass==='Com'?'Commercial job: parts are taxed.':'Residential job (real property repair in KY): no sales tax. Tax settings below apply to commercial jobs only.';
  {const fh=I.mats.reduce((a,r)=>a+n(r.fr),0);const lo=fh&&!n(I.mechHrs)&&!n(I.helpHrs)&&!n(I.otHrs)&&!totals.labOpen;$('#labRows').hidden=!!lo||!!I.pm||!!I.bid;$('#labMore').hidden=!lo||!!I.pm||!!I.bid;const w=$('#labWarn');w.hidden=!(fh&&n(I.mechHrs));if(!w.hidden)w.textContent='Your flat-rate repair already includes '+fh+' h of labor in its price. Mechanics hours here charge labor again. Clear them unless this is extra work beyond the flat-rate repair.'}
  const c=calcC();
@@ -1721,10 +1749,10 @@ const isOpenJob=x=>!!(x&&x.inv&&x.inv.open);
 const openBadge=()=>{try{const k=jobs().filter(isOpenJob).length;$('#bJobs').textContent='Saved jobs'+(k?' ('+k+' open)':'')}catch(e){}};
 const isCxl=x=>!!(x&&x.inv&&x.inv.canceled);
 const cxlDay=c=>{try{return new Date(c.at).toLocaleDateString('en-US')}catch(e){return''}};
-const jobRow=(x,i)=>isCxl(x)?`<li class="cxl"><div><b><span class="tag">${x.inv.no?'VOID':'CANCELED'}</span>${x.inv.no?'I-'+esc(x.inv.no):'No # used'} ${esc(x.inv.billTo||'(no name)')}</b><small>Canceled ${esc(cxlDay(x.inv.canceled))}${x.inv.canceled.why?' · '+esc(x.inv.canceled.why):''} · not billed</small></div><button class="b" data-open="${i}">Open</button><button class="b" data-reopen="${i}">Reopen</button></li>`:`<li class="${isOpenJob(x)?'open':''}"><div><b>${isOpenJob(x)?'<span class="tag">OPEN</span>':''}${x.inv.no?'I-'+esc(x.inv.no):'No # yet'} ${esc(x.inv.billTo||'(no name)')}</b><small>${x.inv.calId&&isOpenJob(x)?'📅 ':''}${esc(x.inv.jobName||'')}${isOpenJob(x)&&x.inv.datePromised?' · planned '+esc(fmtD(x.inv.datePromised)):''} · ${m(x.total)} · saved ${esc(new Date(x.at).toLocaleString())}</small></div><button class="b" data-open="${i}">Open</button>${isOpenJob(x)?`<button class="b" data-done="${i}">✓ Finished</button><button class="b" data-cxl="${i}">✕ Cancel job</button>`:''}<button class="x" data-rm="${i}" aria-label="Delete">×</button></li>`;
+const jobRow=(x,i)=>isCxl(x)?`<li class="cxl"><div><b><span class="tag">${x.inv.no?'VOID':'CANCELED'}</span>${x.inv.no?'I-'+esc(x.inv.no):'No # used'} ${esc(x.inv.billTo||'(no name)')}</b><small>Canceled ${esc(cxlDay(x.inv.canceled))}${x.inv.canceled.why?' · '+esc(x.inv.canceled.why):''} · not billed</small></div><button class="b" data-open="${i}">Open</button><button class="b" data-reopen="${i}">Reopen</button></li>`:`<li class="${isOpenJob(x)?'open':''}"><div><b>${x.inv.est?'<span class="tag">ESTIMATE</span>':isOpenJob(x)?'<span class="tag">OPEN</span>':''}${x.inv.no?(x.inv.est?'E-':'I-')+esc(x.inv.no):'No # yet'} ${esc(x.inv.billTo||'(no name)')}</b><small>${x.inv.calId&&isOpenJob(x)?'📅 ':''}${esc(x.inv.jobName||'')}${isOpenJob(x)&&x.inv.datePromised?' · planned '+esc(fmtD(x.inv.datePromised)):''} · ${m(x.total)} · saved ${esc(new Date(x.at).toLocaleString())}</small></div><button class="b" data-open="${i}">Open</button>${isOpenJob(x)?`${x.inv.est?'':`<button class="b" data-done="${i}">✓ Finished</button>`}<button class="b" data-cxl="${i}">✕ Cancel job</button>`:''}<button class="x" data-rm="${i}" aria-label="Delete">×</button></li>`;
 const listJobs=()=>{const j=jobs(),op=j.map((x,i)=>[x,i]).filter(([x])=>isOpenJob(x)),dn=j.map((x,i)=>[x,i]).filter(([x])=>!isOpenJob(x)&&!isCxl(x)),cx=j.map((x,i)=>[x,i]).filter(([x])=>isCxl(x));openBadge();
  $('#jobList').innerHTML=j.length?(op.length?'<li class="jh">Open jobs (not finished yet)</li>'+op.map(([x,i])=>jobRow(x,i)).join('')+(dn.length?'<li class="jh">Finished</li>':''):'')+dn.map(([x,i])=>jobRow(x,i)).join('')+(cx.length?'<li class="jh">Canceled (not billed)</li>'+cx.map(([x,i])=>jobRow(x,i)).join(''):''):'<li class="muted">No saved jobs yet.</li>'};
-const markDone=(id,on)=>{const j=jobs(),x=j.find(v=>v.id===id);if(!x)return;x.inv.open=!on;if(on)x.inv.doneAt=Date.now();else delete x.inv.doneAt;x.at=Date.now();store.set('erh.jobs',j);try{SAFE.job(x)}catch(e){}if(draft.id===id){I.open=!on;if(on)I.doneAt=x.inv.doneAt;else delete I.doneAt;save()}listJobs()};
+const markDone=(id,on)=>{const j=jobs(),x=j.find(v=>v.id===id);if(!x)return;x.inv.open=!on;if(on)x.inv.doneAt=Date.now();else delete x.inv.doneAt;x.at=Date.now();store.set('erh.jobs',j);try{SAFE.job(x)}catch(e){}if(x.inv.wasEst)try{BK.fromJob(x.id,x.inv,x.cost||blankCost(),n(x.total))}catch(e){}if(draft.id===id){I.open=!on;if(on)I.doneAt=x.inv.doneAt;else delete I.doneAt;save()}listJobs()};
 const setCxl=(id,why)=>{const j=jobs(),x=j.find(v=>v.id===id);if(!x)return;const on=why!=null;
  if(on){x.inv.canceled={at:Date.now(),why:String(why||'Customer canceled')};x.inv.wasOpen=!!x.inv.open;x.inv.open=false}else{x.inv.open=x.inv.wasOpen!==false;delete x.inv.canceled;delete x.inv.wasOpen}
  x.at=Date.now();store.set('erh.jobs',j);try{SAFE.job(x)}catch(e){}try{BK.fromJob(x.id,x.inv,x.cost||blankCost(),on?0:n(x.total))}catch(e){}
@@ -2061,11 +2089,11 @@ const navyBar=(d,x,y,w,h)=>{d.setFillColor(...NAVY);d.setDrawColor(...NAVY);d.re
 const watermark=(d,noNum)=>{const N=d.getNumberOfPages(),vd=!noNum&&I&&I.canceled;for(let i=1;i<=N;i++){d.setPage(i);if(!noNum&&I&&I.payM&&!I.canceled&&i===1){try{d.saveGraphicsState();d.setGState(new d.GState({opacity:.2}));d.setFont('helvetica','bold');d.setFontSize(120);d.setTextColor(0,128,60);d.text('PAID',306,470,{align:'center',angle:30});d.restoreGraphicsState();d.setTextColor(0)}catch(e){}}if(vd){try{d.saveGraphicsState();d.setGState(new d.GState({opacity:.25}));d.setFont('helvetica','bold');d.setFontSize(110);d.setTextColor(198,40,40);d.text(I.no?'VOID':'CANCELED',306,470,{align:'center',angle:30});d.restoreGraphicsState();d.setFont('helvetica','bold');d.setFontSize(9);d.setTextColor(198,40,40);d.text('Canceled '+cxlDay(I.canceled)+(I.canceled.why?': '+I.canceled.why:'')+'. Not billed.',306,770,{align:'center'});d.setTextColor(0)}catch(e){}}try{d.saveGraphicsState();d.setGState(new d.GState({opacity:.07}));d.addImage(WM,'PNG',156,246,300,300);d.restoreGraphicsState()}catch(e){}
  if(!noNum){d.setFont('helvetica','normal');d.setFontSize(7.5);d.setTextColor(120);d.text('Page '+i+' of '+N,576,778,{align:'right'});d.setTextColor(0)}}return d};
 const fee=(t,p,f)=>Math.round((t*(1+p)+f)*100)/100;
-function pdfInvoice(o={},I=o.blank?blankPrintInv():curI()){const{jsPDF}=window.jspdf,B=!!o.blank,d=o.d||new jsPDF({unit:'pt',format:'letter',compress:true}),t=B?{svc:0,lab:0,mat:0,tax:0,total:0,mech:0,ot:0,help:0}:calcI(),L=36,R=576,W=R-L,M=v=>B?'':m(v),inclH_=()=>B?0:inclH();if(o.d)d.addPage();
+function pdfInvoice(o={},I=o.blank?blankPrintInv():curI()){const{jsPDF}=window.jspdf,B=!!o.blank,d=o.d||new jsPDF({unit:'pt',format:'letter',compress:true}),t=B?{svc:0,lab:0,mat:0,tax:0,total:0,mech:0,ot:0,help:0}:calcI(),L=36,R=576,W=R-L,M=v=>B?'':m(v),inclH_=()=>B?0:inclH(),E=!!I.est&&!B,dep=E?depDue():0,got=B||E?0:n(I.depGot),pay=B?0:payNow();if(o.d)d.addPage();
  const lab=(s,x,y)=>{d.setFont('helvetica','bold');d.setFontSize(6.5);d.setTextColor(...NAVY);d.text(s.toUpperCase(),x+3,y+8);d.setTextColor(0)};
  const val=(s,x,y,w,sz)=>{d.setFont('helvetica','normal');d.setFontSize(sz||10);d.text(d.splitTextToSize(String(s||''),w-6)[0]||'',x+3,y+20)};
  const cell=(x,y,w,h,l,v)=>{d.rect(x,y,w,h);lab(l,x,y);val(v,x,y,w)};
- brand(d,'JOB INVOICE','Invoice #: I-'+(I.no||(B?'__________':'')));d.setFontSize(9);d.setTextColor(...NAVY);d.text('Due Upon Receipt',R,76,{align:'right'});d.setTextColor(0);
+ brand(d,E?'ESTIMATE':'JOB INVOICE',(E?'Estimate #: E-':'Invoice #: I-')+(I.no||(B?'__________':'')));d.setFontSize(9);d.setTextColor(...NAVY);d.text(E?'Price good for 30 days':'Due Upon Receipt',R,76,{align:'right'});d.setTextColor(0);
  let y=106;const bw=W/4;[["Customer's order no.",I.custOrder],['Date ordered',fmtD(I.dateOrdered)],['Order taken by',I.takenBy],['Date promised',fmtD(I.datePromised)+(I.ampm?' '+I.ampm:'')]].forEach(([a,b],i)=>cell(L+i*bw,y,bw,26,a,b));
  y+=32;const sp=400;[['Bill to',I.billTo,'Phone',I.phone],['Address',I.address,'Mechanic',I.mechanic],['City',I.city,'Helper',I.helper]].forEach(([a,b,c,e])=>{cell(L,y,sp-L,26,a,b);cell(sp,y,R-sp,26,c,e);y+=26});
  cell(L,y,430-L,26,'Job name and location',I.jobName);d.rect(430,y,R-430,52);
@@ -2074,41 +2102,42 @@ function pdfInvoice(o={},I=o.blank?blankPrintInv():curI()){const{jsPDF}=window.j
  y+=26;d.rect(L,y,430-L,26);lab('Description of work',L,y);
  d.setFont('helvetica','normal');d.setFontSize(9.5);const dl=d.splitTextToSize(I.desc||'',W-8);const dh=Math.max(52,26+8+dl.length*12);
  d.rect(L,y+26,W,dh-26);d.text(dl,L+4,y+38);y+=dh+8;
- const cq=L+46,cp=440,ca=508;const head=()=>{navyBar(d,L,y,W,17);d.setFontSize(7.5);d.text('QUANT.',L+4,y+11.5);d.text('DESCRIPTION OF MATERIAL USED',(cq+cp)/2,y+11.5,{align:'center'});d.text('PRICE',(cp+ca)/2,y+11.5,{align:'center'});d.text('AMOUNT',(ca+R)/2,y+11.5,{align:'center'});d.setTextColor(0);d.setFont('helvetica','normal');y+=17};
+ const cq=L+46,cp=440,ca=508;const head=()=>{navyBar(d,L,y,W,17);d.setFontSize(7.5);d.text('QUANT.',L+4,y+11.5);d.text(E?'DESCRIPTION OF WORK AND MATERIAL':'DESCRIPTION OF MATERIAL USED',(cq+cp)/2,y+11.5,{align:'center'});d.text('PRICE',(cp+ca)/2,y+11.5,{align:'center'});d.text('AMOUNT',(ca+R)/2,y+11.5,{align:'center'});d.setTextColor(0);d.setFont('helvetica','normal');y+=17};
  head();const mats=I.mats.filter(r=>r.d||n(r.q)||n(r.p)),rows=Math.max(mats.length,8);
  for(let i=0;i<rows;i++){if(y>700){d.addPage();y=40;head()}const r=mats[i];
   d.rect(L,y,W,17);[cq,cp,ca].forEach(x=>d.line(x,y,x,y+17));d.setFontSize(9.5);
   if(r){d.text(String(r.q||''),cq-4,y+12,{align:'right'});d.text(d.splitTextToSize((r.d||'')+(r.cp?(n(r.fr)?' (customer-provided part)':' (CUSTOMER PROVIDED)'):''),cp-cq-8)[0]||'',cq+4,y+12);if(r.cp&&!n(r.fr)){d.setFontSize(7.5);d.text('Cust. provided',ca-4,y+12,{align:'right'});d.setFontSize(9.5)}else if(r.p!=='')d.text(M(r.p),ca-4,y+12,{align:'right'});d.text(M(n(r.q)*n(r.p)),R-4,y+12,{align:'right'})}y+=17}
- if(y>560){d.addPage();y=40}
+ if(y>(E?485:got?525:560)){d.addPage();y=40}
  if(I.pm&&String(I.recs||'').trim()){const rl=d.splitTextToSize(I.recs,W-8);const rh=20+rl.length*11;if(y+rh>720){d.addPage();y=40}y+=8;navyBar(d,L,y,W,15);d.setFontSize(7.5);d.text('RECOMMENDED REPAIRS FOUND (NOT BILLED HERE: REQUIRE YOUR APPROVAL, BILLED ON A SEPARATE INVOICE)',L+4,y+10.5);d.setTextColor(0);d.setFont('helvetica','normal');d.setFontSize(9);d.rect(L,y+15,W,rh-15);d.text(rl,L+4,y+26);y+=rh;if(y>560){d.addPage();y=40}}
- y+=6;d.setTextColor(...RED);d.setFont('helvetica','bold');d.setFontSize(13);d.text('No Return On Electrical Parts',L+50,y+12);d.text(I.payM&&!B?'Paid - Thank You':'Due Upon Receipt',L+50,y+30);d.setTextColor(0);y+=40;
+ y+=6;d.setTextColor(...RED);d.setFont('helvetica','bold');d.setFontSize(13);d.text('No Return On Electrical Parts',L+50,y+12);d.text(I.payM&&!B?'Paid - Thank You':E?(dep?'Deposit Due On Approval':'Due On Completion'):'Due Upon Receipt',L+50,y+30);d.setTextColor(0);y+=40;
  const tx=430,ly=y;navyBar(d,L,y,tx-L,15);d.setFontSize(7);d.text('HOURS',L+4,y+10.5);d.text('LABOR',L+50,y+10.5);d.text('AMOUNT',tx-6,y+10.5,{align:'right'});d.setTextColor(0);y+=15;
  d.setFont('helvetica','normal');d.setFontSize(9.5);
  d.rect(L,y,tx-L,20);d.line(L+44,y,L+44,y+20);d.line(tx-80,y,tx-80,y+20);d.setFontSize(8);d.text((I.vis!=null&&I.vis!==''&&!I.pm&&!I.bid?'VISIT: TRIP + FIRST 30 MIN':'SERVICE CALL / DISPATCH')+(I.pm?' (NONE - PREVENTIVE MAINTENANCE)':I.bid?' (NONE - BID JOB)':I.noSvc?' (NOT CHARGED)':svDiag()?' (INCLUDED IN DIAGNOSIS PRICE ABOVE)':(I.mats||[]).some(r=>r.vf)?' (INCLUDED IN REPAIR PRICE ABOVE)':'')+(inclH_()?' (INCL. FIRST '+(inclH_()===1?'HOUR':inclH_()+' HRS')+')':''),L+50,y+14);d.setFontSize(9.5);if(t.svc)d.text(M(t.svc),tx-4,y+14,{align:'right'});y+=20;
  [['MECHANICS',n(I.mechHrs)?String(mechBill()):'',I.mechRate,t.mech],...(n(I.otHrs)?[['AFTER HOURS 1.5x',I.otHrs,String(n(I.mechRate)*1.5),t.ot]]:[]),['HELPERS',I.helpHrs,I.helpRate,t.help]].filter(([s,h,r,a])=>B||n(h)||n(a)).forEach(([s,h,r,a])=>{d.rect(L,y,tx-L,20);d.line(L+44,y,L+44,y+20);d.line(tx-80,y,tx-80,y+20);
   d.text(String(h||''),L+40,y+14,{align:'right'});d.setFontSize(8);d.text(s,L+50,y+14);d.setFontSize(9.5);d.text(I.bid&&!B?'':'@ '+(r!==''&&!B?M(r)+' /hr':B?'$________ /hr':''),L+150,y+14);if(n(h))d.text(M(a),tx-4,y+14,{align:'right'});y+=20});
  d.rect(L,y,tx-L,20);d.line(tx-80,y,tx-80,y+20);d.setFont('helvetica','bold');d.setFontSize(8);d.text('SERVICE CALL + LABOR',tx-86,y+14,{align:'right'});d.setFontSize(9.5);d.text(M(t.svc+t.lab),tx-4,y+14,{align:'right'});y+=20;
- let ty=ly;[...(I.bid&&!B?[['CONTRACT TOTAL',n(I.bidTotal)],['LESS PAYMENTS','-'+m(I.bidPaid)]]:[]),['TOTAL MATERIALS'+(I.bid&&!B?' / EXTRAS':''),t.mat],].concat(I.bid&&!B?[]:[['SERVICE CALL',t.svc],['TOTAL LABOR',t.lab]]).concat((B||I.jobClass==='Com')?[['TAX'+(n(I.taxRate)?' '+n(I.taxRate)+'%':''),t.tax]]:[]).concat(t.cd?[['CASH/CHECK DISC.','-'+m(t.cd)]]:[]).forEach(([s,v])=>{d.rect(tx,ty,R-tx,17);d.line(tx+84,ty,tx+84,ty+17);
+ let ty=ly;[...(I.bid&&!B?[['CONTRACT TOTAL',n(I.bidTotal)],['LESS PAYMENTS','-'+m(I.bidPaid)]]:[]),['TOTAL MATERIALS'+(I.bid&&!B?' / EXTRAS':''),t.mat],].concat(I.bid&&!B?[]:[['SERVICE CALL',t.svc],['TOTAL LABOR',t.lab]]).concat((B||I.jobClass==='Com')?[['TAX'+(n(I.taxRate)?' '+n(I.taxRate)+'%':''),t.tax]]:[]).concat(t.cd?[['CASH/CHECK DISC.','-'+m(t.cd)]]:[]).concat(got?[['TOTAL',t.total],['LESS DEPOSIT','-'+m(got)]]:[]).forEach(([s,v])=>{d.rect(tx,ty,R-tx,17);d.line(tx+84,ty,tx+84,ty+17);
   d.setFont('helvetica','bold');d.setFontSize(7);d.setTextColor(...NAVY);d.text(s,tx+4,ty+11.5);d.setTextColor(0);d.setFont('helvetica','normal');d.setFontSize(9.5);d.text(typeof v==='string'?v:M(v),R-4,ty+12,{align:'right'});ty+=17});
- navyBar(d,tx,ty,R-tx,22);d.setFontSize(10);d.text(I.payM&&!B?'TOTAL':'BALANCE DUE',tx+4,ty+15);d.setFontSize(12);d.text(M(t.total),R-4,ty+15,{align:'right'});d.setTextColor(0);ty+=22;
+ navyBar(d,tx,ty,R-tx,22);d.setFontSize(10);d.text(E?'ESTIMATE':I.payM&&!B?(got?'BALANCE':'TOTAL'):'BALANCE DUE',tx+4,ty+15);d.setFontSize(12);d.text(M(E?t.total:pay),R-4,ty+15,{align:'right'});d.setTextColor(0);ty+=22;
+ if(dep)[['DEPOSIT ON APPROVAL',dep],['BALANCE ON COMPLETION',t.total-dep]].forEach(([s,v],i)=>{d.rect(tx,ty,R-tx,19);d.setFont('helvetica','bold');d.setFontSize(6.5);d.setTextColor(...NAVY);d.text(s,tx+4,ty+12.5);d.setFontSize(10);if(!i)d.setTextColor(...RED);d.text(M(v),R-4,ty+13,{align:'right'});d.setTextColor(0);ty+=19});
  if(I.payM&&!B){d.rect(tx,ty,R-tx,42);d.setFont('helvetica','bold');d.setFontSize(8.5);d.setTextColor(0,128,60);d.text('PAID: '+PAYL(),tx+4,ty+13);d.text(fmtD(I.payDate||I.dateCompleted),tx+4,ty+25);d.text('BALANCE DUE  '+M(0),tx+4,ty+37);d.setTextColor(0);ty+=42}
  y=Math.max(y,ty)+12;
- d.setFont('helvetica','normal');d.setFontSize(8.5);d.text('I hereby acknowledge the satisfactory completion of the above described work.',L,y+8);if(I.fromPm){d.setFont('helvetica','bold');d.text('Repairs found during PM invoice I-'+I.fromPm+'. Customer approved before work began: '+(I.approved?'YES':'NO'),L,y+20);d.setFont('helvetica','normal');y+=12}
+ d.setFont('helvetica','normal');d.setFontSize(8.5);if(E){d.setFont('helvetica','bold');d.setFontSize(10);d.setTextColor(...NAVY);const ls=d.splitTextToSize(depTxt(),W);d.text(ls,L,y+8);y+=ls.length*12+6;d.setTextColor(0);d.setFont('helvetica','normal');d.setFontSize(8.5)}d.text(E?'I approve this estimate and the payment terms above.':'I hereby acknowledge the satisfactory completion of the above described work.',L,y+8);if(I.fromPm){d.setFont('helvetica','bold');d.text('Repairs found during PM invoice I-'+I.fromPm+'. Customer approved before work began: '+(I.approved?'YES':'NO'),L,y+20);d.setFont('helvetica','normal');y+=12}
  if(I.sig){try{d.addImage(I.sig,'PNG',L+60,y+12,200,48)}catch(e){}}
  d.line(L,y+62,330,y+62);lab('Signature',L,y+62);if(I.signer){d.setFont('helvetica','normal');d.setFontSize(9);d.text(I.signer,L+70,y+72)}
- d.line(360,y+62,R,y+62);lab('Date completed',360,y+62);d.setFont('helvetica','normal');d.setFontSize(10);d.text(fmtD(I.dateCompleted),R,y+56,{align:'right'});
+ d.line(360,y+62,R,y+62);lab(E?'Date':'Date completed',360,y+62);d.setFont('helvetica','normal');d.setFontSize(10);d.text(E&&!I.sig?'':fmtD(I.dateCompleted),R,y+56,{align:'right'});
  {let py=y+86;if(py+74<(B?782:770)&&!(I.payM&&!B)){navyBar(d,L,py,W,15);d.setFontSize(8);d.text('PAYMENT OPTIONS'+(B&&o.noPay?'':'  (details and QR codes on page 2)'),L+4,py+10.5);d.setTextColor(0);py+=15;d.rect(L,py,W,56);
   const pl=(a,b,yy,u)=>{d.setFont('helvetica','bold');d.setFontSize(8.5);d.setTextColor(...NAVY);d.text(a,L+6,yy);d.setFont('helvetica','normal');d.setTextColor(0);if(u){d.setTextColor(17,85,204);d.textWithLink(b,L+92,yy,{url:u});d.setTextColor(0)}else d.text(b,L+92,yy)};
-  pl('Card (Square):',PAY_SQ+(feeOn()?'':'   (3.3% + $0.30 fee'+(B?'':': '+M(fee(t.total,.033,.3)))+')'),py+12,PAY_SQ);let zy=ZEL()?12:0;if(zy)pl('Zelle (no fee):',ZEL()+'  (Eaton HVACR LLC)',py+24);pl('JIM:',PAY_JIM+(feeOn()?'':'   (4.99% + $0.30 fee'+(B?'':': '+M(fee(t.total,.0499,.3)))+')'),py+24+zy,PAY_JIM);pl('Cash or check:','Checks payable to '+PAYEE()+'. Reference '+(B?'the invoice number':'I-'+(I.no||'')),py+36+zy)}}
+  pl('Card (Square):',PAY_SQ+(feeOn()?'':'   (3.3% + $0.30 fee'+(B?'':': '+M(fee(pay,.033,.3)))+')'),py+12,PAY_SQ);let zy=ZEL()?12:0;if(zy)pl('Zelle (no fee):',ZEL()+'  (Eaton HVACR LLC)',py+24);pl('JIM:',PAY_JIM+(feeOn()?'':'   (4.99% + $0.30 fee'+(B?'':': '+M(fee(pay,.0499,.3)))+')'),py+24+zy,PAY_JIM);pl('Cash or check:','Checks payable to '+PAYEE()+'. Reference '+(B?'the invoice number':(E?'E-':'I-')+(I.no||'')),py+36+zy)}}
  // page 2: notes and how to pay, worded like the current invoices
- if(B&&o.noPay)return d;d.addPage();y=48;const tot=t.total,H=(s,yy)=>{d.setTextColor(...NAVY);d.setFont('helvetica','bold');d.setFontSize(12);d.text(s,L,yy);d.setFontSize(8.5)};
+ if(B&&o.noPay)return d;d.addPage();y=48;const tot=pay,H=(s,yy)=>{d.setTextColor(...NAVY);d.setFont('helvetica','bold');d.setFontSize(12);d.text(s,L,yy);d.setFontSize(8.5)};
  const P=(s,yy,bold)=>{d.setFont('helvetica',bold?'bold':'normal');d.setFontSize(8.5);const ls=d.splitTextToSize(s,W);d.text(ls,L,yy);return yy+ls.length*11};
- H('Notes',y);y=P('Thank you for your business. Payment is due upon receipt.',y+16,1);y=P('A late fee of 1.5% per month applies to any balance not paid within 15 days of the invoice date.',y,1);
+ H('Notes',y);if(E)y=P('Thank you for the opportunity to earn your business. '+depTxt()+' This price is good for 30 days.',y+16,1);else y=P('Thank you for your business. Payment is due upon receipt.',y+16,1);if(!E)y=P('A late fee of 1.5% per month applies to any balance not paid within 15 days of the invoice date.',y,1);
  if(!B&&(I.mats||[]).some(r=>/^wire (fish|re-feed)/i.test(r.d||''))){y+=14;H('WIRE FISHING AND DRYWALL',y);y=P('Flat-rate wire fishing includes normal concealed routing without major wall openings. If unexpected obstructions (fireblocking, cross-bracing, plumbing or ductwork) require cutting access holes in drywall or plaster to complete the run, the technician will stop and get your approval before cutting. Drywall patching, texture and painting are not included unless quoted separately.',y+16,0)}
  if(I.pm&&!B){y+=14;H('WHAT YOUR PM VISIT COVERS',y);y=P("Your PM price is a flat price for the whole visit, not an hourly rate. It covers the technician's time and the drive to your home, the truck and fuel, our insurance, license and test equipment, supplies and materials, and the technician's pay including payroll taxes and workers' compensation.",y+16,0)}
  {const scl=(I.mats||[]).filter(r=>r.sc&&!I.noScope);if(scl.length&&!B){y+=14;H('WORK INCLUDED IN YOUR PRICE',y);y+=16;scl.slice(0,8).forEach(r=>{y=P((r.d||'')+': '+r.sc,y,0)+3});if(!(I.payM&&!B)&&y>470){d.addPage();y=48}}}
  if(I.payM&&!B){y+=14;H('PAID',y);y=P('Paid by '+PAYL()+' on '+fmtD(I.payDate||I.dateCompleted)+'. Balance due: '+M(0)+'. Thank you!',y+16,1);return d}
- y+=14;H('HOW TO PAY',y);y+=16;
+ y+=14;H(dep?'HOW TO PAY YOUR DEPOSIT':'HOW TO PAY',y);y+=16;
  d.setFont('helvetica','bold');d.text('Pay by card: ',L,y);d.setTextColor(17,85,204);d.textWithLink(PAY_SQ,L+56,y,{url:PAY_SQ});d.setTextColor(...NAVY);y+=11;
  y=P('No account or app required. Debit, credit, Apple Pay, or Google Pay.',y,1);if(!feeOn())y=P('Card payments include a processing fee of 3.3% + $0.30. '+(B?'Add 3.3% of the balance plus $0.30 when paying by card.':'If paying by card, please send '+M(fee(tot,.033,.3))+' instead of '+M(tot)+'.'),y,1);
  try{d.addImage(QR_SQ,'PNG',L+40,y+2,58,58)}catch(e){}d.text('Scan to pay by card.',L+110,y+34);y+=72;
@@ -2116,7 +2145,7 @@ function pdfInvoice(o={},I=o.blank?blankPrintInv():curI()){const{jsPDF}=window.j
  d.setFont('helvetica','bold');d.text('Pay with JIM: ',L,y);d.setTextColor(17,85,204);d.textWithLink(PAY_JIM,L+56,y,{url:PAY_JIM});d.setTextColor(...NAVY);y+=11;
  y=P('Card, Apple Pay or Google Pay. No account or app required.',y,1);if(!feeOn())y=P('JIM payments include a processing fee of 4.99% + $0.30. '+(B?'Add 4.99% of the balance plus $0.30 when paying through JIM.':'If paying through JIM, please send '+M(fee(tot,.0499,.3))+'.'),y,1);
  try{d.addImage(QR_JIM,'PNG',L+40,y+2,58,58)}catch(e){}d.text('Scan to pay with JIM.',L+110,y+34);y+=78;
- y=P('Pay by cash or check',y,1);y=P('Cash accepted in person. Make checks payable to: '+PAYEE()+'.',y,1);y=P('Mail checks to: 3873 Austin Tracy Rd. Austin, KY. 42123',y,1);y=P('Please reference '+(B?'your invoice number':'invoice I-'+(I.no||''))+' with your payment.',y,1);
+ y=P('Pay by cash or check',y,1);y=P('Cash accepted in person. Make checks payable to: '+PAYEE()+'.',y,1);y=P('Mail checks to: 3873 Austin Tracy Rd. Austin, KY. 42123',y,1);y=P('Please reference '+(B?'your invoice number':(E?'estimate E-':'invoice I-')+(I.no||''))+' with your payment.',y,1);
  d.setTextColor(0);return o.d||o.raw?d:watermark(d)}
 function pdfCost(o={},C=o.blank?Object.assign(blankCost(),{no:''}):curC()){const{jsPDF}=window.jspdf,B=!!o.blank,d=o.d||new jsPDF({unit:'pt',format:'letter',compress:true}),c=calcC(),L=36,R=576,W=R-L,M=v=>B?'':m(v);if(o.d)d.addPage();
  brand(d,'JOB COST SHEET','No. '+(C.no||(B?'__________':'')));d.setFontSize(8);d.setTextColor(...RED);d.text('Internal record',R,76,{align:'right'});d.setTextColor(0);
@@ -2148,12 +2177,12 @@ let dl={save:async({filename,data})=>{const f=new File([data],filename,{type:dat
  const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000)}};
 const shareLater=f=>{let b=document.getElementById('shareNow');if(!b){b=document.createElement('button');b.id='shareNow';b.className='b p';b.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99;font-size:18px;padding:14px 22px;box-shadow:0 4px 18px rgba(0,0,0,.35)';document.body.appendChild(b)}
  b.textContent='Tap to send / save '+f.name;b.onclick=async()=>{b.remove();try{await navigator.share({files:[f]})}catch(e){}}};(async()=>{for(let i=0;i<0&&!window.claude;i++)await new Promise(r=>setTimeout(r,200));try{if(window.claude)dl=await window.claude.use('downloads')}catch(e){}})();
-const invPdf=async()=>{const att=!!I.diagAttach&&DG.has();if(att)await DG.warm();const doc=att?watermark(DG.pdf({d:pdfInvoice({raw:1})})):pdfInvoice(),who=(I.billTo||'').replace(/[^\w ]+/g,'').trim().slice(0,30);return{doc,att,name:'Invoice I-'+I.no+(who?' - '+who:'')+'.pdf'}};
+const invPdf=async()=>{const att=!!I.diagAttach&&DG.has();if(att)await DG.warm();const doc=att?watermark(DG.pdf({d:pdfInvoice({raw:1})})):pdfInvoice(),who=(I.billTo||'').replace(/[^\w ]+/g,'').trim().slice(0,30);return{doc,att,name:docNo()+(who?' - '+who:'')+'.pdf'}};
 const gmailDraft=async()=>{const msg=$('#gmailMsg'),say=t=>{if(msg)msg.textContent=t;toast(t)};
  if(!window.jspdf)return say('PDF tool still loading. Try again in a moment.');const to=String(I.email||'').trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to))return say('Add the customer email under Customer first.');
  say('Connecting to Gmail…');const mc=await Promise.race([getMcp(),new Promise(r=>setTimeout(()=>r(null),12000))]);if(!mc){say('Gmail is not reachable here. Use Or share the PDF instead.');return false}
  say('Making the PDF and putting it in Gmail Drafts…');try{const{doc,att,name}=await invPdf();saveJob();const me=BIZ(),b64=doc.output('datauristring').split(',')[1];
-  const inp={to:[to],subject:mailText().sub,body:msgBody()+'\n\nYour invoice'+(att?' and diagnostic report are':' is')+' attached as a PDF.',attachments:[{content:b64,filename:name,mimeType:'application/pdf'}]};if(me&&me.toLowerCase()!==to.toLowerCase())inp.bcc=[me];
+  const inp={to:[to],subject:mailText().sub,body:msgBody()+'\n\nYour '+(I.est?'estimate':'invoice')+(att?' and diagnostic report are':' is')+' attached as a PDF.',attachments:[{content:b64,filename:name,mimeType:'application/pdf'}]};if(me&&me.toLowerCase()!==to.toLowerCase())inp.bcc=[me];
   const call=typeof mc.server==='function'?(async()=>(await mc.server('Gmail')).create_draft(inp))():mc.callTool('Gmail','create_draft',inp);
   await Promise.race([call,new Promise((_,j)=>setTimeout(()=>j({code:'no answer from Gmail after 60 s'}),60000))]);
   say('✓ In your Gmail Drafts: to '+to+(inp.bcc?', Bcc you':'')+', PDF attached. Open Gmail > Drafts, check it, tap Send.');return true}
@@ -2164,20 +2193,24 @@ const savePdf=async o=>{if(!window.jspdf)return toast('PDF tool still loading. T
  const build=async sm=>{const ps=Math.min(sm,2);if(att)await DG.warm(ps);return isC?pdfCost():att?watermark(DG.pdf({d:pdfInvoice({raw:1}),small:ps,noPhotos:sm===3})):pdfInvoice()};
  if(tx&&!isC){for(const sm of [1,2,3]){doc=await build(sm);kb=doc.output('blob').size;dropped=sm===3&&DG.has()&&(I.diag&&I.diag.photos||[]).length>0;if(kb<=TXT_MAX||!att)break}}else doc=await build(0);
  const who=(isC?C.job:I.billTo||'').replace(/[^\w ]+/g,'').trim().slice(0,30),
- name=(isC?'Cost sheet '+C.no:'Invoice I-'+I.no)+(who?' - '+who:'')+'.pdf';saveJob();
+ name=(isC?'Cost sheet '+C.no:docNo())+(who?' - '+who:'')+'.pdf';saveJob();
  if(!dl){toast('Saving files is not available in this view. Open the page in the Claude app or a browser.');return}
  try{await dl.save({filename:name,data:doc.output('blob')});toast(tx&&!isC?'Text-size PDF ('+Math.round(kb/1024)+' KB)'+(dropped?', photos left out to fit a text. Email sends them.':'.')+' Pick Messages.':'PDF saved. Job also saved on this device.');return true}
  catch(e){toast(e&&e.code==='declined'?'Save cancelled':e&&e.code==='host_unavailable'?'This app cannot save files. Open the page in a browser.':'Could not save the PDF ('+(e&&e.code||'error')+')')}};
 $('#bPdf').onclick=savePdf;const textPdf=()=>savePdf({text:1});$('#bTextPdf').onclick=textPdf;
-const msgBody=()=>{const t=calcI();if(I.payM)return `Hello${I.billTo?' '+I.billTo:''}, thank you for choosing Eaton Refrigeration Heating & Cooling. Invoice I-${I.no}${I.jobName?' for '+I.jobName:''}: ${m(t.total)}, PAID by ${PAYL()} on ${fmtD(I.payDate||I.dateCompleted)}. Balance due: $0.00. Your paid copy is attached.\n\nQuestions? Call (270) 681-2925.`;return `Hello${I.billTo?' '+I.billTo:''}, thank you for choosing Eaton Refrigeration Heating & Cooling. Invoice I-${I.no}${I.jobName?' for '+I.jobName:''}: ${m(t.total)}, due upon receipt.\n\nHow to pay:\n${ZEL()?'• Zelle (no fee): '+ZEL()+'\n':''}• Card (Square): ${PAY_SQ}${feeOn()?'':` (3.3% + $0.30 fee, total ${m(fee(t.total,.033,.3))})`}\n• JIM: ${PAY_JIM}${feeOn()?'':` (4.99% + $0.30 fee, total ${m(fee(t.total,.0499,.3))})`}\n• Cash or check also accepted (checks payable to ${PAYEE()})`+`\n\nQuestions? Call (270) 681-2925.`};
+const payWays=()=>`${ZEL()?'• Zelle (no fee): '+ZEL()+'\n':''}• Card (Square): ${PAY_SQ}${feeOn()?'':` (3.3% + $0.30 fee, total ${m(fee(payNow(),.033,.3))})`}\n• JIM: ${PAY_JIM}${feeOn()?'':` (4.99% + $0.30 fee, total ${m(fee(payNow(),.0499,.3))})`}\n• Cash or check also accepted (checks payable to ${PAYEE()})`;
+const msgBody=()=>{const t=calcI(),hi=`Hello${I.billTo?' '+I.billTo:''}, thank you for choosing Eaton Refrigeration Heating & Cooling. `,jn=I.jobName?' for '+I.jobName:'';
+ if(I.est)return `Hello${I.billTo?' '+I.billTo:''}, here is your estimate from Eaton Refrigeration Heating & Cooling. Estimate E-${I.no}${jn}: ${m(t.total)}.\n\n${depTxt()}`+(depDue()?`\n\nOnce I have the deposit, I'll order your materials and set your date.\n\nHow to pay the deposit:\n${payWays()}`:'')+`\n\nQuestions, or ready to go ahead? Call (270) 681-2925.`;
+ if(n(I.depGot)&&!I.payM)return hi+`Invoice I-${I.no}${jn}: ${m(t.total)}, less your ${m(I.depGot)} deposit. Balance due: ${m(payNow())}, due upon receipt.\n\nHow to pay:\n${payWays()}\n\nQuestions? Call (270) 681-2925.`;
+ if(I.payM)return `Hello${I.billTo?' '+I.billTo:''}, thank you for choosing Eaton Refrigeration Heating & Cooling. Invoice I-${I.no}${I.jobName?' for '+I.jobName:''}: ${m(t.total)}, PAID by ${PAYL()} on ${fmtD(I.payDate||I.dateCompleted)}. Balance due: $0.00. Your paid copy is attached.\n\nQuestions? Call (270) 681-2925.`;return `Hello${I.billTo?' '+I.billTo:''}, thank you for choosing Eaton Refrigeration Heating & Cooling. Invoice I-${I.no}${I.jobName?' for '+I.jobName:''}: ${m(t.total)}, due upon receipt.\n\nHow to pay:\n${ZEL()?'• Zelle (no fee): '+ZEL()+'\n':''}• Card (Square): ${PAY_SQ}${feeOn()?'':` (3.3% + $0.30 fee, total ${m(fee(t.total,.033,.3))})`}\n• JIM: ${PAY_JIM}${feeOn()?'':` (4.99% + $0.30 fee, total ${m(fee(t.total,.0499,.3))})`}\n• Cash or check also accepted (checks payable to ${PAYEE()})`+`\n\nQuestions? Call (270) 681-2925.`};
 const bccMe=()=>{const me=BIZ();return me&&me.toLowerCase()!==String(I.email||'').trim().toLowerCase()?'&bcc='+encodeURIComponent(me):''};
-const mailText=()=>({sub:'Invoice I-'+I.no+' from Eaton Refrigeration Heating & Cooling',body:msgBody()});
+const mailText=()=>({sub:docNo()+' from Eaton Refrigeration Heating & Cooling',body:msgBody()});
 $('#bMail').onclick=()=>{const{sub,body}=mailText();$('#mailInfo').textContent=I.email?'To: '+I.email:'No customer email entered yet. Add it under Customer.';
  $('#mailLink').href='mailto:'+encodeURIComponent(I.email||'')+'?subject='+encodeURIComponent(sub)+bccMe()+'&body='+encodeURIComponent(body);$('#dMail').showModal()};
 $('#mClose').onclick=()=>$('#dMail').close();
 $('#bGmail').onclick=gmailDraft;$('#bMailPdf').onclick=savePdf;
-$('#bMe').onclick=()=>{const me=BIZ();$('#meAddr').textContent=me||'your email';$('#meInfo').textContent='Invoice I-'+I.no+(I.billTo?' for '+I.billTo:'')+(I.diagAttach&&DG.has()?', with the diagnostic report':'')+'. Only you get this copy.';
- $('#meMail').href='mailto:'+encodeURIComponent(me)+'?subject='+encodeURIComponent('REVIEW: Invoice I-'+I.no+(I.billTo?' - '+I.billTo:''))+'&body='+encodeURIComponent('Review copy. This is the message the customer will get:\n\n'+msgBody());$('#bMePdf').textContent='1. Email the PDF to me';$('#dMe').showModal()};
+$('#bMe').onclick=()=>{const me=BIZ();$('#meAddr').textContent=me||'your email';$('#meInfo').textContent=docNo()+(I.billTo?' for '+I.billTo:'')+(I.diagAttach&&DG.has()?', with the diagnostic report':'')+'. Only you get this copy.';
+ $('#meMail').href='mailto:'+encodeURIComponent(me)+'?subject='+encodeURIComponent('REVIEW: '+docNo()+(I.billTo?' - '+I.billTo:''))+'&body='+encodeURIComponent('Review copy. This is the message the customer will get:\n\n'+msgBody());$('#bMePdf').textContent='1. Email the PDF to me';$('#dMe').showModal()};
 $('#bMePdf').onclick=async()=>{const r=await savePdf();if(r)$('#bMePdf').textContent='✓ Sent to the share menu. Tap again to resend';return r};
 $('#bMeCopy').onclick=async()=>{try{await navigator.clipboard.writeText(BIZ());toast('Your address is copied. Paste it in To.')}catch(e){toast('Copy not allowed here')}};
 $('#meClose').onclick=()=>$('#dMe').close();
@@ -2610,8 +2643,11 @@ const fromJob=(jid,Iv,Cv,total)=>{const d=Iv.dateCompleted||today(),who=[Iv.bill
   one('jm'+jid+x,mi>0.5||(mi>0&&!ov)?{k:'mile',biz:'hvac',d:td,mi,why:name+(multi?' · trip '+(i+1):'')+(odo&&M.side?' (side stops left out)':'')+(ov?' (rest of the trip logged by hand)':''),...(odo&&!ov?{os:String(n(k.os)),oe:String(n(k.oe))}:multi||ov?{os:'',oe:''}:{})}:null);
   one('jd'+jid+x,M.side>0&&k.delLog===true?{k:'mile',biz:'del',d:td,mi:M.side,why:'DoorDash / side stop during job I-'+Iv.no+' trip'}:null)});
  jobMi(jid).forEach(id=>{const r=raw(id);if(!used.has(id)&&!(r&&r.man))rm(id)});
- up('ji'+jid,(Iv.billTo&&total>0&&!Iv.canceled)?{k:'inc',biz:'hvac',d,amt:r2(total),who:'Invoice I-'+Iv.no+' · '+Iv.billTo}:null)};
-const dropJob=jid=>{rm('ji'+jid);jobMi(jid).forEach(id=>rm(id))};
+ /* estimates are never income. A deposit counts on the day it came in; the balance counts once the job is finished or marked paid. */
+ const dg=Iv.est||!Iv.billTo?0:Math.min(n(Iv.depGot),n(total)>0?n(total):0),hold=Iv.est||(Iv.wasEst&&Iv.open&&!Iv.payM);
+ up('jp'+jid,dg>0?{k:'inc',biz:'hvac',d:Iv.depDate||d,amt:r2(dg),who:'Deposit I-'+Iv.no+' · '+Iv.billTo}:null);
+ up('ji'+jid,(Iv.billTo&&total-dg>0&&!Iv.canceled&&!hold)?{k:'inc',biz:'hvac',d,amt:r2(total-dg),who:'Invoice I-'+Iv.no+' · '+Iv.billTo}:null)};
+const dropJob=jid=>{rm('ji'+jid);rm('jp'+jid);jobMi(jid).forEach(id=>rm(id))};
 const refresh=()=>{if(view==='log')renderLog();if(view==='reports')renderRep()};
 Y(cy);Y(cy-1);setBiz(biz);$('#rBiz').value=biz;['#mDate','#eDate','#iDate'].forEach(k=>$(k).value=today());setMode(mode);syncNote();
 const mergeBooks=books=>{let cnt=0;Object.entries(books||{}).forEach(([y,items])=>{if(!/^\d{4}$/.test(y))return;const b=Y(y);Object.values(items||{}).forEach(it=>{if(!it||!it.id||!/^[\w.~:@+-]+$/.test(it.id))return;const cur=b.items[it.id];if(!cur||(it.u||0)>(cur.u||0)){b.items[it.id]=it;b.pend[it.id]=1;cnt++;push(y,it.id)}});keep(y)});return cnt};
@@ -2891,7 +2927,7 @@ const DG=(()=>{
  /* ----- PDF ----- */
  const T=s=>String(s??'').replace(/≤ ?/g,'max ').replace(/≥ ?/g,'min ').replace(/Ω/g,'ohms');
  const pdf=(o={})=>{const{jsPDF}=window.jspdf,d=o.d||new jsPDF({unit:'pt',format:'letter',compress:true}),L=36,R=576,W=R-L,dd=D();if(o.d)d.addPage();
-  const date=I.dateCompleted||today();brand(d,'DIAGNOSTIC REPORT','Invoice I-'+(I.no||'')+' · '+fmtD(date));let y=110;
+  const date=I.dateCompleted||today();brand(d,'DIAGNOSTIC REPORT',(I.est?'Estimate E-':'Invoice I-')+(I.no||'')+' · '+fmtD(date));let y=110;
   const need=(h,hdr)=>{if(y+h>748){d.addPage();y=40;if(hdr)hdr()}};
   const sect=t=>{need(40);d.setFont('helvetica','bold');d.setFontSize(10.5);d.setTextColor(...NAVY);d.text(t.toUpperCase(),L,y+10);d.setDrawColor(...RED);d.setLineWidth(1.5);d.line(L,y+14,L+d.getTextWidth(t.toUpperCase()),y+14);d.setDrawColor(0);d.setLineWidth(.6);d.setTextColor(0);y+=22};
   const pill=(s,x,yy,w,ck)=>{const c=COL[s||'none'],t=s?(ST[s]||['—','—'])[ck?1:0]:'—';d.setFillColor(...c);d.roundedRect(x,yy,w,13,6.5,6.5,'F');d.setTextColor(255);d.setFont('helvetica','bold');d.setFontSize(7.5);d.text(t,x+w/2,yy+9.3,{align:'center'});d.setTextColor(0)};
@@ -3126,6 +3162,11 @@ window.__sync=SYNC;
  $('#swSyncNow').onclick=async()=>{const b=$('#swSyncNow');b.disabled=true;b.textContent='Syncing…';try{await SYNC.now()}finally{b.disabled=false;b.textContent='Sync now';draw()}};
  $('#stSync').onclick=()=>$('#stSwitch').click()})();
 /* repeat customers: type 2+ letters of Bill to, tap the customer */
+/* estimate on/off, approval, deposit received */
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.i;if(k==='est'){if(I.est){I.open=true;I.payM='';I.payDate='';I.payCk=''}save();fill()}else if(k==='depGot'){if(n(I.depGot)&&!I.depDate){I.depDate=today();const d=$('[data-i=depDate]');if(d)d.value=I.depDate}save();totals()}});
+$('#estOk').onclick=()=>{const inv=I,was=JSON.stringify(I),dep=depDue();I.estSig=I.sig?{sig:I.sig,signer:I.signer||'',at:Date.now()}:null;Object.assign(I,{est:false,wasEst:1,depAsk:dep?String(dep):'',sig:'',strokes:[],signer:'',fin:{},open:true});save();fill();saveJob();$('#estBox').scrollIntoView({block:'center'});
+ undoBar('Approved. This is now invoice I-'+I.no+'.',()=>{if(I!==inv)return;Object.keys(I).forEach(k=>delete I[k]);Object.assign(I,JSON.parse(was));save();fill();saveJob()})};
+$('#depGotB').onclick=()=>{I.depGot=I.depAsk;I.depDate=today();save();fill();saveJob();toast(m(I.depGot)+' deposit recorded')};
 const CUST=(()=>{const box=$('#custSug'),inp=$('[data-i="billTo"]');let list=[];
  const all=()=>{const m=new Map();jobs().slice().sort((a,b)=>(b.at||0)-(a.at||0)).forEach(j=>{const v=j.inv||{},k=String(v.billTo||'').trim().toLowerCase();if(k&&!m.has(k))m.set(k,v)});return[...m.values()]};
  const hide=()=>{box.hidden=true;box.innerHTML=''};
@@ -3147,7 +3188,7 @@ const FIN=(()=>{
   $('#finMeHint').textContent='The share menu opens. Pick Mail and send it to '+(BIZ()||'yourself')+'. Check it before step 2.';
   $('#finText').textContent=(f.cust?'✓ ':'')+'2. Text the PDF to the customer'+(f.cust?' (sent '+hmT(f.cust)+')':'');
   $('#finDone').classList.toggle('go',!!f.cust);$('#finDoneHint').textContent=f.cust?'The customer has it. Tap Done: I-'+(I.no||'')+' goes to Finished jobs and the screen clears for the next job.':'Already sent it another way? Tap Done anyway. The job is saved and the screen clears for the next job.'};
- const open=()=>{if(view!=='invoice')location.hash='#invoice';draw();if(!$('#dFin').open)$('#dFin').showModal();if(I.fin&&I.fin.cust)setTimeout(()=>{try{$('#finDone').scrollIntoView({block:'center'})}catch(e){}},80)};
+ const open=()=>{if(I.est){toast('This is an estimate. Once the customer says yes, tap "Customer approved" in the Deposit box.');return}if(view!=='invoice')location.hash='#invoice';draw();if(!$('#dFin').open)$('#dFin').showModal();if(I.fin&&I.fin.cust)setTimeout(()=>{try{$('#finDone').scrollIntoView({block:'center'})}catch(e){}},80)};
  const mark=k=>{I.fin=Object.assign({},I.fin||{},{[k]:Date.now()});save();draw()};
  $('#finBack').onclick=()=>{$('#dFin').close();I.open=true;save();saveJob();drawClock();toast('Saved. This job stays open for your next trip.')};
  $('#bFin').onclick=open;$('#finClose').onclick=()=>$('#dFin').close();
@@ -3155,7 +3196,7 @@ const FIN=(()=>{
   const el=k==='sig'?$('#sigLock')||$('canvas'):k==='mats'?$('#iMats'):$('[data-i="'+k+'"]');if(el){el.scrollIntoView({block:'center'});try{if(el.focus&&k!=='mats'&&k!=='sig')el.focus()}catch(x){}}};
  $('#finMe').onclick=async()=>{if(await savePdf())mark('me')};
  /* sent from the dock's Text / Email / Text + Email dialogs: record it, then show Finish with Done ready */
- const sent=(k,dlg)=>{if(I.canceled)return;mark(k);if(k==='cust'&&dlg){try{$(dlg).close()}catch(e){}setTimeout(open,350)}};
+ const sent=(k,dlg)=>{if(I.canceled)return;if(I.est){if(k==='cust'){I.estSent=Date.now();save();saveJob();if(dlg)try{$(dlg).close()}catch(e){}toast('Estimate sent. It stays in Saved jobs until the customer answers.')}return}mark(k);if(k==='cust'&&dlg){try{$(dlg).close()}catch(e){}setTimeout(open,350)}};
  $('#finText').onclick=async()=>{if(!(I.fin&&I.fin.me)&&!$('#finText').dataset.sure&&!(I.fin&&I.fin.cust)){$('#finText').dataset.sure=1;$('#finText').textContent='You haven\'t sent yourself a review copy. Tap again to text the customer anyway';setTimeout(()=>{delete $('#finText').dataset.sure;draw()},4000);return}
   delete $('#finText').dataset.sure;if(await savePdf({text:1}))mark('cust')};
  $('#finMail').onclick=async e=>{e.preventDefault();if(await gmailDraft())mark('cust')};
