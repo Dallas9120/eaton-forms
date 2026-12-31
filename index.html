@@ -185,6 +185,11 @@ a.maplk{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
 #clkTrips{margin-top:10px;border-top:1px solid var(--rule)}#clkTrips .tr{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--rule)}#clkTrips .tr>div{flex:1;min-width:0}#clkTrips .on{font-weight:700}#clkTrips .wn{color:var(--red);font-weight:700}
 #dFin .b.p,#dSw .b.p{width:100%;font-size:17px;min-height:52px}
 #dFin .step{margin:10px 0}#dFin .go{background:#1a7f37;border-color:#1a7f37;color:#fff;font-size:19px;padding:14px 12px;width:100%;box-shadow:0 0 0 4px #1a7f3733}#finDoneHint{display:block;margin-top:4px}
+#vDaily .dyt{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;align-items:center;margin:0 0 6px}#vDaily .dyt input[type=checkbox]{width:28px;height:28px;min-height:0;margin:0 auto;accent-color:var(--acc)}
+#vDaily .dym{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.7fr) 104px 44px;gap:6px;margin:0 0 6px}#vDaily .dym.big{grid-template-columns:minmax(0,1fr) 120px 44px}
+@media(max-width:560px){#vDaily .dym{grid-template-columns:minmax(0,1fr) 96px 44px}#vDaily .dym [data-dyk=s]{grid-column:1/-1;grid-row:2}}
+#dyOff{border:2px solid var(--red);border-radius:12px;margin:26px 0 0;padding:0 14px 14px}#dyOff>summary{cursor:pointer;font-weight:900;color:var(--red);padding:14px 0;min-height:44px}
+#dyLog{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}#dyLog td,#dyLog th{border-bottom:1px solid var(--rule);padding:6px 4px;text-align:right}#dyLog td:first-child,#dyLog th:first-child{text-align:left}
 </style>
 </head>
 <body>
@@ -203,7 +208,7 @@ a.maplk{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
 <header class="top">
   <div class="brand"><img id="logoImg" alt="Eaton logo"><div><p class="co">Eaton Refrigeration Heating &amp; Cooling</p>
   <p class="addr">3873 Austin Tracy Rd. Austin, KY 42123 · (270) 681-2925 · (270) 404-1613 · Master License HM06251</p></div></div>
-  <nav class="tabs"><a href="#invoice" id="tInv">Job invoice</a><a href="#diag" id="tDiag">Diagnostic report</a><a href="#cost" id="tCost">Job cost sheet</a><a href="#log" id="tLog">Miles + expenses</a><a href="#reports" id="tRep">Reports</a><a href="#money" id="tMoney">Set-asides</a><a href="#safety" id="tSafe">Safety</a><a href="#pm" id="tPm">PM plan</a><a href="#tools" id="tTools">Field tools</a><a href="#book" id="tBook">Price book</a></nav>
+  <nav class="tabs"><a href="#invoice" id="tInv">Job invoice</a><a href="#diag" id="tDiag">Diagnostic report</a><a href="#cost" id="tCost">Job cost sheet</a><a href="#daily" id="tDaily">Daily report</a><a href="#log" id="tLog">Miles + expenses</a><a href="#reports" id="tRep">Reports</a><a href="#money" id="tMoney">Set-asides</a><a href="#safety" id="tSafe">Safety</a><a href="#pm" id="tPm">PM plan</a><a href="#tools" id="tTools">Field tools</a><a href="#book" id="tBook">Price book</a></nav>
 </header>
 <div id="stBar"><span id="stWhere"></span><span id="stNext"></span><span id="stBk"></span><span id="stSync" hidden style="cursor:pointer"></span><button class="b" id="stSwitch" type="button">⇄ Switch app</button></div>
 <div id="stWarn" class="stWarn" hidden></div>
@@ -470,6 +475,51 @@ a.maplk{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
 </section>
 
 <!-- ================= MILES + EXPENSES ================= -->
+<section id="vDaily" class="sheet" hidden>
+  <div class="bar"><div><h2>Daily report</h2><span class="muted" id="dyJob"></span></div><button class="b" type="button" id="dyJobs">Change job</button></div>
+  <div id="dyNone"><p>Open the job first, then come back here. Tap <b>Change job</b> and pick it from your saved jobs.</p></div>
+  <div id="dyBody">
+  <div class="g"><label class="f">Report for<input type="date" id="dyDate"></label></div>
+  <div class="chips" id="dyDays" style="margin-top:8px"></div>
+  <fieldset><legend>Work done this day</legend>
+    <label class="f">One thing per line<textarea data-dy="did" rows="4" placeholder="Connected three upstairs duct runs"></textarea></label>
+  </fieldset>
+  <fieldset><legend>Left to do</legend>
+    <p class="muted" style="margin-top:0">Check a box when it is finished. It moves to the finished list on that day's report.</p>
+    <div id="dyTodo"></div>
+    <label class="f">Add to the list, one per line<textarea id="dyAdd" rows="2"></textarea></label>
+    <button class="b" type="button" id="dyAddB" style="margin-top:8px">Add to list</button>
+    <details style="margin-top:10px"><summary>Work finished before you started using this page</summary><label class="f" style="margin-top:8px">One thing per line<textarea data-dyj="early" rows="4"></textarea></label></details>
+  </fieldset>
+  <fieldset><legend>For the customer</legend>
+    <p class="muted" style="margin:0 0 6px">Heat or cooling running tonight?</p>
+    <div class="chips" id="dyHeat"></div>
+    <div class="g" style="margin-top:10px"><label class="f full">Materials picked up (no prices)<input data-dy="picked"></label><label class="f">Next visit<input data-dy="next" placeholder="Thursday, Dec 31 (planned)"></label><label class="f">Needed from the customer<input data-dy="need" placeholder="Nothing right now"></label><label class="f full">Notes to the customer<textarea data-dy="notes" rows="2"></textarea></label></div>
+    <button class="b p" type="button" id="dyCust" style="width:100%;margin-top:12px">📄 Customer report: save, text or email</button>
+    <p class="muted">This one never shows hours, costs or prices.</p>
+  </fieldset>
+  <details id="dyOff"><summary>🔒 Office only: labor and materials cost</summary>
+    <fieldset style="margin-top:0"><legend>Labor this day</legend>
+      <p class="muted" id="dyClk" style="margin-top:0"></p>
+      <div class="g g3"><label class="f">Hours on site<input class="num" inputmode="decimal" data-dy="site"></label><label class="f">Drive hours<input class="num" inputmode="decimal" data-dy="drive"></label><label class="f">Miles<input class="num" inputmode="decimal" data-dy="mi"></label><label class="f">Helper hours<input class="num" inputmode="decimal" data-dy="hh"></label><label class="f">Helper pay per hour<input class="num" inputmode="decimal" data-dy="hp"></label></div>
+      <p class="muted">Leave a box empty to use the job clock. Type a number to replace it.</p>
+    </fieldset>
+    <fieldset><legend>Materials bought this day</legend>
+      <div id="dyMats"></div>
+      <div class="chips"><button class="b" type="button" id="dyMatB">+ Material</button><button class="b" type="button" id="dyExp">Bring in parts from Miles + expenses</button></div>
+      <p class="muted">Type what you paid, with tax. Don't add gas. The rate per mile covers it.</p>
+    </fieldset>
+    <fieldset><legend>The whole job</legend>
+      <div class="g"><label class="f">Contract price<input class="num" inputmode="decimal" data-dyj="price"></label><label class="f">Customer has paid<input class="num" inputmode="decimal" data-dyj="paid"></label></div>
+      <p style="margin:12px 0 6px;font-weight:700">Big purchases not on a daily list</p>
+      <div id="dyBig"></div><button class="b" type="button" id="dyBigB">+ Purchase</button>
+    </fieldset>
+    <fieldset><legend>Cost</legend><div class="tot" id="dySum" style="display:grid;grid-template-columns:1fr auto;gap:4px 12px"></div><p id="dyLeft" style="font-weight:700"></p><div style="overflow-x:auto"><table id="dyLog"></table></div></fieldset>
+    <button class="b" type="button" id="dyCost" style="width:100%;margin-top:12px;border-color:var(--red);color:var(--red);font-weight:800">🔒 Save office cost sheet (private)</button>
+    <details style="margin-top:14px"><summary>Load job details from Claude</summary><p class="muted">Copy the block Claude gave you, paste it here and tap Load. It only fills in this page. It never changes your job clock or invoice.</p><textarea id="dyPaste" rows="3" aria-label="Paste the block from Claude"></textarea><button class="b" type="button" id="dyLoad" style="margin-top:8px">Load</button></details>
+  </details>
+  </div>
+</section>
 <section id="vLog" class="sheet" hidden>
   <div class="bar"><div><h2>Miles + expenses</h2><span class="muted" id="syncNote">Connecting…</span></div></div>
   <div class="bizrow"><span class="lbl" style="margin:0">Business:</span><span class="cats" id="bizPick"><button type="button" data-biz="hvac" aria-pressed="true">🔧 HVAC</button><button type="button" data-biz="del" aria-pressed="false">📦 Delivery</button></span></div>
@@ -1596,7 +1646,7 @@ const PAYL=()=>I.payM?({Square:'Card (Square)'}[I.payM]||I.payM)+(I.payM==='Chec
 const paySync=chg=>{const a=$('#payCkL'),b=$('#payDL');if(a)a.hidden=I.payM!=='Check';if(b)b.hidden=!I.payM;if(chg){if(I.payM){if(!I.payDate)I.payDate=today();C.cardFee=I.payM==='Square'||I.payM==='JIM'}else{I.payDate='';I.payCk=''}const di=$('[data-i=payDate]');if(di)di.value=I.payDate||'';const ck=$('[data-i=payCk]');if(ck)ck.value=I.payCk||'';const cb=$('[data-c=cardFee]');if(cb)cb.checked=!!C.cardFee;try{save()}catch(e){}}};
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.i==='payM')setTimeout(()=>paySync(true))});
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#mChips,#mCancel,#otEnd,#otCancel,#otStart'))setTimeout(()=>{try{mapLog()}catch(x){}},50)});
-const fill=()=>{setTimeout(()=>{try{mapInv()}catch(e){}try{cxlBan()}catch(e){}try{drawClock()}catch(e){}try{DG.draw()}catch(e){}try{paySync()}catch(e){}},0);if(!I.jobClass)I.jobClass='Res';totals.labOpen=0;if(!C.lab.length)C.lab.push({date:today(),tech:'',d:'',h:'',r:''});$$('[data-i]').forEach(e=>{const k=e.dataset.i;if(e.type==='checkbox')e.checked=!!I[k];else if(e.type==='radio')e.checked=(I[k]==null?'':I[k])===e.value;else e.value=I[k]??''});
+const fill=()=>{setTimeout(()=>{try{if(view==='daily')DY.draw()}catch(e){}try{mapInv()}catch(e){}try{cxlBan()}catch(e){}try{drawClock()}catch(e){}try{DG.draw()}catch(e){}try{paySync()}catch(e){}},0);if(!I.jobClass)I.jobClass='Res';totals.labOpen=0;if(!C.lab.length)C.lab.push({date:today(),tech:'',d:'',h:'',r:''});$$('[data-i]').forEach(e=>{const k=e.dataset.i;if(e.type==='checkbox')e.checked=!!I[k];else if(e.type==='radio')e.checked=(I[k]==null?'':I[k])===e.value;else e.value=I[k]??''});
  $$('[data-c]').forEach(e=>{const k=e.dataset.c;if(e.type==='checkbox')e.checked=!!C[k];else if(e.type==='radio')e.checked=(C[k]||'RT')===e.value;else e.value=C[k]??''});$$('[data-s]').forEach(e=>e.value=set0[e.dataset.s]??'');Object.keys(defs).forEach(drawRows);lockSig(true);loadSig();totals()};
 document.addEventListener('input',e=>{const t=e.target;
  if(t.dataset.i){const k=t.dataset.i;I[k]=t.type==='checkbox'?t.checked:t.value}
@@ -1709,12 +1759,12 @@ const draw=()=>{const h=document.getElementById('toolsBody');if(!h||h.dataset.do
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.tl;if(!k)return;st[k]=e.target.value;try{localStorage.setItem(K,JSON.stringify(st))}catch(x){}out(T.find(t=>t.id===k.split('.')[0]))});
 return{draw,T,calc:(id,vals)=>{Object.keys(vals).forEach(k=>st[id+'.'+k]=vals[k]);const t=T.find(x=>x.id===id),[v,raw]=val(t);return t.c(v,raw)}}})();
 
-const route=()=>{const h=location.hash;view=h==='#diag'?'diag':h==='#book'?'book':h==='#cost'?'cost':h==='#log'?'log':h==='#reports'?'reports':h==='#money'?'money':h==='#safety'?'safe':h==='#pm'?'pm':h==='#tools'?'tools':'invoice';
- [['invoice','#vInv','#tInv'],['diag','#vDiag','#tDiag'],['cost','#vCost','#tCost'],['log','#vLog','#tLog'],['reports','#vRep','#tRep'],['money','#vMoney','#tMoney'],['safe','#vSafe','#tSafe'],['pm','#vPm','#tPm'],['tools','#vTools','#tTools'],['book','#vBook','#tBook']].forEach(([v,sec,tab])=>{$(sec).hidden=view!==v;if(view===v)$(tab).setAttribute('aria-current','page');else $(tab).removeAttribute('aria-current')});
- $('.dock').hidden=view==='log'||view==='reports'||view==='book'||view==='money'||view==='safe'||view==='pm'||view==='tools';if(view==='book')drawPB(true);if(view==='pm')pmTalk.draw();if(view==='tools')TOOLS.draw();{const a=$('nav.tabs [aria-current=page]');if(a)a.parentNode.scrollLeft=a.offsetLeft-a.parentNode.offsetLeft-8}
+const route=()=>{const h=location.hash;view=h==='#diag'?'diag':h==='#daily'?'daily':h==='#book'?'book':h==='#cost'?'cost':h==='#log'?'log':h==='#reports'?'reports':h==='#money'?'money':h==='#safety'?'safe':h==='#pm'?'pm':h==='#tools'?'tools':'invoice';
+ [['invoice','#vInv','#tInv'],['diag','#vDiag','#tDiag'],['cost','#vCost','#tCost'],['daily','#vDaily','#tDaily'],['log','#vLog','#tLog'],['reports','#vRep','#tRep'],['money','#vMoney','#tMoney'],['safe','#vSafe','#tSafe'],['pm','#vPm','#tPm'],['tools','#vTools','#tTools'],['book','#vBook','#tBook']].forEach(([v,sec,tab])=>{$(sec).hidden=view!==v;if(view===v)$(tab).setAttribute('aria-current','page');else $(tab).removeAttribute('aria-current')});
+ $('.dock').hidden=view==='daily'||view==='log'||view==='reports'||view==='book'||view==='money'||view==='safe'||view==='pm'||view==='tools';if(view==='book')drawPB(true);if(view==='pm')pmTalk.draw();if(view==='tools')TOOLS.draw();{const a=$('nav.tabs [aria-current=page]');if(a)a.parentNode.scrollLeft=a.offsetLeft-a.parentNode.offsetLeft-8}
  if(view==='cost'){try{syncCost();store.set('erh.draft2',draft);fill()}catch(e){console.error(e)}}
  $('#bMail').hidden=view!=='invoice'&&view!=='diag';$('#bFin').hidden=view!=='invoice'&&view!=='diag';$('#bMe').hidden=view!=='invoice'&&view!=='diag';$('#bBoth').hidden=view!=='invoice'&&view!=='diag';$('#bText').hidden=view!=='invoice'&&view!=='diag';totals();if(view==='invoice')requestAnimationFrame(sizeCv);
- if(view==='log')BK.renderLog(true);if(view==='reports')BK.renderRep();if(view==='money'){try{SA.draw()}catch(e){console.error(e)}}if(view==='safe'){try{SF.draw()}catch(e){console.error(e)}}if(view==='diag'||view==='invoice'){try{DG.draw()}catch(e){console.error(e)}}};
+ if(view==='daily'){try{DY.open()}catch(e){console.error(e)}}if(view==='log')BK.renderLog(true);if(view==='reports')BK.renderRep();if(view==='money'){try{SA.draw()}catch(e){console.error(e)}}if(view==='safe'){try{SF.draw()}catch(e){console.error(e)}}if(view==='diag'||view==='invoice'){try{DG.draw()}catch(e){console.error(e)}}};
 addEventListener('hashchange',route);
 
 /* ---------- jobs ---------- */
@@ -2170,6 +2220,112 @@ const savePdf=async o=>{if(!window.jspdf)return toast('PDF tool still loading. T
  if(!dl){toast('Saving files is not available in this view. Open the page in the Claude app or a browser.');return}
  try{await dl.save({filename:name,data:doc.output('blob')});toast(tx&&!isC?'Text-size PDF ('+Math.round(kb/1024)+' KB)'+(dropped?', photos left out to fit a text. Email sends them.':'.')+' Pick Messages.':'PDF saved. Job also saved on this device.');return true}
  catch(e){toast(e&&e.code==='declined'?'Save cancelled':e&&e.code==='host_unavailable'?'This app cannot save files. Open the page in a browser.':'Could not save the PDF ('+(e&&e.code||'error')+')')}};
+/* ---------- daily report: customer copy + private office cost (2026-12-30) ----------
+   I.daily={early,todo:[{t,on}],price,paid,big:[{d,c}],days:{'YYYY-MM-DD':{did,heat,picked,next,need,notes,site,drive,mi,hh,hp,mats:[{d,s,c,x}]}}} */
+const DY=(()=>{let day=today();
+const HEAT=[['yes','Yes'],['temp','Yes, temporary heat'],['no','Not yet']];
+const D=()=>{const x=I.daily||{};return{early:'',price:'',paid:'',...x,todo:x.todo||[],big:x.big||[],days:x.days||{}}};
+const W=()=>{const x=I.daily=I.daily||{};x.todo=x.todo||[];x.big=x.big||[];x.days=x.days||{};return x};
+const rec=d=>D().days[d]||{},recW=()=>{const w=W();return w.days[day]=w.days[day]||{}};
+const lines=t=>String(t||'').split('\n').map(x=>x.replace(/^\s*[-•*✓]\s*/,'').trim()).filter(Boolean);
+const has=()=>!!String(I.billTo||I.jobName||'').trim(),r2=v=>Math.round(v*100)/100;
+const long=d=>new Date(d+'T12:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'}),short=d=>new Date(d+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
+const clock=d=>{const T=jobTrips(I).filter(k=>tripDay(k)===d),o={site:0,drive:0,mi:0,open:false,t:[]};T.forEach(k=>{const c=clkH(k);o.site+=c.site;o.drive+=c.out+c.back;o.mi+=clkMi(k).biz;if(!k.home)o.open=true;o.t.push(CLK.filter(x=>k[x[0]]).map(x=>x[2]+' '+tm(k[x[0]])).join(', '))});o.site=r2(o.site);o.drive=r2(o.drive);o.mi=r2(o.mi);return o};
+const set=v=>v!=null&&String(v).trim()!=='';
+const rate=()=>n(set0.pay)*(1+n(set0.burden)/100);
+const cost=d=>{const r=rec(d),c=clock(d),site=set(r.site)?n(r.site):c.site,drive=set(r.drive)?n(r.drive):c.drive,mi=set(r.mi)?n(r.mi):c.mi,hh=n(r.hh),h=site+drive+hh,
+ lab=(site+drive)*rate()+hh*n(r.hp)*(1+n(set0.burden)/100),oh=h*n(set0.ohr),van=mi*n(set0.mile),mat=(r.mats||[]).reduce((s,x)=>s+n(x.c),0);return{site,drive,mi,hh,h,lab:r2(lab),oh:r2(oh),van:r2(van),mat:r2(mat),tot:r2(r2(lab)+r2(oh)+r2(van)+r2(mat)),open:c.open,typed:set(r.site)||set(r.drive)||set(r.mi)}};
+const officeDays=()=>[...new Set(jobTrips(I).map(k=>tripDay(k)).concat(Object.keys(D().days)))].filter(d=>cost(d).tot||clock(d).t.length).sort();
+const allDays=()=>[...new Set(jobTrips(I).map(k=>tripDay(k)).concat(Object.keys(D().days),[day]))].sort();
+const price=()=>set(D().price)?n(D().price):n(I.bidTotal),paid=()=>set(D().paid)?n(D().paid):n(I.bidPaid);
+/* job so far = every day up to and including the report day */
+const job=()=>{const ds=officeDays().filter(d=>d<=day),big=r2(D().big.reduce((s,x)=>s+n(x.c),0)),t=r2(big+ds.reduce((s,d)=>s+cost(d).tot,0)),k=cost(day),pr=price(),full=ds.filter(d=>{const c=cost(d);return c.site>=4&&!c.open}).slice(-3),avg=full.length?r2(full.reduce((s,d)=>s+cost(d).tot-cost(d).mat,0)/full.length):0;return{ds,big,tot:t,today:k.tot,before:r2(t-k.tot),price:pr,left:r2(pr-t),paid:paid(),avg}};
+const leftTxt=j=>!j.price?'Type the contract price to see what is left.':j.left<0?'Costs are '+m(-j.left)+' over the contract price.':m(j.left)+' of the contract price is left.'+(j.avg?' A full day has been costing about '+m(j.avg)+' before materials, so that is about '+(j.left/j.avg).toFixed(1)+' more days.':'');
+const noRates=()=>!n(set0.pay)?'Your pay and overhead rates are not on this device, so labor shows $0. They come in with your backup file or sync, or type them on the Job cost sheet.':'';
+/* what each day's customer report says */
+const story=()=>{const x=D(),r=rec(day),todoOn=d=>x.todo.filter(t=>t.on===d).map(t=>t.t),before=lines(x.early);
+ Object.keys(x.days).concat(x.todo.map(t=>t.on).filter(Boolean)).filter((d,i,a)=>d<day&&a.indexOf(d)===i).sort().forEach(d=>[...lines(rec(d).did),...todoOn(d)].forEach(t=>before.push(t+' ('+short(d)+')')));
+ return{done:[...lines(r.did),...todoOn(day)],before,left:x.todo.filter(t=>!t.on||t.on>day).map(t=>t.t)}};
+const put=(e,v)=>{if(e&&document.activeElement!==e)e.value=v??''};
+const rows=(id,a,big)=>{$(id).innerHTML=a.map((x,i)=>'<div class="dym'+(big?' big':'')+'"><input aria-label="Item" placeholder="Item" data-dyr="'+(big?'big':'mats')+'" data-n="'+i+'" data-dyk="d" value="'+esc(x.d)+'">'+(big?'':'<input aria-label="Store" placeholder="Store" data-dyr="mats" data-n="'+i+'" data-dyk="s" value="'+esc(x.s)+'">')+'<input class="num" inputmode="decimal" aria-label="Cost" placeholder="Cost" data-dyr="'+(big?'big':'mats')+'" data-n="'+i+'" data-dyk="c" value="'+esc(x.c)+'"><button class="b" type="button" aria-label="Remove '+esc(x.d||'line')+'" data-dyx="'+(big?'big':'mats')+'" data-n="'+i+'">×</button></div>').join('')};
+const sums=()=>{const k=cost(day),j=job(),c=clock(day);
+ $('#dyClk').textContent=(c.t.length?'Job clock: '+c.t.join(' / ')+(c.open?'. This trip is still open, so the drive home is not in yet.':''):'No job clock times for this day.');
+ ['site','drive','mi'].forEach(f=>{const e=$('[data-dy="'+f+'"]');e.placeholder=c[f]?'clock: '+c[f]:''});
+ const hr=k.h.toFixed(2)+' h';
+ $('#dySum').innerHTML=tl([['Labor, '+hr,m(k.lab)],['Overhead, '+hr,m(k.oh)],['Van, '+k.mi+' mi',m(k.van)],['Materials',m(k.mat)],['This day',m(k.tot),'big'],['Contract price',m(j.price)],['Cost before this day',m(j.before)],['Total cost so far',m(j.tot),'big'],['Left from the contract price',(j.left<0?'-':'')+m(Math.abs(j.left)),'big'],['Still to collect',m(Math.max(0,j.price-j.paid))]]);
+ $('#dyLeft').textContent=[noRates(),leftTxt(j)].filter(Boolean).join(' ');
+ $('#dyLog').innerHTML='<tr><th>Day</th><th>Site</th><th>Drive</th><th>Miles</th><th>Materials</th><th>Total</th></tr>'+j.ds.map(d=>{const q=cost(d);return'<tr><td>'+short(d)+(q.open?' *':'')+'</td><td>'+q.site.toFixed(2)+'</td><td>'+q.drive.toFixed(2)+'</td><td>'+q.mi+'</td><td>'+m(q.mat)+'</td><td>'+m(q.tot)+'</td></tr>'}).join('')};
+const draw=()=>{const ok=has();$('#dyJob').textContent=ok?[I.billTo||I.jobName,I.no?'I-'+I.no:''].filter(Boolean).join(' · '):'No job open';$('#dyNone').hidden=ok;$('#dyBody').hidden=!ok;if(!ok)return;
+ const x=D(),r=rec(day);put($('#dyDate'),day);
+ $('#dyDays').innerHTML=allDays().slice(-8).map(d=>'<button type="button" class="chip" data-dyd="'+d+'" aria-pressed="'+(d===day)+'"'+(d===day?' style="background:var(--acc);color:var(--accInk)"':'')+'>'+short(d)+'</button>').join('');
+ $$('[data-dy]').forEach(e=>put(e,r[e.dataset.dy]));$$('[data-dyj]').forEach(e=>put(e,x[e.dataset.dyj]));
+ $('[data-dyj=price]').placeholder=n(I.bidTotal)?'invoice: '+I.bidTotal:'';$('[data-dyj=paid]').placeholder=n(I.bidPaid)?'invoice: '+I.bidPaid:'';
+ $('#dyTodo').innerHTML=x.todo.map((t,i)=>t.on&&t.on<day?'':'<div class="dyt"><input type="checkbox" aria-label="Finished: '+esc(t.t)+'" data-dyc="'+i+'"'+(t.on===day?' checked':'')+'><input aria-label="Job to do" data-dyt="'+i+'" value="'+esc(t.t)+'"><button class="b" type="button" aria-label="Remove '+esc(t.t)+'" data-dyx="todo" data-n="'+i+'">×</button></div>').join('')||'<p class="muted">Nothing on the list yet.</p>';
+ $('#dyHeat').innerHTML=HEAT.map(h=>'<button type="button" class="chip" data-dyh="'+h[0]+'" aria-pressed="'+(r.heat===h[0])+'"'+(r.heat===h[0]?' style="background:var(--acc);color:var(--accInk)"':'')+'>'+h[1]+'</button>').join('');
+ rows('#dyMats',r.mats||[]);rows('#dyBig',x.big,1);sums()};
+const chg=()=>{save();sums()},go=d=>{if(!/^\d{4}-\d\d-\d\d$/.test(d||''))return;day=d;try{document.activeElement.blur()}catch(e){}draw()};
+/* ---------- PDFs ---------- */
+const cl=s=>String(s??'').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/…/g,'...').replace(/[^\x20-\x7e\xa0-\xff•]/g,'').trim();
+const L=36,R=576;
+const page=(title,sub,office)=>{const{jsPDF}=window.jspdf,d=new jsPDF({unit:'pt',format:'letter',compress:true});let y=0;
+ const top=()=>{brand(d,title,sub);y=112;if(office){d.setFillColor(...RED);d.rect(L,y-8,R-L,18,'F');d.setTextColor(255);d.setFont('helvetica','bold');d.setFontSize(10.5);d.text('OFFICE USE ONLY. DO NOT SEND TO THE CUSTOMER.',306,y+4.5,{align:'center'});d.setTextColor(0);y+=26}};
+ const need=h=>{if(y+h>748){d.addPage();top()}};
+ const o={d,top,need,get y(){return y},set y(v){y=v},
+ bar:(t,keep=34)=>{need(18+keep);navyBar(d,L,y,R-L,18);d.setFontSize(10.5);d.text(t,L+6,y+12.5);d.setTextColor(0);d.setFont('helvetica','normal');y+=22},
+ t:(x,s,z=10,b,al,c)=>{d.setFont('helvetica',b?'bold':'normal');d.setFontSize(z);if(c)d.setTextColor(...c);d.text(cl(s),x,y,{align:al||'left'});d.setTextColor(0)},
+ para:(x,s,w,z=10,mark)=>{d.setFont('helvetica','normal');d.setFontSize(z);const a=d.splitTextToSize(cl(s),w);need(a.length*z*1.25+4);a.forEach((v,i)=>{y+=z*1.25;d.setFont('helvetica','normal');d.setFontSize(z);d.text(v,x,y);if(!i&&mark)mark(y)});y+=3},
+ pair:(a,av,b,bv)=>{[[L,a,av],[350,b,bv]].forEach(([x,k,v])=>{if(!k)return;o.t(x,k,9,1,'left',NAVY);d.setFont('helvetica','normal');d.setFontSize(10);d.text(d.splitTextToSize(cl(v),x===L?245:180)[0]||'',x+(x===L?56:44),y)});y+=17}};
+ top();return o};
+const heads=p=>{p.y+=4;p.pair('Customer',I.billTo||'','Date',long(day));p.pair('Job site',[I.address,I.city].filter(Boolean).join(', '),'Job no.',I.no?'I-'+I.no:'');if(I.jobName)p.pair('Work',I.jobName);p.y-=6};
+const foot=(d,t)=>{const N=d.getNumberOfPages();for(let i=1;i<=N;i++){d.setPage(i);d.setFont('helvetica','normal');d.setFontSize(8);d.setTextColor(90);d.text(t+(N>1?'  ·  Page '+i+' of '+N:''),306,772,{align:'center'});d.setTextColor(0)}return d};
+const pdfCustomer=()=>{const s=story(),r=rec(day),p=page('DAILY JOB REPORT',I.no?'I-'+I.no:''),d=p.d,dot=y=>{d.setFillColor(...RED);d.circle(L+8,y-3.2,1.8,'F')},tick=y=>{d.setDrawColor(...NAVY);d.setLineWidth(1.8);d.line(L+4,y-4,L+7,y-1);d.line(L+7,y-1,L+13,y-9);d.setLineWidth(.6);d.setDrawColor(0)},box=y=>{d.setDrawColor(...NAVY);d.setLineWidth(1);d.rect(L+4,y-8.5,10,10);d.setLineWidth(.6);d.setDrawColor(0)};
+ heads(p);p.bar('Work done today');(s.done.length?s.done:['No work was entered for this day.']).forEach(t=>p.para(L+20,t,R-L-26,10.5,dot));
+ const h=HEAT.find(x=>x[0]===r.heat);if(r.picked){p.y+=4;p.para(L,'Materials picked up: '+r.picked,R-L,10)}if(h){p.y+=2;p.para(L,'Heat or cooling running tonight: '+h[1],R-L,10)}p.y+=8;
+ if(s.before.length){p.bar('Completed before today');s.before.forEach(t=>p.para(L+20,t,R-L-26,10,tick));p.y+=8}
+ p.bar('Left to do');(s.left.length?s.left:['Nothing. The work on the list is finished.']).forEach(t=>p.para(L+20,t,R-L-26,10,s.left.length?box:null));p.y+=8;
+ const nx=[['Next visit',r.next],['Needed from you',r.need],['Notes',r.notes]].filter(x=>String(x[1]||'').trim());if(nx.length){p.bar('What happens next');nx.forEach(([k,v])=>p.para(L,k+': '+String(v).replace(/\n+/g,' '),R-L,10));p.y+=6}
+ return foot(watermark(d,1),'Questions? Call or text (270) 681-2925. Thank you for your business.')};
+const pdfOffice=()=>{const k=cost(day),j=job(),r=rec(day),c=clock(day),p=page('DAILY JOB COST','Office copy',1),d=p.d,W=R-L;
+ const row=(a,mid,v,b)=>{p.need(17);d.setDrawColor(170);d.line(L,p.y+15,R,p.y+15);d.setDrawColor(0);p.y+=11;p.t(L+4,a,9.5,b);if(mid)p.t(230,mid,9,0,'left',[80,80,80]);p.t(R-4,v,9.5,b,'right');p.y+=6};
+ const neg=v=>(v<0?'-':'')+m(Math.abs(v));
+ heads(p);p.bar('Labor today');p.para(L+4,c.t.length?'Job clock: '+c.t.join(' / ')+(c.open?' (trip still open)':''):'No job clock times for this day.',W-8,9.5);
+ row('Hours on site','',k.site.toFixed(2));row('Drive hours','',k.drive.toFixed(2));if(k.hh)row('Helper hours','at '+m(r.hp)+' an hour',k.hh.toFixed(2));p.y+=8;
+ p.bar('Materials bought today (with tax)');const ms=(r.mats||[]).filter(x=>x.d||n(x.c));ms.length?ms.forEach(x=>row(d.splitTextToSize(cl(x.d),185)[0]||'',d.splitTextToSize(cl(x.s||''),250)[0]||'',m(x.c))):row('None','','');p.y+=8;
+ p.bar("Today's cost");row('Labor',(k.site+k.drive).toFixed(2)+' h x '+m(rate())+' ('+m(set0.pay)+' pay + '+n(set0.burden)+'%)'+(k.hh?' + helper':''),m(k.lab));row('Overhead',k.h.toFixed(2)+' h x '+m(set0.ohr),m(k.oh));row('Van',k.mi+' mi x '+m(set0.mile),m(k.van));row('Materials','',m(k.mat));row("TODAY'S TOTAL",'',m(k.tot),1);p.y+=8;
+ p.bar('Job so far',110);row('Contract price','',m(j.price));row('Cost before today','',m(j.before));row('Today','',m(j.today));row('Total cost so far','',m(j.tot),1);row('Left from the contract price','',neg(j.left),1);row('Customer has paid','',m(j.paid));row('Still to collect','',m(Math.max(0,j.price-j.paid)));p.y+=2;
+ [noRates(),leftTxt(j),c.open?'The trip home is not on the job clock yet, so this day will go up.':''].filter(Boolean).forEach(t=>p.para(L,t,W,9.5));
+ d.addPage();p.top();p.pair('Customer',I.billTo||'','Job no.',I.no?'I-'+I.no:'');
+ p.bar('Big purchases not on a daily list');const bg=D().big.filter(x=>x.d||n(x.c));bg.length?bg.forEach(x=>{p.need(17);row(d.splitTextToSize(cl(x.d),400)[0]||'','',m(x.c))}):row('None','','');p.y+=8;
+ p.bar('One line per day');const xs=[L+4,130,172,214,284,354,414,488,R-4],line=(v,b)=>{p.need(17);p.y+=11;v.forEach((t,i)=>p.t(xs[i],t,9,b,i?'right':'left'));p.y+=5;d.setDrawColor(170);d.line(L,p.y,R,p.y);d.setDrawColor(0)};
+ line(['Day','Site','Drive','Miles','Labor','Overhead','Van','Materials','Total'],1);const S=[0,0,0,0,0,0,0,0];
+ j.ds.forEach(x=>{const q=cost(x),v=[q.site+q.hh,q.drive,q.mi,q.lab,q.oh,q.van,q.mat,q.tot];v.forEach((z,i)=>S[i]+=z);line([short(x)+(q.open?' *':''),v[0].toFixed(2),v[1].toFixed(2),String(v[2]),...v.slice(3).map(m)])});
+ line(['Total',S[0].toFixed(2),S[1].toFixed(2),String(r2(S[2])),...S.slice(3).map(m)],1);p.y+=4;row('Big purchases + daily total','',m(j.tot),1);
+ if(j.ds.some(x=>cost(x).open))p.para(L,'* Trip not closed on the job clock.',W,9);
+ return foot(watermark(d,1),'Office use only')};
+const file=office=>(office?'OFFICE ONLY - ':'')+(String(I.billTo||I.jobName||'Job').replace(/[^\w ]+/g,'').trim().slice(0,30))+(office?' daily cost ':' daily report ')+day+'.pdf';
+const send=async office=>{if(!window.jspdf)return toast('PDF tool still loading. Try again in a moment.');if(!has())return;if(!dl)return toast('Saving files is not available in this view.');let d;try{d=office?pdfOffice():pdfCustomer()}catch(e){console.error(e);return toast('Could not make the PDF. Nothing was lost.')}save();
+ try{await dl.save({filename:file(office),data:d.output('blob')});toast('Saved: '+file(office))}catch(e){toast(e&&e.code==='declined'?'Save cancelled':'Could not save the PDF')}};
+/* block from Claude: only touches I.daily, and only on the matching job */
+const load=t=>{let o;try{o=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1).replace(/[“”]/g,'"'))}catch(e){return toast('That block did not read. Copy the whole block and try again.')}
+ if(!o||o.eatonDaily!==1||!o.daily)return toast('That is not a job details block.');if(o.no&&String(o.no)!==String(I.no))return toast('That block is for I-'+o.no+'. Open that job first.');
+ const prev=I.daily?JSON.parse(JSON.stringify(I.daily)):null,w=W(),q=o.daily;['early','price','paid'].forEach(k=>{if(set(q[k])&&!set(w[k]))w[k]=q[k]});
+ (q.todo||[]).forEach(t=>{const e=w.todo.find(x=>x.t===t.t);if(!e)w.todo.push({t:String(t.t),on:t.on||''})});(q.big||[]).forEach(b=>{if(!w.big.some(x=>x.d===b.d))w.big.push(b)});
+ Object.entries(q.days||{}).forEach(([d,v])=>{if(!/^\d{4}-\d\d-\d\d$/.test(d))return;const c=w.days[d]=w.days[d]||{};Object.entries(v).forEach(([k,x])=>{if(k==='mats'?!(c.mats||[]).length:!set(c[k]))c[k]=x})});
+ $('#dyPaste').value='';save();draw();undoBar('Job details loaded.',()=>{if(prev)I.daily=prev;else delete I.daily;save();draw()})};
+const V=$('#vDaily');
+V.addEventListener('input',e=>{const t=e.target,s=t.dataset;if(s.dy){recW()[s.dy]=t.value;chg()}else if(s.dyj){W()[s.dyj]=t.value;chg()}else if(s.dyt!=null){W().todo[+s.dyt].t=t.value;chg()}else if(s.dyr){const a=s.dyr==='big'?W().big:recW().mats;a[+s.n][s.dyk]=t.value;chg()}});
+V.addEventListener('change',e=>{const t=e.target;if(t.dataset.dyc!=null){W().todo[+t.dataset.dyc].on=t.checked?day:'';chg()}else if(t.id==='dyDate')go(t.value)});
+V.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=b.dataset;
+ if(s.dyd)return go(s.dyd);if(s.dyh){const r=recW();r.heat=r.heat===s.dyh?'':s.dyh;save();return draw()}
+ if(s.dyx){const a=s.dyx==='todo'?W().todo:s.dyx==='big'?W().big:recW().mats,i=+s.n,g=a.splice(i,1)[0];save();draw();return undoBar('Removed '+(g.t||g.d||'line')+'.',()=>{a.splice(i,0,g);save();draw()})}
+ if(b.id==='dyJobs')$('#bJobs').click();
+ if(b.id==='dyAddB'){const a=lines($('#dyAdd').value);if(!a.length)return;a.forEach(t=>W().todo.push({t,on:''}));$('#dyAdd').value='';save();draw()}
+ if(b.id==='dyMatB'){const r=recW();(r.mats=r.mats||[]).push({d:'',s:'',c:''});save();draw();const q=$$('#dyMats [data-dyk=d]');q[q.length-1].focus()}
+ if(b.id==='dyBigB'){W().big.push({d:'',c:''});save();draw();const q=$$('#dyBig [data-dyk=d]');q[q.length-1].focus()}
+ if(b.id==='dyExp'){const r=recW(),have=(r.mats||[]).map(x=>x.x),a=BK.dayParts(day).filter(x=>!have.includes(x.id));if(!a.length)return toast('No new parts logged for this day in Miles + expenses.');r.mats=(r.mats||[]).concat(a.map(x=>({d:x.who,s:'',c:String(x.amt),x:x.id})));save();draw();toast(a.length+' added. Remove any that were not for this job.')}
+ if(b.id==='dyCust')send(0);if(b.id==='dyCost')send(1);if(b.id==='dyLoad')load($('#dyPaste').value)});
+return{open:()=>{day=today();$('#dyOff').open=false;draw()},draw,pdf:o=>o?pdfOffice():pdfCustomer(),go,job,cost,story}})();window.__dy=DY;
+
 $('#bPdf').onclick=savePdf;const textPdf=()=>savePdf({text:1});$('#bTextPdf').onclick=textPdf;
 const msgBody=()=>{const t=calcI();if(I.payM)return `Hello${I.billTo?' '+I.billTo:''}, thank you for choosing Eaton Refrigeration Heating & Cooling. Invoice I-${I.no}${I.jobName?' for '+I.jobName:''}: ${m(t.total)}, PAID by ${PAYL()} on ${fmtD(I.payDate||I.dateCompleted)}. Balance due: $0.00. Your paid copy is attached.\n\nQuestions? Call (270) 681-2925.`;return `Hello${I.billTo?' '+I.billTo:''}, thank you for choosing Eaton Refrigeration Heating & Cooling. Invoice I-${I.no}${I.jobName?' for '+I.jobName:''}: ${m(t.total)}, due upon receipt.\n\nHow to pay:\n${ZEL()?'• Zelle (no fee): '+ZEL()+'\n':''}• Card (Square): ${PAY_SQ}${feeOn()?'':` (3.3% + $0.30 fee, total ${m(fee(t.total,.033,.3))})`}\n• JIM: ${PAY_JIM}${feeOn()?'':` (4.99% + $0.30 fee, total ${m(fee(t.total,.0499,.3))})`}\n• Cash or check also accepted (checks payable to ${PAYEE()})`+`\n\nQuestions? Call (270) 681-2925.`};
 const bccMe=()=>{const me=BIZ();return me&&me.toLowerCase()!==String(I.email||'').trim().toLowerCase()?'&bcc='+encodeURIComponent(me):''};
@@ -2619,7 +2775,7 @@ Y(cy);Y(cy-1);setBiz(biz);$('#rBiz').value=biz;['#mDate','#eDate','#iDate'].forE
 const mergeBooks=books=>{let cnt=0;Object.entries(books||{}).forEach(([y,items])=>{if(!/^\d{4}$/.test(y))return;const b=Y(y);Object.values(items||{}).forEach(it=>{if(!it||!it.id||!/^[\w.~:@+-]+$/.test(it.id))return;const cur=b.items[it.id];if(!cur||(it.u||0)>(cur.u||0)){b.items[it.id]=it;b.pend[it.id]=1;cnt++;push(y,it.id)}});keep(y)});return cnt};
  const hvOdo=()=>{let best=0;Object.values(B).forEach(b=>Object.values(b.items).forEach(e=>{if(!e.del&&e.k==='mile'&&bizOf(e)==='hvac')best=Math.max(best,n(e.oe))}));return best};
  const paidIn=(a,b)=>{const ys=[...new Set([a.slice(0,4),b.slice(0,4)])];let t=0,c=0;ys.forEach(y=>live(y).forEach(e=>{if(e.k==='inc'&&!e.due&&e.biz!=='del'&&e.d>a&&e.d<=b){t+=n(e.amt);c++}}));return{t:r2(t),c}};
- return{handMi,paidIn,hvOdo,renderLog,renderRep,fromJob,dropJob,mergeBooks,allBooks,after:()=>{try{syncNote();refresh()}catch(e){}}}})();
+ return{handMi,dayParts:d=>live(yr(d)).filter(e=>e.k==='exp'&&e.d===d&&bizOf(e)==='hvac'&&(e.cat==='parts'||e.cat==='supplies')).map(e=>({id:e.id,who:e.who||CAT[e.cat][1],amt:n(e.amt)})),paidIn,hvOdo,renderLog,renderRep,fromJob,dropJob,mergeBooks,allBooks,after:()=>{try{syncNote();refresh()}catch(e){}}}})();
 
 /* ================= DIAGNOSTIC REPORT (MeasureQuick-style, with photos) ================= */
 const DG=(()=>{
