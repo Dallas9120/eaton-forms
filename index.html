@@ -119,6 +119,8 @@ dialog::backdrop{background:#0007}
 .crow.tot{font-weight:900;border-bottom:3px solid var(--acc)}
 .jobs li .amt{font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums}
 .jobs li .ic{font-size:20px}
+/* Saved jobs: words on top, buttons in a row underneath */
+#jobList li:not(.jh):not(.muted){flex-wrap:wrap}#jobList li>div{flex:1 1 55%;min-width:0;overflow-wrap:anywhere}#jobList li>.x{order:1;align-self:flex-start;flex:none}#jobList li:not(.jh):not(.muted)::after{content:"";order:2;flex:0 0 100%;height:0;margin-top:-8px}#jobList li>.b{order:3;flex:1 1 auto;white-space:nowrap;padding-left:8px;padding-right:8px}
 .jobs li.jh{border:0;padding:6px 2px 0;font-weight:900;color:var(--acc);text-transform:uppercase;font-size:13px;letter-spacing:.04em}.jobs li.open{border:2px solid #e8912d;background:#fff7ec}.jobs li.cxl{background:#f1f1f1;color:#555}.jobs li.cxl .tag{background:#777}#cxlBan{background:#fdecea;border:2px solid #c62828;border-radius:8px;padding:10px 12px;margin:0 0 10px;font-weight:700;color:#8e1b1b;display:flex;gap:10px;align-items:center;flex-wrap:wrap}#cxlBan[hidden]{display:none}#cxlBan button{margin-left:auto}#cxlWhy .b{margin:4px 6px 0 0}#sfTopics .b.on{background:var(--acc);color:#fff}
 #cxlWhy .b.on{background:var(--acc);color:#fff}.jobs .tag{display:inline-block;background:#e8912d;color:#fff;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:800;margin-right:6px}
 .otbox{border:2px solid var(--acc);border-radius:12px;padding:12px;margin-bottom:6px;background:var(--field)}.otrow{display:flex;gap:8px}.otrow input{flex:1;font-size:22px!important;font-weight:800}.otrow button{flex:none}
