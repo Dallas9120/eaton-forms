@@ -1919,15 +1919,23 @@ const fromAppt=ev=>{const e=parseEvent(ev);{const k=String(e.cust||'').trim().to
  const ni=blankInv();Object.assign(ni,{billTo:e.cust,address:e.address,city:e.city,phone:e.phone,email:e.email,jobName:e.job,desc:e.prob,datePromised:e.day,ampm:e.ampm,dateCompleted:e.day||today(),jobClass:e.com?'Com':'Res',pm:e.pm,bid:e.bid,svc:!e.pm&&!e.bid,svcPrice:e.pm||e.bid?'':ni.svcPrice});
  if(keepClk){ni.clock=keepClk;if(trips().length)ni.trips=I.trips}draft={id:Date.now(),inv:ni,cost:blankCost()};draft.cost.no=ni.no;I=draft.inv;C=draft.cost;if(keepClk)applyClock();save();fill();scrollTo(0,0);$('#dAppt').close();
  const miss=[['address',e.address],['phone',e.phone],['problem',e.prob]].filter(x=>!x[1]).map(x=>x[0]);toast('Invoice I-'+ni.no+' started for '+(e.cust||'(no name)')+(had?'. Previous job saved.':'.')+(miss.length?' Not in the event: '+miss.join(', ')+'.':''))};
+/* red E: the calendar comes through your own sync link (sync script version 2) */
+const CALP={need:'Calendar jobs are not turned on yet. The one-time steps are at dallas9120.github.io/eaton-forms/calendar-setup.html',
+ ready:()=>n(store.get('erh.syncV',0))>=2&&SYNC.on(),
+ get:async a=>{const r=await fetch(SYNC.url()+'?a='+a,{cache:'no-store'});const j=await r.json();if(!j||!j.ok)throw{code:'bad_reply'};return j},
+ list:async()=>{if(!SYNC.on())throw{code:'no_sync'};if(!CALP.ready()){const p=await CALP.get('ping');if(n(p.v)<2)throw{code:'old_script'};store.set('erh.syncV',n(p.v));CALP.draw()}
+  const j=await CALP.get('cal');if(!Array.isArray(j.events))throw{code:'bad_reply'};return j.events},
+ err:e=>{const c=e&&(e.code||e.message)||'';return c==='old_script'||c==='no_sync'?CALP.need:'Could not reach your calendar. Check your signal and try again.'},
+ draw:()=>{if(APP_COPY!=='phone')return;const on=CALP.ready();$('#bAppt').hidden=!on;$('#bCalq').textContent=on?'Check calendar now':'I did the setup, check again';if(!on)$('#calqMsg').textContent=CALP.need}};
 let apEvents=[];
 const apLoad=async()=>{const day=$('#apDay').value||today(),msg=$('#apMsg'),ul=$('#apList');ul.innerHTML='';msg.textContent='Loading your calendar…';
- const mc=await getMcp();if(!mc){msg.textContent='Calendar import needs Claude. In this phone copy, type the customer in by hand (or tap New invoice).';return}
- try{const inp={startTime:day+'T00:00:00',endTime:isoDay(day,1)+'T00:00:00',orderBy:'startTime',pageSize:50};const r=unwrap(typeof mc.server==='function'?await (await mc.server('Google Calendar')).list_events(inp):await mc.callTool('Google Calendar','list_events',inp));
+ const ph=APP_COPY==='phone',mc=ph?null:await getMcp();if(!mc&&!ph){msg.textContent='Calendar import needs Claude. In this phone copy, type the customer in by hand (or tap New invoice).';return}
+ try{const inp={startTime:day+'T00:00:00',endTime:isoDay(day,1)+'T00:00:00',orderBy:'startTime',pageSize:50};const r=ph?{events:(await CALP.list()).filter(e=>parseEvent(e).day===day)}:unwrap(typeof mc.server==='function'?await (await mc.server('Google Calendar')).list_events(inp):await mc.callTool('Google Calendar','list_events',inp));
   apEvents=(r.events||[]).filter(e=>e.status!=='cancelled'&&!/^(order feed)$/i.test(String(e.summary||'').trim()));
   msg.textContent=apEvents.length?'Tap an appointment to start its invoice.':'No appointments on '+fmtD(day)+'.';
   ul.innerHTML=apEvents.map((e,i)=>{const p=parseEvent(e),st=e.start||{},tm=st.dateTime?new Date(st.dateTime).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'All day';
    return `<li><div><b>${esc(e.summary||'(no title)')}</b><small>${esc(tm)}${p.address?' · '+esc(p.address):''}${p.phone?' · '+esc(p.phone):''}</small></div><button class="b p" data-ap="${i}" type="button">Start</button></li>`}).join('')}
- catch(err){const c=err&&err.code;msg.textContent=c==='declined'||c==='consent_declined'?'Calendar access was not allowed. Tap the day again to retry and choose Allow.':c==='server_not_connected'?'Google Calendar is not connected to your Claude account. Connect it in Claude settings, then try again.':'Could not read the calendar ('+(c||(err&&err.message)||'error')+'). Try again in a moment.'}};
+ catch(err){const c=err&&err.code;msg.textContent=ph?CALP.err(err):c==='declined'||c==='consent_declined'?'Calendar access was not allowed. Tap the day again to retry and choose Allow.':c==='server_not_connected'?'Google Calendar is not connected to your Claude account. Connect it in Claude settings, then try again.':'Could not read the calendar ('+(c||(err&&err.message)||'error')+'). Try again in a moment.'}};
 $('#bAppt').onclick=()=>{if(!$('#apDay').value)$('#apDay').value=today();$('#dAppt').showModal();apLoad()};
 $('#apDay').onchange=apLoad;$('#apPrev').onclick=()=>{$('#apDay').value=isoDay($('#apDay').value||today(),-1);apLoad()};$('#apNext').onclick=()=>{$('#apDay').value=isoDay($('#apDay').value||today(),1);apLoad()};
 $('#apList').onclick=e=>{const b=e.target.closest('[data-ap]');if(b)fromAppt(apEvents[+b.dataset.ap])};$('#apClose').onclick=()=>$('#dAppt').close();
@@ -1940,39 +1948,47 @@ const CALQ=(()=>{let busy=0,last=0;const DAYS=30;
   const st=ev.start||{};if(!st.dateTime)return false; // all-day items (bills, reminders) are not work orders
   if(ev.organizer&&ev.organizer.self===false)return false;if(ev.eventType&&ev.eventType!=='DEFAULT')return false;
   const notes=stripHtml(ev.description);return /\s[–—-]\s/.test(t)||/^\s*(phone|problem)\s*:/im.test(notes)||/\bWO[-\s]?\d/i.test(t)};
- const seen=()=>Array.isArray(set0.calSeen)?set0.calSeen:(set0.calSeen=[]);
- const mark=id=>{const s=seen();if(!s.includes(id)){s.push(id);set0.calSeen=s.slice(-400);store.set('erh.settings2',set0)}};
+ const seen=()=>APP_COPY==='phone'?store.get('erh.calSeen',[]).concat(set0.calSeen||[]):Array.isArray(set0.calSeen)?set0.calSeen:(set0.calSeen=[]);
+ const mark=id=>{const s=seen();if(!s.includes(id)){if(APP_COPY==='phone'){store.set('erh.calSeen',store.get('erh.calSeen',[]).concat(id).slice(-400));return}s.push(id);set0.calSeen=s.slice(-400);store.set('erh.settings2',set0)}};
  const key=s=>String(s||'').trim().toLowerCase();
  const build=ev=>{const e=parseEvent(ev),ni=blankInv();Object.assign(ni,{no:'',billTo:e.cust,address:e.address,city:e.city,phone:e.phone,email:e.email,jobName:e.job,desc:e.prob,datePromised:e.day,ampm:e.ampm,dateOrdered:today(),dateCompleted:e.day||today(),jobClass:e.com?'Com':'Res',pm:e.pm,bid:e.bid,svc:!e.pm&&!e.bid,svcPrice:e.pm||e.bid?'':ni.svcPrice,open:true,calId:ev.id,fromCal:Date.now()});
   const wo=String(ev.summary||'').match(/\bWO[-\s]?[\w-]+/i);if(wo)ni.custOrder=wo[0];
   const c=blankCost();c.no='';c.job=[e.cust,e.job].filter(Boolean).join(' / ');return{id:jid(ev.id),at:Date.now(),total:0,inv:ni,cost:c}};
  const run=async(manual)=>{if(busy)return;if(!manual&&Date.now()-last<5*60e3)return;busy=1;last=Date.now();const msg=$('#calqMsg');const say=t=>{if(msg)msg.textContent=t};
-  try{const mc=await getMcp();if(!mc){say('Calendar check needs the app opened in Claude.');return}
+  const ph=APP_COPY==='phone';
+  try{const mc=ph?null:await getMcp();if(!mc&&!ph){say('Calendar check needs the app opened in Claude.');return}
    if(!manual&&set0.calqOff){say('Automatic calendar check is off.');return}
    if(manual)say('Checking your calendar…');
    const d0=today(),inp={startTime:d0+'T00:00:00',endTime:isoDay(d0,DAYS)+'T00:00:00',orderBy:'startTime',pageSize:100};
-   const r=unwrap(typeof mc.server==='function'?await (await mc.server('Google Calendar')).list_events(inp):await mc.callTool('Google Calendar','list_events',inp));
-   const evs=(r.events||[]).filter(isWO);let js=jobs(),added=[],moved=0,linked=0;
+   const r=ph?{events:(await CALP.list()).filter(e=>{const d=parseEvent(e).day;return d>=d0&&d<isoDay(d0,DAYS)})}:unwrap(typeof mc.server==='function'?await (await mc.server('Google Calendar')).list_events(inp):await mc.callTool('Google Calendar','list_events',inp));
+   // red E: have the Claude app's jobs in hand first, so a job already worked there is never replaced by a blank one
+   if(ph){await SYNC.idle();if(Date.now()-SYNC.pulled()>60e3)await SYNC.pull(0);if(Date.now()-SYNC.pulled()>60e3)throw{code:'no_pull'}}
+   const evs=(r.events||[]).filter(isWO);let js=jobs(),added=[],moved=0,linked=0;const dead=new Set(store.get('erh.dead',[]).map(String)),dig=s=>{const d=String(s||'').replace(/\D/g,'').slice(-10);return d.length===10?d:''};
    for(const ev of evs){const e=parseEvent(ev),id=jid(ev.id);
     let x=js.find(j=>j.inv&&j.inv.calId===ev.id)||js.find(j=>j.id===id);
-    if(!x&&e.cust){const k=key(e.cust);x=js.find(j=>j.inv&&!j.inv.calId&&key(j.inv.billTo)===k&&(isOpenJob(j)||(j.inv.datePromised&&j.inv.datePromised===e.day)))}
+    // typed in by hand: same name or phone, and still open or the same day
+    const like=v=>!!v&&!v.calId&&((e.cust&&key(v.billTo)===key(e.cust))||(dig(e.phone)&&dig(v.phone)===dig(e.phone))),sameDay=v=>v.datePromised===e.day||v.dateCompleted===e.day;
+    // ...on screen right now: only tag it, nothing else about it changes
+    if(!x&&hasContent(draft)){const sv=js.find(j=>j.id===draft.id);if(I.calId===ev.id){mark(ev.id);continue}
+     if(like(I)&&(sv?isOpenJob(sv)||sameDay(I):sameDay(I)||(I.clock&&Object.keys(I.clock).length))){I.calId=ev.id;save();if(sv){sv.inv.calId=ev.id;linked++}mark(ev.id);continue}}
+    if(!x)x=js.find(j=>j.inv&&!j.inv.canceled&&like(j.inv)&&(isOpenJob(j)||sameDay(j.inv)));
     if(x){if(!x.inv.calId){x.inv.calId=ev.id;x.at=Date.now();linked++;try{SAFE.job(x)}catch(err){}}
      // rescheduled before you worked it: move the planned date
      else if(isOpenJob(x)&&!x.inv.no&&e.day&&x.inv.datePromised!==e.day){x.inv.datePromised=e.day;x.inv.ampm=e.ampm;x.inv.dateCompleted=e.day;x.at=Date.now();moved++;try{SAFE.job(x)}catch(err){}if(draft.id===x.id){I.datePromised=e.day;I.ampm=e.ampm;save()}}
      mark(ev.id);continue}
-    if(seen().includes(ev.id))continue; // you deleted or canceled it once: don't bring it back
-    const nj=build(ev);js.unshift(nj);added.push(nj);mark(ev.id);try{SAFE.job(nj)}catch(err){}}
+    if(seen().includes(ev.id)||dead.has(String(id)))continue; // you deleted or canceled it once: don't bring it back
+    const nj=build(ev);if(ph&&ev.up)nj.at=Math.min(ev.up,Date.now());js.unshift(nj);added.push(nj);mark(ev.id);try{SAFE.job(nj)}catch(err){}}
    if(added.length||moved||linked){store.set('erh.jobs',js.slice(0,200));openBadge();if($('#dJobs').open)listJobs()}
-   set0.calqAt=Date.now();store.set('erh.settings2',set0);try{window.__setSoon&&window.__setSoon()}catch(err){}
+   if(!ph){set0.calqAt=Date.now();store.set('erh.settings2',set0)}try{!ph&&window.__setSoon&&window.__setSoon()}catch(err){}
    const nm=added.map(j=>j.inv.billTo||'(no name)').join(', ');
    if(added.length)toast('📅 '+added.length+' new job'+(added.length>1?'s':'')+' from your calendar: '+nm+'. See Saved jobs.');
    say(added.length?'Added '+added.length+' open job'+(added.length>1?'s':'')+': '+nm+'.':(manual?'Up to date. No new work orders in the next '+DAYS+' days.':'Calendar checked '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.')+(moved?' '+moved+' moved to a new date.':''))}
-  catch(err){const c=err&&err.code;say(c==='declined'||c==='consent_declined'?'Calendar access was not allowed. Tap "Check calendar now" and choose Allow.':c==='server_not_connected'?'Google Calendar is not connected to your Claude account.':'Could not read the calendar ('+(c||(err&&err.message)||'error')+').')}
+  catch(err){const c=err&&err.code;if(ph){last=0;if(c==='old_script'||c==='no_sync'){store.set('erh.syncV',0);CALP.draw()}}say(ph?CALP.err(err):c==='declined'||c==='consent_declined'?'Calendar access was not allowed. Tap "Check calendar now" and choose Allow.':c==='server_not_connected'?'Google Calendar is not connected to your Claude account.':'Could not read the calendar ('+(c||(err&&err.message)||'error')+').')}
   finally{busy=0}};
  return{run,isWO,jid}})();
 window.__calq=CALQ;
 $('#bCalq').onclick=()=>CALQ.run(true);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){try{CALQ.run()}catch(e){}}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){try{APP_COPY==='phone'?SYNC.on()&&setTimeout(()=>CALQ.run(),1500):CALQ.run()}catch(e){}}});
 /* ---------- job clock: leave / arrive / depart / home ---------- */
 const CLK=[['leave','🚚 Leave for job','Left'],['arrive','📍 Arrived at job','Arrived'],['depart','🔧 Leaving job','Left job'],['home','🏠 Back home / next stop','Back']];
 /* several trips on one job (2026-12-28): I.clock is the current trip, I.trips holds the earlier ones, oldest first. Every trip after the first has its own tid, which names its mileage entry. VIEW = an earlier trip open for fixing. */
@@ -3273,15 +3289,16 @@ const SYNC=(()=>{
  const start=async()=>{if(!ME)return;
   if(!on()){st('⇄ Auto sync off',1);return}
   st('⇄ Syncing…');if(APP_COPY==='claude'){for(let i=0;i<50&&!(SAFE.db&&SAFE.db());i++)await new Promise(r=>setTimeout(r,200));await new Promise(r=>setTimeout(r,1500))}
-  track();await pull(0);await push();loop()};
+  track();await pull(0);await push();loop();if(APP_COPY==='phone')CALQ.run()};
  document.addEventListener('visibilitychange',()=>{if(!on())return;if(document.visibilityState==='hidden'){push()}else{pull(0).then(()=>push())}});
  const setUrl=async v=>{v=String(v||'').trim();if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec/.test(v)){toast('That is not the sync link. It starts with https://script.google.com/macros/s/ and ends with /exec');return false}
   L.set('erh.syncUrl',v.replace(/[?#].*$/,''));st('⇄ Checking link…');
   try{const r=await fetch(url()+'?a=ping',{cache:'no-store'});const j=await r.json();if(!j||j.app!=='eaton-sync')throw 0}catch(e){st('⚠ Sync: link did not answer',1);toast('Saved, but the link did not answer. Check you chose "Anyone" when you deployed, and that you have signal.');return false}
-  toast('✓ Auto sync is on. Bringing in your work…');await pull(0);await push(1);if(!lastPull)return false;loop();return true};
+  toast('✓ Auto sync is on. Bringing in your work…');await pull(0);await push(1);if(!lastPull)return false;loop();if(APP_COPY==='phone')CALQ.run(true);return true};
  setTimeout(start,800);
- return{pull,push,now,on,setUrl,url,state:()=>state,me:ME,dbg:()=>({set0,I,C,draft,jobs:jobs()})}})();
+ return{pull,push,now,on,setUrl,url,idle:()=>busy,pulled:()=>lastPull,state:()=>state,me:ME,dbg:()=>({set0,I,C,draft,jobs:jobs()})}})();
 window.__sync=SYNC;
+CALP.draw();
 /* auto sync box in the Switch app dialog */
 (()=>{const box=$('#swSync');if(!box)return;if(!SYNC.me){box.hidden=true;return}
  const draw=()=>{const on=SYNC.on(),ph=APP_COPY==='phone';$('#swSyncSt').textContent=SYNC.state()||(on?'':'off');

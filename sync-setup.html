@@ -15,13 +15,19 @@ pre{background:#f6f7f8;border:1px solid #c9ced3;border-radius:8px;padding:10px;f
 <section><p style="margin:0">After this, you never load a handoff file again. Each app saves your work to your own Google Drive (folder <b>Eaton App Sync</b>) and picks up the other app's work every time you open it. Do these steps on your iPad in <b>Safari</b>.</p></section>
 <section><h2>1. Copy the sync script</h2>
 <button id="cp" type="button">Copy the script</button>
-<p class="note" id="cpMsg">Tap the button. (The script is below if you want to look. It only reads and writes files named "eaton-sync" in your Drive.)</p>
-<pre id="code">// Eaton Forms auto sync (red E &lt;-&gt; Claude app). Version 1, Dec 2026.
-// Paste all of this into a new project at script.google.com, then
-// Deploy &gt; New deployment &gt; Web app &gt; Execute as: Me &gt; Who has access: Anyone.
-// It only reads and writes files named &quot;eaton-sync-...&quot; in your Google Drive.
+<p class="note" id="cpMsg">Tap the button. (The script is below if you want to look. It reads and writes files named "eaton-sync" in your Drive, and reads the jobs on your calendar.)</p>
+<pre id="code">// Eaton Forms auto sync (red E &lt;-&gt; Claude app). Version 2, Dec 31 2026: also sends your calendar jobs to red E.
+// Paste all of this over the old script at script.google.com, save, tap Run and allow Calendar, then
+// Deploy &gt; Manage deployments &gt; pencil &gt; Version: New version &gt; Deploy. The link stays the same.
+// First time ever: Deploy &gt; New deployment &gt; Web app &gt; Execute as: Me &gt; Who has access: Anyone.
+// It reads and writes files named &quot;eaton-sync-...&quot; in your Google Drive, and only READS your calendar.
 var FOLDER = &#x27;Eaton App Sync&#x27;;
 
+// tap Run once so Google asks for the calendar permission
+function allowCalendar() {
+  newest_();
+  Logger.log(&#x27;All set. Calendar jobs found: &#x27; + calJobs_().length);
+}
 function out_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -45,7 +51,8 @@ function newest_() {
 }
 function doGet(e) {
   var p = (e &amp;&amp; e.parameter) || {};
-  if (p.a === &#x27;ping&#x27;) return out_({ ok: 1, app: &#x27;eaton-sync&#x27;, v: 1 });
+  if (p.a === &#x27;ping&#x27;) return out_({ ok: 1, app: &#x27;eaton-sync&#x27;, v: 2 });
+  if (p.a === &#x27;cal&#x27;) return out_({ ok: 1, events: calJobs_(), at: Date.now() });
   var me = String(p.me || &#x27;&#x27;), best = newest_(), items = [];
   Object.keys(best).forEach(function (k) {
     if (k === me) return;
@@ -66,6 +73,36 @@ function doPost(e) {
     else folder_().createFile(name, text, &#x27;application/json&#x27;);
     return out_({ ok: 1, at: Date.now() });
   } finally { lock.releaseLock(); }
+}
+// Work orders only, from 7 days back to 31 days ahead. Bills, reminders, all-day, repeating and other people&#x27;s events are never sent.
+// From the notes, only the phone, email and problem go out.
+function calJobs_() {
+  var cal = CalendarApp.getDefaultCalendar(), tz = cal.getTimeZone(), day = 86400000, now = Date.now(), list = [];
+  cal.getEvents(new Date(now - 7 * day), new Date(now + 31 * day)).forEach(function (e) {
+    if (e.isAllDayEvent() || e.isRecurringEvent() || !e.isOwnedByMe()) return;
+    if (e.getEventType &amp;&amp; String(e.getEventType()) !== &#x27;DEFAULT&#x27;) return;
+    var t = String(e.getTitle() || &#x27;&#x27;).trim(), notes = plain_(e.getDescription());
+    if (!t || /^order feed$/i.test(t)) return;
+    if (!(/\s[–—-]\s/.test(t) || /^\s*(phone|problem)\s*:/im.test(notes) || /\bWO[-\s]?\d/i.test(t))) return;
+    list.push({ id: String(e.getId()).replace(/@google\.com$/, &#x27;&#x27;), summary: t, location: String(e.getLocation() || &#x27;&#x27;), description: need_(notes),
+      start: { dateTime: Utilities.formatDate(e.getStartTime(), tz, &quot;yyyy-MM-dd&#x27;T&#x27;HH:mm:ssXXX&quot;) }, up: e.getLastUpdated().getTime() });
+  });
+  return list;
+}
+function plain_(h) {
+  return String(h || &#x27;&#x27;).replace(/&lt;br\s*\/?&gt;/gi, &#x27;\n&#x27;).replace(/&lt;\/(p|div|li)&gt;/gi, &#x27;\n&#x27;).replace(/&lt;[^&gt;]*&gt;/g, &#x27;&#x27;)
+    .replace(/&amp;nbsp;/g, &#x27; &#x27;).replace(/&amp;lt;/g, &#x27;&lt;&#x27;).replace(/&amp;gt;/g, &#x27;&gt;&#x27;).replace(/&amp;quot;/g, &#x27;&quot;&#x27;).replace(/&amp;#39;/g, &quot;&#x27;&quot;).replace(/&amp;amp;/g, &#x27;&amp;&#x27;);
+}
+function need_(notes) {
+  var keep = [], add = function (label, own, any) {
+    var m = own.exec(notes); if (m) { keep.push(label + &#x27;: &#x27; + m[1].trim()); return; }
+    m = any &amp;&amp; any.exec(notes); if (m) keep.push(label + &#x27;: &#x27; + (m[1] || m[0]).trim());
+  };
+  add(&#x27;Phone&#x27;, /^\s*(?:phone|cell|tel|ph)\s*[:\-]\s*(.+)$/im, /(?:^|[^\w\-])(\(?\d{3}\)?[\s.\-]?\d{3}[\s.\-]?\d{4})(?!\d)/);
+  add(&#x27;Email&#x27;, /^\s*e-?mail\s*[:\-]\s*(.+)$/im, /[\w.+\-]+@[\w\-]+\.[\w.\-]+/);
+  add(&#x27;Problem&#x27;, /^\s*(?:problem|issue|complaint|reason)\s*[:\-]\s*(.+)$/im);
+  if (/commercial/i.test(notes)) keep.push(&#x27;Commercial&#x27;);
+  return keep.join(&#x27;\n&#x27;);
 }
 </pre></section>
 <section><h2>2. Paste it into Google Apps Script</h2><ol>
