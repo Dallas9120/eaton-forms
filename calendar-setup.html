@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eaton Forms: turn on calendar jobs</title><meta name="robots" content="noindex,nofollow">
+<style>
+:root{color-scheme:light}body{margin:0;background:#e9ecef;color:#111;font:17px/1.5 Arial,Helvetica,sans-serif}
+header{background:#fff;border-bottom:3px solid #1f3864;padding:14px 18px}h1{margin:0;color:#e33326;font-size:24px}header p{margin:4px 0 0;color:#1f3864;font-weight:700}
+main{max-width:760px;margin:0 auto;padding:14px}section{background:#fff;border-radius:10px;padding:14px 18px;margin:0 0 12px}
+h2{margin:0 0 6px;color:#1f3864;font-size:19px}ol{padding-left:22px;margin:6px 0}li{margin:0 0 8px}b.k{background:#eef2f8;border:1px solid #c9ced3;border-radius:5px;padding:0 5px;white-space:nowrap}
+button{font:700 18px Arial;background:#1f3864;color:#fff;border:0;border-radius:8px;min-height:52px;padding:10px 18px;width:100%}
+pre{background:#f6f7f8;border:1px solid #c9ced3;border-radius:8px;padding:10px;font-size:12px;max-height:180px;overflow:auto;white-space:pre-wrap}
+.note{color:#5b6168;font-size:15px}.warn{background:#fff6d6;border-radius:8px;padding:8px 12px;font-size:15px}
+</style></head><body>
+<header><h1>Turn on calendar jobs</h1><p>One time, about 5 minutes. Your sync link stays the same.</p></header>
+<main>
+<section><p style="margin:0">Do this in <b>Safari</b>, on the iPad if you can (bigger screen). You are swapping your old sync script for a new one that also reads your calendar. It never changes your calendar. If you get stuck, stop there: your sync keeps working the old way until the last step.</p></section>
+<section><h2>1. Copy the new script</h2><button id="cp" type="button">Copy the script</button><p class="note" id="cpMsg">Tap the button, then go to step 2.</p></section>
+<section><h2>2. Paste it over the old one</h2><ol>
+<li>Open <a href="https://script.google.com/home" target="_blank" rel="noopener"><b>script.google.com/home</b></a> and tap your sync script (it is called <b>Untitled project</b> or <b>Eaton sync</b>).</li>
+<li>Tap inside the code. Tap and hold, <b class="k">Select All</b>, then <b class="k">Paste</b>. The top line should now say <b>Version 2</b>.</li>
+<li>Tap the <b>save</b> icon (the little disk).</li></ol></section>
+<section><h2>3. Allow the calendar</h2><ol>
+<li>Tap <b class="k">Run</b> at the top, then <b class="k">Review permissions</b>, and pick your business Google account.</li>
+<li>Google says it <i>hasn't verified this app</i>. That is normal, it is your own script. Tap <b class="k">Advanced</b>, then <b class="k">Go to ... (unsafe)</b>.</li>
+<li>If you see boxes to tick, tap <b class="k">Select all</b>. Then tap <b class="k">Continue</b> or <b class="k">Allow</b>.</li></ol>
+<p class="note">Google's list says it can see and change your calendar. That is its standard wording. This script only reads it.</p></section>
+<section><h2>4. Switch it on</h2><ol>
+<li>Tap <b class="k">Deploy</b>, then <b class="k">Manage deployments</b>. (Not "New deployment": that makes a different link.)</li>
+<li>Tap the <b>pencil</b>. Under <b>Version</b>, choose <b class="k">New version</b>. Tap <b class="k">Deploy</b>, then <b class="k">Done</b>.</li></ol></section>
+<section><h2>5. Check it in the red E</h2><ol>
+<li>Open the red E, tap <b class="k">Saved jobs</b>, then <b class="k">I did the setup, check again</b>. (If it already says <b class="k">Check calendar now</b>, tap that.)</li>
+<li>Your calendar jobs show up as open jobs. From then on it checks by itself every time you open the red E with signal.</li></ol></section>
+<section><h2>The script</h2><pre id="code">// Eaton Forms auto sync (red E &lt;-&gt; Claude app). Version 2, Dec 31 2026: also sends your calendar jobs to red E.
+// Paste all of this over the old script at script.google.com, save, tap Run and allow Calendar, then
+// Deploy &gt; Manage deployments &gt; pencil &gt; Version: New version &gt; Deploy. The link stays the same.
+// First time ever: Deploy &gt; New deployment &gt; Web app &gt; Execute as: Me &gt; Who has access: Anyone.
+// It reads and writes files named &quot;eaton-sync-...&quot; in your Google Drive, and only READS your calendar.
+var FOLDER = &#x27;Eaton App Sync&#x27;;
+
+// tap Run once so Google asks for the calendar permission
+function allowCalendar() {
+  newest_();
+  Logger.log(&#x27;All set. Calendar jobs found: &#x27; + calJobs_().length);
+}
+function out_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+function folder_() {
+  var it = DriveApp.getFoldersByName(FOLDER);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER);
+}
+// newest file for each sender: eaton-sync-claude-&lt;time&gt;.json, eaton-sync-phone-iPad.json ...
+function newest_() {
+  var it = DriveApp.searchFiles(&quot;title contains &#x27;eaton-sync-&#x27; and trashed = false&quot;), best = {}, old = [];
+  while (it.hasNext()) {
+    var f = it.next(), m = /^eaton-sync-(claude|phone-[A-Za-z]+)(?:-\d+)?\.json$/.exec(f.getName());
+    if (!m) continue;
+    var t = f.getLastUpdated().getTime(), k = m[1];
+    if (!best[k] || t &gt; best[k].t) { if (best[k]) old.push(best[k]); best[k] = { f: f, t: t }; } else old.push({ f: f, t: t });
+  }
+  // tidy up: old copies from the Claude app go to the trash after 10 minutes
+  var now = Date.now();
+  old.forEach(function (o) { if (now - o.t &gt; 600000) { try { o.f.setTrashed(true); } catch (e) {} } });
+  return best;
+}
+function doGet(e) {
+  var p = (e &amp;&amp; e.parameter) || {};
+  if (p.a === &#x27;ping&#x27;) return out_({ ok: 1, app: &#x27;eaton-sync&#x27;, v: 2 });
+  if (p.a === &#x27;cal&#x27;) return out_({ ok: 1, events: calJobs_(), at: Date.now() });
+  var me = String(p.me || &#x27;&#x27;), best = newest_(), items = [];
+  Object.keys(best).forEach(function (k) {
+    if (k === me) return;
+    var b = best[k], d = null;
+    try { d = JSON.parse(b.f.getBlob().getDataAsString(&#x27;UTF-8&#x27;)); } catch (err) { d = null; }
+    if (d) items.push({ src: k, t: b.t, data: d });
+  });
+  return out_({ ok: 1, items: items, at: Date.now() });
+}
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var body = JSON.parse(e.postData.contents), me = String(body.me || &#x27;&#x27;);
+    if (!/^phone-[A-Za-z]+$/.test(me) || !body.data || body.data.app !== &#x27;Eaton Field Forms&#x27;) return out_({ ok: 0, err: &#x27;bad request&#x27; });
+    var name = &#x27;eaton-sync-&#x27; + me + &#x27;.json&#x27;, text = JSON.stringify(body.data), it = DriveApp.searchFiles(&quot;title = &#x27;&quot; + name + &quot;&#x27; and trashed = false&quot;);
+    if (it.hasNext()) it.next().setContent(text);
+    else folder_().createFile(name, text, &#x27;application/json&#x27;);
+    return out_({ ok: 1, at: Date.now() });
+  } finally { lock.releaseLock(); }
+}
+// Work orders only, from 7 days back to 31 days ahead. Bills, reminders, all-day, repeating and other people&#x27;s events are never sent.
+// From the notes, only the phone, email and problem go out.
+function calJobs_() {
+  var cal = CalendarApp.getDefaultCalendar(), tz = cal.getTimeZone(), day = 86400000, now = Date.now(), list = [];
+  cal.getEvents(new Date(now - 7 * day), new Date(now + 31 * day)).forEach(function (e) {
+    if (e.isAllDayEvent() || e.isRecurringEvent() || !e.isOwnedByMe()) return;
+    if (e.getEventType &amp;&amp; String(e.getEventType()) !== &#x27;DEFAULT&#x27;) return;
+    var t = String(e.getTitle() || &#x27;&#x27;).trim(), notes = plain_(e.getDescription());
+    if (!t || /^order feed$/i.test(t)) return;
+    if (!(/\s[–—-]\s/.test(t) || /^\s*(phone|problem)\s*:/im.test(notes) || /\bWO[-\s]?\d/i.test(t))) return;
+    list.push({ id: String(e.getId()).replace(/@google\.com$/, &#x27;&#x27;), summary: t, location: String(e.getLocation() || &#x27;&#x27;), description: need_(notes),
+      start: { dateTime: Utilities.formatDate(e.getStartTime(), tz, &quot;yyyy-MM-dd&#x27;T&#x27;HH:mm:ssXXX&quot;) }, up: e.getLastUpdated().getTime() });
+  });
+  return list;
+}
+function plain_(h) {
+  return String(h || &#x27;&#x27;).replace(/&lt;br\s*\/?&gt;/gi, &#x27;\n&#x27;).replace(/&lt;\/(p|div|li)&gt;/gi, &#x27;\n&#x27;).replace(/&lt;[^&gt;]*&gt;/g, &#x27;&#x27;)
+    .replace(/&amp;nbsp;/g, &#x27; &#x27;).replace(/&amp;lt;/g, &#x27;&lt;&#x27;).replace(/&amp;gt;/g, &#x27;&gt;&#x27;).replace(/&amp;quot;/g, &#x27;&quot;&#x27;).replace(/&amp;#39;/g, &quot;&#x27;&quot;).replace(/&amp;amp;/g, &#x27;&amp;&#x27;);
+}
+function need_(notes) {
+  var keep = [], add = function (label, own, any) {
+    var m = own.exec(notes); if (m) { keep.push(label + &#x27;: &#x27; + m[1].trim()); return; }
+    m = any &amp;&amp; any.exec(notes); if (m) keep.push(label + &#x27;: &#x27; + (m[1] || m[0]).trim());
+  };
+  add(&#x27;Phone&#x27;, /^\s*(?:phone|cell|tel|ph)\s*[:\-]\s*(.+)$/im, /(?:^|[^\w\-])(\(?\d{3}\)?[\s.\-]?\d{3}[\s.\-]?\d{4})(?!\d)/);
+  add(&#x27;Email&#x27;, /^\s*e-?mail\s*[:\-]\s*(.+)$/im, /[\w.+\-]+@[\w\-]+\.[\w.\-]+/);
+  add(&#x27;Problem&#x27;, /^\s*(?:problem|issue|complaint|reason)\s*[:\-]\s*(.+)$/im);
+  if (/commercial/i.test(notes)) keep.push(&#x27;Commercial&#x27;);
+  return keep.join(&#x27;\n&#x27;);
+}
+</pre></section>
+</main>
+<script>{const b=document.getElementById('cp'),m=document.getElementById('cpMsg'),t=document.getElementById('code').textContent;
+b.onclick=async()=>{try{await navigator.clipboard.writeText(t);b.textContent='\u2713 Copied';m.textContent='Copied. Now go to step 2.'}catch(e){const r=document.createRange();r.selectNodeContents(document.getElementById('code'));const s=getSelection();s.removeAllRanges();s.addRange(r);m.textContent='Your iPad would not copy by itself. The script is now selected: tap Copy.'}}}</script>
+</body></html>
