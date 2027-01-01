@@ -173,6 +173,7 @@ details.dgel[open]{padding-bottom:8px}
 #stBar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;background:#eef2f8;color:var(--navy,#1f3864);padding:8px max(3vw,10px);font-size:15px;font-weight:700;border-bottom:1px solid var(--rule)}
 #stBar .b{min-height:40px;padding:6px 14px;font-size:15px}
 #stBk{font-weight:800}
+.phMiss{display:flex;align-items:center;justify-content:center;text-align:center;min-height:120px;padding:10px;background:#fff7ec;border:2px dashed #e8912d;border-radius:8px;color:#1f3864;font-size:14px;font-weight:600}
 .stWarn{background:#fff1ef;border-bottom:2px solid #e33326;color:#7a1b12;padding:10px max(3vw,10px);font-weight:700;font-size:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;text-align:center}
 .stWarn .b{min-height:44px}
 #vPm p,#vPm li{font-size:17px;line-height:1.45}#vPm li{margin:5px 0}#vPm .cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0}#vPm .cmp .tile b{font-size:30px}#vPm .pmin{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}#vPm .pmin label{font-size:14px}#vPm .two{columns:2;column-gap:28px}@media(max-width:560px){#vPm .two{columns:1}#vPm .cmp{grid-template-columns:1fr}}
@@ -1836,7 +1837,7 @@ const SAFE=(()=>{let DEAD=new Set(store.get('erh.dead',[]).map(String)),setReady
  const histGet=()=>store.get('erh.drafthist',[]);
  const histPut=rec=>{let h=histGet().filter(x=>x.id!==rec.id);h.unshift(rec);h=h.slice(0,10);
   while(h.length){try{localStorage.setItem('erh.drafthist',JSON.stringify(h));return}catch(e){h.pop()}}};
- const stat=(t,bad)=>{['#bkStat','#stBk'].forEach(k=>{const e=$(k);if(e){e.textContent=t;e.style.color=bad?'#e33326':'#1a7f37'}})};
+ const stat=(t,bad)=>{if(APP_COPY==='phone'&&/^https:/.test(String(store.get('erh.syncUrl','')||'')))return;['#bkStat','#stBk'].forEach(k=>{const e=$(k);if(e){e.textContent=t;e.style.color=bad?'#e33326':'#1a7f37'}})};
  const hm=()=>new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
  const cloud=(path,rec,isDraft)=>{if(!db){if(isDraft){lastKey='';if(ready)stat(('Saved on this '+(DEV==='computer'?'device':DEV)+' only'),1)}return}busy=busy.then(()=>db.doc(path).set(rec)).then(()=>{if(isDraft)stat('✓ Backed up '+hm())}).catch(err=>{lastKey='';if(isDraft){stat('⚠ Not backed up',1);try{localStorage.setItem('erh.bkErr',String(err&&(err.code||err.message)||err))}catch(x){}}})};
  const setFlush=()=>{if(!db||!setReady)return;const s0=JSON.parse(JSON.stringify(set0));const k=JSON.stringify(s0);if(k===setKey)return;setKey=k;busy=busy.then(()=>db.doc('work/settings/items/main').set({at:Date.now(),s:s0})).catch(()=>{setKey=''})};
@@ -2234,6 +2235,7 @@ const invPdf=async()=>{const att=!!I.diagAttach&&DG.has();if(att)await DG.warm()
 const gmailDraft=async()=>{const msg=$('#gmailMsg'),say=t=>{if(msg)msg.textContent=t;toast(t)};
  if(!window.jspdf)return say('PDF tool still loading. Try again in a moment.');const to=String(I.email||'').trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to))return say('Add the customer email under Customer first.');
  say('Connecting to Gmail…');const mc=await Promise.race([getMcp(),new Promise(r=>setTimeout(()=>r(null),12000))]);if(!mc){say('Gmail is not reachable here. Use Or share the PDF instead.');return false}
+ if(I.diagAttach&&DG.has()&&!await DG.ready())return say('Photos are missing. See the note at the top.');
  say('Making the PDF and putting it in Gmail Drafts…');try{const{doc,att,name}=await invPdf();saveJob();const me=BIZ(),b64=doc.output('datauristring').split(',')[1];
   const inp={to:[to],subject:mailText().sub,body:msgBody()+'\n\nYour invoice'+(att?' and diagnostic report are':' is')+' attached as a PDF.',attachments:[{content:b64,filename:name,mimeType:'application/pdf'}]};if(me&&me.toLowerCase()!==to.toLowerCase())inp.bcc=[me];
   const call=typeof mc.server==='function'?(async()=>(await mc.server('Gmail')).create_draft(inp))():mc.callTool('Gmail','create_draft',inp);
@@ -2242,7 +2244,7 @@ const gmailDraft=async()=>{const msg=$('#gmailMsg'),say=t=>{if(msg)msg.textConte
  catch(e){say('Could not make the Gmail draft ('+(e&&(e.code||e.message)||'error')+'). Use Or share the PDF instead.');return false}};
 const TXT_MAX=900e3;// keep texted PDFs under ~900 KB so picture texts go through
 const savePdf=async o=>{if(!window.jspdf)return toast('PDF tool still loading. Try again in a moment.');
- const tx=!!(o&&o.text===1),att=view!=='cost'&&!!I.diagAttach&&DG.has(),isC=view==='cost';let doc,kb=0,dropped=0;
+ const tx=!!(o&&o.text===1),att=view!=='cost'&&!!I.diagAttach&&DG.has(),isC=view==='cost';let doc,kb=0,dropped=0;if(att&&!await DG.ready())return;
  const build=async sm=>{const ps=Math.min(sm,2);if(att)await DG.warm(ps);return isC?pdfCost():att?watermark(DG.pdf({d:pdfInvoice({raw:1}),small:ps,noPhotos:sm===3})):pdfInvoice()};
  if(tx&&!isC){for(const sm of [1,2,3]){doc=await build(sm);kb=doc.output('blob').size;dropped=sm===3&&DG.has()&&(I.diag&&I.diag.photos||[]).length>0;if(kb<=TXT_MAX||!att)break}}else doc=await build(0);
  const who=(isC?C.job:I.billTo||'').replace(/[^\w ]+/g,'').trim().slice(0,30),
@@ -2971,8 +2973,8 @@ const DG=(()=>{
  const TH={},PC={},PS={},PX={};// thumbnails / PDF-ready jpeg {url,w,h} by photo id (PC full, PS text-size, PX extra small)
  /* texting (2026-12-17, Angela I-1293 "failed to send"): picture texts to non-iMessage phones top out around 1 MB, so the Text buttons build photos small */
  const SZ={0:[PC,1100,.66],1:[PS,640,.5],2:[PX,440,.4]};
- const srcOf=p=>TH[p.id]||(p.a?'/_blob/'+p.a:'');
- const pdfImg=async(p,sm)=>{const[M,mx,q]=SZ[sm|0];if(M[p.id])return M[p.id];let src=TH[p.id]||(p.a?'/_blob/'+p.a:null);
+ const srcOf=p=>TH[p.id]||(p.a&&APP_COPY==='claude'?'/_blob/'+p.a:'');
+ const pdfImg=async(p,sm)=>{const[M,mx,q]=SZ[sm|0];if(M[p.id])return M[p.id];let src=srcOf(p)||null;
   if(!src){src=await idb.get(p.id);if(!src&&dbNS){try{const s=await dbNS.doc('work/photos/items/'+p.id).get();const v=s&&(s.data?s.data():s);src=v&&v.d}catch(e){}}if(src)TH[p.id]=src}
   if(!src)return null;try{const j=await jpeg(src,mx,q);M[p.id]={url:j.url,w:j.w,h:j.h};return M[p.id]}catch(e){return null}};
  const warm=async sm=>{await Promise.all(D().photos.map(p=>pdfImg(p,sm).catch(()=>null)))};
@@ -2985,7 +2987,15 @@ const DG=(()=>{
   if(!I.diagAttach&&I.diagAttach!==false){I.diagAttach=true;save();const c=$('[data-i=diagAttach]');if(c)c.checked=true}
   note.textContent=ok?ok+' photo'+(ok>1?'s':'')+' added'+(bad?', '+bad+' could not be read':'')+(assetsNS?' ✓ backed up':' ✓ saved'):bad?'Could not read that photo.':'';warm()};
  const drawPh=()=>{const ph=D().photos;$('#dgPh').innerHTML=ph.map((p,i)=>`<figure><img alt="Photo ${i+1}" data-ph="${esc(p.id)}"><figcaption><input data-pc="${i}" placeholder="Caption (e.g. Data plate)" value="${esc(p.cap||'')}"><button class="x" type="button" data-prm="${i}" aria-label="Remove photo">×</button></figcaption></figure>`).join('');
-  $$('#dgPh img').forEach(im=>{const p=ph.find(x=>x.id===im.dataset.ph);const s=p&&srcOf(p);if(s)im.src=s;else if(p)pdfImg(p).then(r=>{if(r)im.src=TH[p.id]||r.url})})};
+  $$('#dgPh img').forEach(im=>{const p=ph.find(x=>x.id===im.dataset.ph);const s=p&&srcOf(p);if(s)im.src=s;else if(p)pdfImg(p).then(r=>{if(r){im.src=TH[p.id]||r.url;return}const b=document.createElement('div');b.className='phMiss';b.textContent=missTxt(p);im.replaceWith(b)})})};
+ const missTxt=p=>p.a?'This photo is in the Claude app. Open the job there to see it.':'This photo has not come over yet. Open red E on the device you took it with, and wait for Synced.';
+ // photos on this job that this device does not hold: say so once before a PDF goes out without them
+ let missOk='';
+ const ready=async()=>{const look=async()=>{await warm();return D().photos.filter(p=>!PC[p.id])};let m=await look();if(!m.length)return true;
+  if(APP_COPY==='phone'&&SYNC.on()&&m.some(p=>!p.a)){toast('Getting photos from your other device…');await Promise.race([SYNC.pull(1),new Promise(r=>setTimeout(r,15000))]);m=await look();if(!m.length){drawPh();return true}}
+  const k=draft.id+':'+m.map(p=>p.id).join();if(missOk===k)return true;missOk=k;
+  warn(m.length+' photo'+(m.length>1?'s are':' is')+' not on this '+DEV+' yet, so the PDF would go out without '+(m.length>1?'them':'it')+'. '+missTxt(m[0])+' To send without, tap the button again.',[['OK',()=>unwarn(),1]]);toast(m.length+' photo'+(m.length>1?'s':'')+' missing. See the note at the top.');return false};
+ const gotPhotos=ids=>{if(D().photos.some(p=>ids.includes(p.id)))drawPh()};
 
  /* ----- screen ----- */
  const drawTypes=()=>{const d=D();$('#dgSheets').innerHTML=SHEETS.map(([k,l])=>`<button type="button" data-sheet="${k}" aria-pressed="${d.sheet===k}">${l}</button>`).join('')+`<button type="button" class="elb" data-ty="E" aria-pressed="${d.types.includes('E')}">⚡ Electrical troubleshooting</button>`;$('#dgTypes').innerHTML=TYPES.filter(t=>t[0]!=='E').map(([k,l])=>`<button type="button" data-ty="${k}" aria-pressed="${d.types.includes(k)}">${l}</button>`).join('')};
@@ -3126,12 +3136,12 @@ const DG=(()=>{
     d.setTextColor(40);d.text(cl,x+2,y+mh+12);d.setTextColor(0);rowH=Math.max(rowH,mh+cl.length*11+18);col++;if(col===2){col=0;y+=rowH}});if(col)y+=rowH;y+=6}
   need(40);d.setFont('helvetica','italic');d.setFontSize(7.5);d.setTextColor(110);d.text(d.splitTextToSize('Readings were taken at the time of service. Targets are the equipment data plate or manufacturer values where available, otherwise typical industry values. Questions about this report? Call (270) 681-2925.',W),L,y+8);d.setTextColor(0);
   return o.d||o.raw?d:watermark(d)};
- const save_=async()=>{if(!window.jspdf)return toast('PDF tool still loading. Try again in a moment.');if(!has())return toast('Nothing in the report yet');await warm();const who=(I.billTo||'').replace(/[^\w ]+/g,'').trim().slice(0,30);
+ const save_=async()=>{if(!window.jspdf)return toast('PDF tool still loading. Try again in a moment.');if(!has())return toast('Nothing in the report yet');if(!await ready())return;const who=(I.billTo||'').replace(/[^\w ]+/g,'').trim().slice(0,30);
   const name='Diagnostic report I-'+(I.no||'')+(who?' - '+who:'')+'.pdf',doc=pdf();saveJob();
   if(!dl){toast('Saving files is not available in this view. Open the page in the Claude app or a browser.');return}
   try{await dl.save({filename:name,data:doc.output('blob')});toast('Report PDF saved.');return true}catch(e){toast(e&&e.code==='declined'?'Save cancelled':'Could not save the PDF ('+(e&&e.code||'error')+')')}};
  $('#dgPdf').onclick=save_;
- return{draw,has,pdf,warm,save:save_,invSt,rows,checks,overall}})();
+ return{draw,has,pdf,warm,ready,gotPhotos,save:save_,invSt,rows,checks,overall}})();
 window.__dg=DG;window.__dgx=()=>({I,draft,hasContent:hasContent(draft),inv:()=>watermark(DG.pdf({d:pdfInvoice({raw:1})}))});
 
 /* ---------- 2026-12-10 workflow: where am I, other device, handoff, customers, finish job ---------- */
@@ -3203,7 +3213,8 @@ const SYNC=(()=>{
  const url=()=>APP_COPY==='phone'?String(L.get('erh.syncUrl','')||''):'';
  const on=()=>APP_COPY==='claude'||(APP_COPY==='phone'&&/^https:\/\/script\.google(usercontent)?\.com\//.test(url()));
  let iv=0,paused=0,busy=Promise.resolve(),lastPushH=L.get('erh.syncPushH',''),lastPushT=0,lastPull=0,state='',stT=0,claudeFiles=[],folderId=L.get('erh.syncFolder','');
- const st=(t,bad)=>{state=t;const e=$('#stSync');if(e){e.textContent=t;e.style.color=bad?'#e33326':'#1a7f37';e.hidden=false}const d=$('#swSyncSt');if(d)d.textContent=t};
+ const st=(t,bad)=>{state=t;const e=$('#stSync');if(e){e.textContent=t;e.style.color=bad?'#e33326':'#1a7f37';e.hidden=false}const d=$('#swSyncSt');if(d)d.textContent=t;
+  if(APP_COPY==='phone'&&on()){const b=$('#bkStat'),k=$('#stBk');if(b){b.textContent=t;b.style.color=bad?'#e33326':'#1a7f37'}if(k)k.textContent=''}};
  const dkey=()=>hasContent(draft)?JSON.stringify({i:I,c:C}):'';
  const skey=()=>{const o=Object.assign({},set0);delete o.handoff;return JSON.stringify(o)};
  // when the job on screen and the settings last REALLY changed (opening the app is not a change)
@@ -3216,7 +3227,7 @@ const SYNC=(()=>{
  const pack=()=>{track();const d=L.get('erh.syncD',{}),s=L.get('erh.syncS',{});
   return{app:'Eaton Field Forms',version:1,saved:new Date().toISOString(),sync:{src:ME,dev:DEV,copy:APP_COPY,setAt:s.at||1,draftAt:d.at||1},
    settings:Object.assign({},set0,{bizEmail:set0.bizEmail||BIZ(),handoff:undefined}),jobs:jobs(),dead:store.get('erh.dead',[]),books:BK.allBooks(),
-   draft:hasContent(draft)?{id:draft.id,at:d.at||1,inv:I,cost:C}:null}};
+   draft:hasContent(draft)?{id:draft.id,at:d.at||1,inv:I,cost:C}:null,ph:APP_COPY==='phone'?{have:PHX.have()}:undefined}};
  const refresh=()=>{store.set('erh.settings2',set0);save();try{drawTiers()}catch(e){}try{drawPB()}catch(e){}try{showCost(!!set0.showCost)}catch(e){}
   try{$('#bizEmail').value=set0.bizEmail||'';$('#zelleOn').checked=!!ZEL();$('#checkPayee').value=PAYEE()}catch(e){}
   try{BK.after()}catch(e){}fill();route();try{openBadge()}catch(e){}};
@@ -3245,9 +3256,9 @@ const SYNC=(()=>{
    if(same&&(rd.at||0)>(ld.at||0)+1000){openDraft(rd);msgs.push('the job on screen')}
    else if(!same&&!hasContent(draft)&&(rd.at||0)>(ld.at||0)){openDraft(rd);msgs.push('opened I-'+(rd.inv.no||'')+' '+(rd.inv.billTo||''))}
    else if(!same&&(rd.at||0)>(ld.at||0)&&Date.now()-(rd.at||0)<4*864e5)ask=rd;
-   if(msgs.length&&String(draft.id)===String(rd.id))L.set('erh.syncD',{id:String(rd.id),h:hash(dkey()),at:rd.at||Date.now()})}
+   if(msgs.length&&String(draft.id)===String(rd.id))L.set('erh.syncD',{id:String(rd.id),h:hash(dkey()),at:Math.max(rd.at||0,ld.at||0)||Date.now()})}
   if(!msgs.length){store.set('erh.settings2',set0);try{stNext()}catch(e){}}else refresh();
-  if(String(draft.id)===String(rd&&rd.id))L.set('erh.syncD',{id:String(draft.id),h:hash(dkey()),at:rd.at||Date.now()});
+  if(String(draft.id)===String(rd&&rd.id))L.set('erh.syncD',{id:String(draft.id),h:hash(dkey()),at:Math.max(rd.at||0,ld.at||0)||Date.now()});
   {const s2=L.get('erh.syncS',{at:1});L.set('erh.syncS',{h:hash(skey()),at:s2.at})}
   const from=j.sync.copy==='claude'?'Claude app':'red E'+(j.sync.dev?' on your '+j.sync.dev:'');
   if(ask){const k=ask;warn('Your '+esc(from)+' has a newer job open: I-'+esc(k.inv.no||'')+' '+esc(k.inv.billTo||'')+' ('+esc(dayT(k.at))+').',
@@ -3270,23 +3281,63 @@ const SYNC=(()=>{
  const tidy=async(keep)=>{const now=Date.now();for(const f of claudeFiles){if(f.id===keep)continue;const t=Date.parse(f.modifiedTime||'')||0;if(now-t>120000){try{await call('trash_file',{fileId:f.id})}catch(e){}}}claudeFiles=claudeFiles.filter(f=>f.id===keep)};
  const pullClaude=async()=>{const fs=await listFiles();claudeFiles=fs.filter(f=>/^eaton-sync-claude-/.test(f.title));
   const seen=L.get('erh.syncSeenF',{}),out=[];
-  for(const f of fs.filter(f=>/^eaton-sync-phone-/.test(f.title))){const t=f.modifiedTime||'';if(seen[f.id]===t&&LOCAL_AT_LOAD.settings)continue;
+  for(const f of fs.filter(f=>/^eaton-sync-phone-/.test(f.title)&&!/Photos\.json$/.test(f.title))){const t=f.modifiedTime||'';if(seen[f.id]===t&&LOCAL_AT_LOAD.settings)continue;
    let j=null;try{j=findJson(await call('download_file_content',{fileId:f.id}),0)}catch(e){}if(j){const m=apply(j);if(m)out.push(m)}seen[f.id]=t}
   L.set('erh.syncSeenF',seen);return out};
  const pushClaude=async pk=>{const fid=await folder().catch(()=>'');const inp={title:'eaton-sync-claude-'+Date.now()+'.json',contentMimeType:'application/json',disableConversionToGoogleType:true,textContent:JSON.stringify(pk)};if(fid)inp.parentId=fid;
   const r=U(await call('create_file',inp));const nid=r&&r.id;if(!nid)throw{code:'no_id'};claudeFiles.unshift({id:nid,modifiedTime:new Date().toISOString()});tidy(nid).catch(()=>{})};
  /* ----- red E: your own Google Apps Script link ----- */
- const pullPhone=async()=>{const r=await fetch(url()+(url().includes('?')?'&':'?')+'a=pull&me='+encodeURIComponent(ME),{cache:'no-store'});const j=await r.json();if(!j||!j.ok)throw{code:'bad_reply'};
-  const out=[];(j.items||[]).sort((a,b)=>(a.src==='claude')-(b.src==='claude')).forEach(it=>{const m=apply(it.data);if(m)out.push(m)});return out};
+ const pullPhone=async()=>{const r=await fetch(url()+(url().includes('?')?'&':'?')+'a=pull&me='+encodeURIComponent(PHX.asMe()),{cache:'no-store'});const j=await r.json();if(!j||!j.ok)throw{code:'bad_reply'};
+  const out=[];let ph=[],phErr=null;try{ph=await PHX.take(j.items||[])}catch(e){phErr=e}(j.items||[]).sort((a,b)=>(a.src==='claude')-(b.src==='claude')).forEach(it=>{const m=apply(it.data);if(m)out.push(m)});
+  if(ph.length){DG.gotPhotos(ph);out.push(ph.length+' photo'+(ph.length>1?'s':'')+' came over from your other device.')}if(phErr)toast('Some photos could not be stored on this '+DEV+'. It may be out of space.');return out};
  const pushPhone=async pk=>{const r=await fetch(url(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({me:ME,data:pk})});const j=await r.json();if(!j||!j.ok)throw{code:j&&j.err||'bad_reply'}};
- /* ----- the loop ----- */
+ /* ----- red E photos (2027-01-01) -----
+    Photos live in this device's own storage. Each red E has a second file in Drive, its photo mailbox (sender name + "Photos"), holding only
+    the photos the other red E does not have yet. Every sync file lists the photos that device holds (ph.have), so a picture is sent once.
+    The receiver empties the mailbox after it has stored everything. Uses the same Apps Script as the jobs: nothing to change there. */
+ const PHX=(()=>{const MB=ME+'Photos',CAP=4e6,ACT=APP_COPY==='phone';let HAVE=null,dbp;
+  const open=()=>dbp||(dbp=new Promise((res,rej)=>{try{const r=indexedDB.open('erh-photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}).catch(e=>{dbp=null;throw e}));
+  const tx=(mode,f)=>open().then(d=>new Promise((res,rej)=>{const t=d.transaction('p',mode),q=f(t.objectStore('p'));t.oncomplete=()=>res(q.result);t.onerror=t.onabort=()=>rej(t.error)}));
+  const load=async()=>{if(ACT)try{HAVE=new Set((await tx('readonly',s=>s.getAllKeys())).map(String))}catch(e){}};
+  const have=()=>HAVE?[...HAVE].sort().slice(-800):[];
+  const mail=()=>L.get('erh.phMail',{k:[],t:0}),peers=()=>L.get('erh.phPeer',{});
+  const post=async(me,data)=>{const r=await fetch(url(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({me,data})});const j=await r.json();if(!j||!j.ok)throw{code:j&&j.err||'bad_reply'}};
+  const box=photos=>({app:'Eaton Field Forms',version:1,phmail:1,from:ME,saved:new Date().toISOString(),photos});
+  // photos used by a job or a safety record, the job on screen first, then newest jobs
+  const used=()=>{const o=new Set(),add=i=>{((i&&i.diag&&i.diag.photos)||[]).forEach(p=>{if(p&&p.id&&HAVE.has(p.id))o.add(p.id)})};add(I);jobs().slice().sort((a,b)=>(b.at||0)-(a.at||0)).forEach(j=>add(j.inv));
+   const sf=[...HAVE].filter(k=>/^sfp/.test(k));if(sf.length){const t=JSON.stringify(set0)+JSON.stringify(jobs());sf.forEach(k=>{if(t.includes('"'+k+'"'))o.add(k)})}return[...o]};
+  const todo=()=>{if(!ACT||!HAVE)return[];const ps=Object.values(peers()).filter(p=>Date.now()-(p.at||0)<45*864e5).map(p=>new Set(p.have));return ps.length?used().filter(id=>ps.some(h=>!h.has(id))):[]};
+  // still waiting to leave this device
+  const wait=()=>{const k=mail().k;return todo().filter(id=>!k.includes(id))};
+  // anything to do now? (m.w = what was needed at the last send: photos that did not fit go once the other device has picked up that batch)
+  const left=()=>{const m=mail(),w=wait();return w.length?todo().join()!==m.w:!!m.k.length&&!todo().length};
+  const note=()=>{const c=wait().length;return c?' · '+c+' older photo'+(c>1?'s':'')+' still to send':''};
+  const flush=async()=>{if(!ACT)return;if(!HAVE)await load();if(!HAVE)return;const need=todo(),m=mail();
+   if(!need.length){if(m.k.length){await post(MB,box([]));L.set('erh.phMail',{k:[],t:0})}return}
+   if(!left())return;
+   const out=[];let sz=0;for(const id of need){const d=await tx('readonly',s=>s.get(id));if(typeof d!=='string')continue;if(out.length&&sz+d.length>CAP)break;out.push({id,d});sz+=d.length}
+   const ids=out.map(x=>x.id);if(!ids.length)return;
+   const nw=ids.filter(id=>!m.k.includes(id)).length,w=need.join();if(!nw){L.set('erh.phMail',Object.assign(m,{w}));return}
+   st('⇄ Sending '+nw+' photo'+(nw>1?'s':'')+'…');await post(MB,box(out));L.set('erh.phMail',{k:ids,w,t:Date.now(),n:0,v:Date.now()})};
+  // leave our own mailbox out of a pull (the script skips one sender). Now and then look at it, in case it was emptied before the other device got everything
+  const check=()=>{const m=mail();return !!m.k.length&&Date.now()-(m.v||0)>6e5*Math.pow(2,Math.min(m.n||0,6))};
+  const asMe=()=>mail().k.length&&!check()?MB:ME;
+  const take=async items=>{if(!ACT)return[];await load();if(!HAVE)return[];const got=[],ps=peers();
+   for(const it of items){const d=it.data;if(!d||d.app!=='Eaton Field Forms'||it.src===ME||!/^phone-/.test(it.src||''))continue;
+    if(!d.phmail){if(d.sync)ps[it.src]={at:Date.parse(d.saved)||0,have:(d.ph&&d.ph.have||[]).map(String)};continue}
+    if(it.src===MB){const m=mail(),inBox=new Set((d.photos||[]).map(p=>p.id));L.set('erh.phMail',m.k.every(id=>inBox.has(id))?Object.assign(m,{n:(m.n||0)+1,v:Date.now()}):{k:[],t:0});continue}
+    const list=(d.photos||[]).filter(p=>p&&/^[\w-]{1,40}$/.test(p.id||'')&&/^data:image\/(jpeg|png|webp);base64,/.test(p.d||''));if(!list.length)continue;
+    for(const p of list)if(!HAVE.has(p.id)){await tx('readwrite',s=>s.put(p.d,p.id));HAVE.add(p.id);got.push(p.id)}
+    try{await post(it.src,box([]))}catch(e){}}
+   L.set('erh.phPeer',ps);return got};
+  return{load,have,left,note,flush,asMe,take}})();
  const errTxt=e=>{const c=e&&(e.code||e.message)||'';return /no_mcp|server_not_connected|not_connected/.test(c)?'Google Drive not connected':/denied|declin|consent|permission/i.test(c)?'Google Drive not allowed':/Failed to fetch|NetworkError|Load failed/i.test(c)?'no signal':'error'};
  // a refused or missing Drive connector stops trying until you tap Sync now (no repeat prompts)
  const fail=e=>{const t=errTxt(e);if(t!=='no signal'&&APP_COPY==='claude')paused=1;st('⚠ Sync: '+t,1)};
- const pull=(quiet)=>busy=busy.then(async()=>{if(!on()||paused)return;try{const out=APP_COPY==='claude'?await pullClaude():await pullPhone();lastPull=Date.now();st('⇄ Synced '+hmT(Date.now()));if(out.length&&!quiet)toast('✓ '+out.join(' '))}
+ const pull=(quiet)=>busy=busy.then(async()=>{if(!on()||paused)return;try{const out=APP_COPY==='claude'?await pullClaude():await pullPhone();lastPull=Date.now();if(!PHX.left())st('⇄ Synced '+hmT(Date.now())+PHX.note());if(out.length&&!quiet)toast('✓ '+out.join(' '))}
   catch(e){fail(e)}});
- const push=(force)=>busy=busy.then(async()=>{if(!on()||paused)return;const pk=pack();const k=JSON.stringify(Object.assign({},pk,{saved:''}));const h=hash(k);if(h===lastPushH&&!force)return;
-  try{if(APP_COPY==='claude')await pushClaude(pk);else await pushPhone(pk);lastPushH=h;L.set('erh.syncPushH',h);lastPushT=Date.now();st('⇄ Synced '+hmT(Date.now()))}catch(e){fail(e)}});
+ const push=(force)=>busy=busy.then(async()=>{if(!on()||paused)return;await PHX.load();const pk=pack();const k=JSON.stringify(Object.assign({},pk,{saved:''}));const h=hash(k);const same=h===lastPushH&&!force;if(same&&!PHX.left())return;
+  try{if(!same){if(APP_COPY==='claude')await pushClaude(pk);else await pushPhone(pk);lastPushH=h;L.set('erh.syncPushH',h)}lastPushT=Date.now();await PHX.flush();st('⇄ Synced '+hmT(Date.now())+PHX.note())}catch(e){fail(e)}});
  const loop=()=>{if(!iv)iv=setInterval(tick,10000)};
  const now=async()=>{paused=0;await pull(0);await push(1)};
  const tick=()=>{if(!on()||paused||document.visibilityState!=='visible')return;track();if(Date.now()-lastPull>120000)pull(0);if(Date.now()-lastPushT>(APP_COPY==='claude'?15000:6000))push()};
