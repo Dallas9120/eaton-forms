@@ -193,6 +193,30 @@ a.maplk{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
 @media(max-width:560px){#vDaily .dym{grid-template-columns:minmax(0,1fr) 96px 44px}#vDaily .dym [data-dyk=s]{grid-column:1/-1;grid-row:2}}
 #dyOff{border:2px solid var(--red);border-radius:12px;margin:26px 0 0;padding:0 14px 14px}#dyOff>summary{cursor:pointer;font-weight:900;color:var(--red);padding:14px 0;min-height:44px}
 #dyLog{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}#dyLog td,#dyLog th{border-bottom:1px solid var(--rule);padding:6px 4px;text-align:right}#dyLog td:first-child,#dyLog th:first-child{text-align:left}
+/* dashboard + side menu */
+nav.tabs svg{display:none}
+#vDash{--b1:light-dark(#6f93cc,#5d7cb5);background:none;border:0;padding:0;box-shadow:none}body.dash main{max-width:1180px}body.dash .dock{display:none}
+.dbh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}.dbh>div{margin-right:auto}.dbh h2{color:var(--ink)}
+.dbks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.dbk{font:inherit;text-align:left;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:12px;padding:14px;cursor:pointer;min-height:104px}
+.dbk small,.dbk span{display:block;color:var(--mute);font-size:14px}.dbk small{font-weight:700}.dbk b{display:block;font-size:30px;line-height:1.25;font-variant-numeric:tabular-nums}.dbk.warn{border-left:5px solid var(--red)}
+.dbc{background:var(--paper);border:1px solid var(--rule);border-radius:12px;padding:14px;margin-top:12px}.dbc h3{margin:0 0 8px;font-size:18px;color:var(--acc)}.dbc h4{margin:14px 0 2px;font-size:15px}
+.dbch{position:relative}.dbch svg{display:block;width:100%;height:auto}.dbch text{fill:var(--mute);font-size:13px}.dbch .v{fill:var(--ink);font-weight:700}.dbch .gl{stroke:var(--rule);stroke-width:1}.dbch path{fill:var(--b1)}.dbch .now path,.dbch .mb:hover path{fill:var(--acc)}
+.dbtip{position:absolute;top:0;transform:translateX(-50%);background:var(--ink);color:var(--paper);border-radius:8px;padding:5px 10px;font-size:14px;font-weight:700;white-space:nowrap;pointer-events:none}
+.db2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:0 12px;align-items:start}.db2.ev{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+.dbr{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--rule);font-variant-numeric:tabular-nums}.dbr small{display:block;color:var(--mute)}#vDash .bad{color:var(--warn)}#vDash .ok{color:light-dark(#1a7f37,#5fc97e)}#vDash .mid{color:light-dark(#8a5200,#f0b25a)}
+.dbwh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.dbwh h3{margin:0}.dbwh>span{margin-right:auto;color:var(--mute)}
+.dbw{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.dbd{background:var(--field);border-radius:8px;padding:6px;min-height:120px}.dbd h4{margin:0 0 6px;font-size:14px;color:var(--mute)}.dbd h4 span{color:var(--ink);font-size:16px}.dbd.td{outline:2px solid var(--acc)}.dbd p{color:var(--mute);font-size:13px;margin:0}
+.dbj{display:block;width:100%;font:inherit;text-align:left;border:0;border-left:4px solid;border-radius:6px;padding:6px 7px;margin:0 0 6px;min-height:44px;cursor:pointer;color:var(--ink);overflow-wrap:anywhere}.dbj b{display:block;font-size:14px;line-height:1.2}.dbj small,.dbj span{display:block;font-size:12px;line-height:1.3}
+.dbj.sv{background:light-dark(#e3edfb,#22324a);border-color:#2a6fd0}.dbj.pm{background:light-dark(#e2f3e6,#1f3827);border-color:#1a7f37}.dbj.in{background:light-dark(#efe6fa,#33274a);border-color:#7a4cc0}.dbj.wr{background:light-dark(#fdeedb,#43311a);border-color:#c77700}.dbj.dn b{font-weight:400}
+.dbp{display:grid;width:100%;grid-template-columns:minmax(0,1fr) 72px 72px 92px;gap:8px;align-items:center;font:inherit;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--rule);padding:8px 0;min-height:48px;text-align:left;cursor:pointer;font-variant-numeric:tabular-nums}.dbp>span:nth-child(n+2){text-align:right}.dbp>span:last-child{font-weight:700}.dbp small{display:block;color:var(--mute)}.dbp.hd{min-height:0;cursor:default;color:var(--mute);font-size:13px;font-weight:700}
+.dbl{display:flex;width:100%;gap:10px;align-items:center;justify-content:space-between;font:inherit;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--rule);padding:8px 0;min-height:48px;text-align:left}button.dbl{cursor:pointer}.dbl>span{flex:1}.dbl small{display:block;color:var(--mute)}.dbl i{font-style:normal;font-weight:700;white-space:nowrap}
+#dDash a{color:var(--acc);font-weight:700;display:inline-block;padding:8px 0}
+@media(max-width:760px){.dbks{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.dbk{padding:10px 12px}.dbk b{font-size:25px}.db2,.db2.ev{grid-template-columns:minmax(0,1fr)}.dbw{grid-template-columns:minmax(0,1fr)}.dbd{min-height:0;display:grid;grid-template-columns:58px minmax(0,1fr);gap:0 8px}.dbd h4{grid-row:1/99;margin:4px 0}.dbd>*:not(h4){grid-column:2}.dbd p{padding:6px 0}.dbj:last-child{margin-bottom:0}.dbp{grid-template-columns:minmax(0,1fr) 58px 58px 78px;gap:6px}.dbch text{font-size:19px}.dbch .mb:nth-of-type(even) text:not(.v){display:none}.dbh>div{flex:1 0 100%}.dbh .b{flex:1 1 auto;padding:10px 8px}.dbwh h3{flex:none}.dbwh>span{flex:1 0 60%}.dbwh .b{flex:1 1 auto}}
+@media(min-width:1000px){body{padding-left:196px}
+ nav.tabs{position:fixed;z-index:6;left:0;top:0;bottom:0;width:196px;margin:0;flex-direction:column;gap:2px;overflow:hidden auto;background:var(--paper);border-right:1px solid var(--rule);padding:calc(12px + env(safe-area-inset-top)) 10px 12px}
+ nav.tabs a{display:flex;gap:10px;align-items:center;border:0;border-radius:8px;padding:8px 10px;font-weight:700;font-size:15px}nav.tabs svg{display:block;flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}nav.tabs a[aria-current=page]{color:var(--accInk)}
+ header.top{padding-bottom:12px}.dock{left:196px}}
 </style>
 </head>
 <body>
@@ -211,12 +235,20 @@ a.maplk{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
 <header class="top">
   <div class="brand"><img id="logoImg" alt="Eaton logo"><div><p class="co">Eaton Refrigeration Heating &amp; Cooling</p>
   <p class="addr">3873 Austin Tracy Rd. Austin, KY 42123 · (270) 681-2925 · (270) 404-1613 · Master License HM06251</p></div></div>
-  <nav class="tabs"><a href="#invoice" id="tInv">Job invoice</a><a href="#diag" id="tDiag">Diagnostic report</a><a href="#cost" id="tCost">Job cost sheet</a><a href="#daily" id="tDaily">Daily report</a><a href="#log" id="tLog">Miles + expenses</a><a href="#reports" id="tRep">Reports</a><a href="#money" id="tMoney">Set-asides</a><a href="#safety" id="tSafe">Safety</a><a href="#pm" id="tPm">PM plan</a><a href="#tools" id="tTools">Field tools</a><a href="#book" id="tBook">Price book</a></nav>
+  <nav class="tabs"><a href="#dash" id="tDash"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Dashboard</a><a href="#invoice" id="tInv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6"/></svg>Job invoice</a><a href="#diag" id="tDiag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Diagnostic report</a><a href="#cost" id="tCost"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg>Job cost sheet</a><a href="#daily" id="tDaily"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM8 2v5M16 2v5M8 14l3 3 5-6"/></svg>Daily report</a><a href="#log" id="tLog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v11H2zM14 10h4l4 4v3h-8M6 17v3M18 17v3"/></svg>Miles + expenses</a><a href="#reports" id="tRep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H2"/></svg>Reports</a><a href="#money" id="tMoney"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v13H3zM3 7l13-4v4M16 13h2"/></svg>Set-asides</a><a href="#safety" id="tSafe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v7c0 5-4 8-8 10-4-2-8-5-8-10V5z"/></svg>Safety</a><a href="#pm" id="tPm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7M21 3v5h-5"/></svg>PM plan</a><a href="#tools" id="tTools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 7a4 4 0 0 1 6-3l-3 3 2 2 3-3a4 4 0 0 1-5 6L8 21l-4-4 9-9z"/></svg>Field tools</a><a href="#book" id="tBook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12"/></svg>Price book</a></nav>
 </header>
 <div id="stBar"><span id="stWhere"></span><span id="stNext"></span><span id="stBk"></span><span id="stSync" hidden style="cursor:pointer"></span><button class="b" id="stSwitch" type="button">⇄ Switch app</button></div>
 <div id="stWarn" class="stWarn" hidden></div>
 
 <main>
+<!-- ================= DASHBOARD ================= -->
+<section id="vDash" class="sheet" hidden>
+  <div class="dbh"><div><h2>Dashboard</h2><span class="muted" id="dbDay"></span></div><button class="b p" type="button" id="dbCont" hidden></button><button class="b" type="button" id="dbNew">New invoice</button><button class="b" type="button" id="dbSaved">Saved jobs</button><button class="b" type="button" id="dbHide">Hide $</button></div>
+  <div class="dbks" id="dbK"></div>
+  <div class="dbc"><div class="dbwh"><h3>Schedule</h3><span id="dbWk"></span><button class="b" type="button" id="dbPrev" aria-label="Week before">‹</button><button class="b" type="button" id="dbNow">This week</button><button class="b" type="button" id="dbNext" aria-label="Next week">›</button></div><div class="dbw" id="dbWeek"></div></div>
+  <div class="db2"><div class="dbc"><h3>Money in by month</h3><div id="dbChart"></div></div><div class="dbc"><h3>Set-asides</h3><div id="dbSa"></div></div></div>
+  <div class="db2 ev"><div class="dbc"><h3>Profit on your last jobs</h3><div id="dbProf"></div></div><div><div class="dbc"><h3>Open jobs</h3><div id="dbOpen"></div></div><div class="dbc"><h3>No payment marked</h3><div id="dbOwe"></div></div></div></div>
+</section>
 <!-- ================= INVOICE ================= -->
 <section id="vInv" class="sheet">
   <div id="cxlBan" hidden><span id="cxlBanT"></span><button class="b" type="button" id="cxlBanRe">Reopen job</button></div>
@@ -966,6 +998,7 @@ a.maplk{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
 </div>
 <div class="toast" id="toast" role="status"></div>
 
+<dialog id="dDash"><h2 id="ddT" style="margin:0 0 6px"></h2><div id="ddB"></div><p class="muted" id="ddN">Opening this job gives it your next invoice number.</p><div class="qbtns"><button class="b p" type="button" id="ddInv">Open invoice</button><button class="b" type="button" id="ddCost">Open cost sheet</button><button class="b" type="button" id="ddX">Close</button></div></dialog>
 <dialog id="dJobs">
   <h3 style="margin:0">Saved jobs</h3>
   <p class="muted" id="safeJobsNote">Every change is saved on this phone and backed up to your Claude account a second later. Save the PDF to keep a permanent copy.</p>
@@ -1773,18 +1806,18 @@ const draw=()=>{const h=document.getElementById('toolsBody');if(!h||h.dataset.do
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.tl;if(!k)return;st[k]=e.target.value;try{localStorage.setItem(K,JSON.stringify(st))}catch(x){}out(T.find(t=>t.id===k.split('.')[0]))});
 return{draw,T,calc:(id,vals)=>{Object.keys(vals).forEach(k=>st[id+'.'+k]=vals[k]);const t=T.find(x=>x.id===id),[v,raw]=val(t);return t.c(v,raw)}}})();
 
-const route=()=>{const h=location.hash;view=h==='#diag'?'diag':h==='#daily'?'daily':h==='#book'?'book':h==='#cost'?'cost':h==='#log'?'log':h==='#reports'?'reports':h==='#money'?'money':h==='#safety'?'safe':h==='#pm'?'pm':h==='#tools'?'tools':'invoice';
- [['invoice','#vInv','#tInv'],['diag','#vDiag','#tDiag'],['cost','#vCost','#tCost'],['daily','#vDaily','#tDaily'],['log','#vLog','#tLog'],['reports','#vRep','#tRep'],['money','#vMoney','#tMoney'],['safe','#vSafe','#tSafe'],['pm','#vPm','#tPm'],['tools','#vTools','#tTools'],['book','#vBook','#tBook']].forEach(([v,sec,tab])=>{$(sec).hidden=view!==v;if(view===v)$(tab).setAttribute('aria-current','page');else $(tab).removeAttribute('aria-current')});
- $('.dock').hidden=view==='daily'||view==='log'||view==='reports'||view==='book'||view==='money'||view==='safe'||view==='pm'||view==='tools';if(view==='book')drawPB(true);if(view==='pm')pmTalk.draw();if(view==='tools')TOOLS.draw();{const a=$('nav.tabs [aria-current=page]');if(a)a.parentNode.scrollLeft=a.offsetLeft-a.parentNode.offsetLeft-8}
+const route=()=>{const h=location.hash;view=h==='#dash'?'dash':h==='#diag'?'diag':h==='#daily'?'daily':h==='#book'?'book':h==='#cost'?'cost':h==='#log'?'log':h==='#reports'?'reports':h==='#money'?'money':h==='#safety'?'safe':h==='#pm'?'pm':h==='#tools'?'tools':'invoice';
+ document.body.classList.toggle('dash',view==='dash');[['dash','#vDash','#tDash'],['invoice','#vInv','#tInv'],['diag','#vDiag','#tDiag'],['cost','#vCost','#tCost'],['daily','#vDaily','#tDaily'],['log','#vLog','#tLog'],['reports','#vRep','#tRep'],['money','#vMoney','#tMoney'],['safe','#vSafe','#tSafe'],['pm','#vPm','#tPm'],['tools','#vTools','#tTools'],['book','#vBook','#tBook']].forEach(([v,sec,tab])=>{$(sec).hidden=view!==v;if(view===v)$(tab).setAttribute('aria-current','page');else $(tab).removeAttribute('aria-current')});
+ $('.dock').hidden=view==='dash'||view==='daily'||view==='log'||view==='reports'||view==='book'||view==='money'||view==='safe'||view==='pm'||view==='tools';if(view==='book')drawPB(true);if(view==='pm')pmTalk.draw();if(view==='tools')TOOLS.draw();{const a=$('nav.tabs [aria-current=page]');if(a)a.parentNode.scrollLeft=a.offsetLeft-a.parentNode.offsetLeft-8}
  if(view==='cost'){try{syncCost();store.set('erh.draft2',draft);fill()}catch(e){console.error(e)}}
  $('#bMail').hidden=view!=='invoice'&&view!=='diag';$('#bFin').hidden=view!=='invoice'&&view!=='diag';$('#bMe').hidden=view!=='invoice'&&view!=='diag';$('#bBoth').hidden=view!=='invoice'&&view!=='diag';$('#bText').hidden=view!=='invoice'&&view!=='diag';totals();if(view==='invoice')requestAnimationFrame(sizeCv);
- if(view==='daily'){try{DY.open()}catch(e){console.error(e)}}if(view==='log')BK.renderLog(true);if(view==='reports')BK.renderRep();if(view==='money'){try{SA.draw()}catch(e){console.error(e)}}if(view==='safe'){try{SF.draw()}catch(e){console.error(e)}}if(view==='diag'||view==='invoice'){try{DG.draw()}catch(e){console.error(e)}}};
+ if(view==='daily'){try{DY.open()}catch(e){console.error(e)}}if(view==='dash'){try{DASH.draw()}catch(e){console.error(e)}}if(view==='log')BK.renderLog(true);if(view==='reports')BK.renderRep();if(view==='money'){try{SA.draw()}catch(e){console.error(e)}}if(view==='safe'){try{SF.draw()}catch(e){console.error(e)}}if(view==='diag'||view==='invoice'){try{DG.draw()}catch(e){console.error(e)}}};
 addEventListener('hashchange',route);
 
 /* ---------- jobs ---------- */
 const jobs=()=>store.get('erh.jobs',[]);
 const isOpenJob=x=>!!(x&&x.inv&&x.inv.open);
-const openBadge=()=>{try{const k=jobs().filter(isOpenJob).length;$('#bJobs').textContent='Saved jobs'+(k?' ('+k+' open)':'')}catch(e){}};
+const openBadge=()=>{try{const k=jobs().filter(isOpenJob).length;$('#bJobs').textContent='Saved jobs'+(k?' ('+k+' open)':'')}catch(e){}try{if(view==='dash')DASH.draw()}catch(e){}};
 const isCxl=x=>!!(x&&x.inv&&x.inv.canceled);
 const cxlDay=c=>{try{return new Date(c.at).toLocaleDateString('en-US')}catch(e){return''}};
 const jobRow=(x,i)=>isCxl(x)?`<li class="cxl"><div><b><span class="tag">${x.inv.no?'VOID':'CANCELED'}</span>${x.inv.no?'I-'+esc(x.inv.no):'No # used'} ${esc(x.inv.billTo||'(no name)')}</b><small>Canceled ${esc(cxlDay(x.inv.canceled))}${x.inv.canceled.why?' · '+esc(x.inv.canceled.why):''} · not billed</small></div><button class="b" data-open="${i}">Open</button><button class="b" data-reopen="${i}">Reopen</button></li>`:`<li class="${isOpenJob(x)?'open':''}"><div><b>${isOpenJob(x)?'<span class="tag">OPEN</span>':''}${x.inv.no?'I-'+esc(x.inv.no):'No # yet'} ${esc(x.inv.billTo||'(no name)')}</b><small>${x.inv.calId&&isOpenJob(x)?'📅 ':''}${esc(x.inv.jobName||'')}${isOpenJob(x)&&x.inv.datePromised?' · planned '+esc(fmtD(x.inv.datePromised)):''} · ${x.inv.warSvc||x.inv.warInst?'Warranty, no charge':m(x.total)} · saved ${esc(new Date(x.at).toLocaleString())}</small></div><button class="b" data-open="${i}">Open</button>${isOpenJob(x)?`<button class="b" data-done="${i}">✓ Finished</button><button class="b" data-cxl="${i}">✕ Cancel job</button>`:''}<button class="x" data-rm="${i}" aria-label="Delete">×</button></li>`;
@@ -1967,7 +2000,7 @@ const CALQ=(()=>{let busy=0,last=0;const DAYS=30;
    const r=ph?{events:(await CALP.list()).filter(e=>{const d=parseEvent(e).day;return d>=d0&&d<isoDay(d0,DAYS)})}:unwrap(typeof mc.server==='function'?await (await mc.server('Google Calendar')).list_events(inp):await mc.callTool('Google Calendar','list_events',inp));
    // red E: have the Claude app's jobs in hand first, so a job already worked there is never replaced by a blank one
    if(ph){await SYNC.idle();if(Date.now()-SYNC.pulled()>60e3)await SYNC.pull(0);if(Date.now()-SYNC.pulled()>60e3)throw{code:'no_pull'}}
-   const evs=(r.events||[]).filter(isWO);let js=jobs(),added=[],moved=0,linked=0;const dead=new Set(store.get('erh.dead',[]).map(String)),dig=s=>{const d=String(s||'').replace(/\D/g,'').slice(-10);return d.length===10?d:''};
+   const evs=(r.events||[]).filter(isWO);try{const T=store.get('erh.calT',{});evs.forEach(e=>{T[e.id]=e.start.dateTime});store.set('erh.calT',Object.fromEntries(Object.entries(T).slice(-80)));if(view==='dash')DASH.draw()}catch(e){};let js=jobs(),added=[],moved=0,linked=0;const dead=new Set(store.get('erh.dead',[]).map(String)),dig=s=>{const d=String(s||'').replace(/\D/g,'').slice(-10);return d.length===10?d:''};
    for(const ev of evs){const e=parseEvent(ev),id=jid(ev.id);
     let x=js.find(j=>j.inv&&j.inv.calId===ev.id)||js.find(j=>j.id===id);
     // typed in by hand: same name or phone, and still open or the same day
@@ -2802,12 +2835,12 @@ const fromJob=(jid,Iv,Cv,total)=>{const d=Iv.dateCompleted||today(),who=[Iv.bill
  jobMi(jid).forEach(id=>{const r=raw(id);if(!used.has(id)&&!(r&&r.man))rm(id)});
  up('ji'+jid,(Iv.billTo&&total>0&&!Iv.canceled)?{k:'inc',biz:'hvac',d,amt:r2(total),who:'Invoice I-'+Iv.no+' · '+Iv.billTo}:null)};
 const dropJob=jid=>{rm('ji'+jid);jobMi(jid).forEach(id=>rm(id))};
-const refresh=()=>{if(view==='log')renderLog();if(view==='reports')renderRep()};
+const refresh=()=>{if(view==='dash')DASH.draw();if(view==='log')renderLog();if(view==='reports')renderRep()};
 Y(cy);Y(cy-1);setBiz(biz);$('#rBiz').value=biz;['#mDate','#eDate','#iDate'].forEach(k=>$(k).value=today());setMode(mode);syncNote();
 const mergeBooks=books=>{let cnt=0;Object.entries(books||{}).forEach(([y,items])=>{if(!/^\d{4}$/.test(y))return;const b=Y(y);Object.values(items||{}).forEach(it=>{if(!it||!it.id||!/^[\w.~:@+-]+$/.test(it.id))return;const cur=b.items[it.id];if(!cur||(it.u||0)>(cur.u||0)){b.items[it.id]=it;b.pend[it.id]=1;cnt++;push(y,it.id)}});keep(y)});return cnt};
  const hvOdo=()=>{let best=0;Object.values(B).forEach(b=>Object.values(b.items).forEach(e=>{if(!e.del&&e.k==='mile'&&bizOf(e)==='hvac')best=Math.max(best,n(e.oe))}));return best};
  const paidIn=(a,b)=>{const ys=[...new Set([a.slice(0,4),b.slice(0,4)])];let t=0,c=0;ys.forEach(y=>live(y).forEach(e=>{if(e.k==='inc'&&!e.due&&e.biz!=='del'&&e.d>a&&e.d<=b){t+=n(e.amt);c++}}));return{t:r2(t),c}};
- return{handMi,dayParts:d=>live(yr(d)).filter(e=>e.k==='exp'&&e.d===d&&bizOf(e)==='hvac'&&(e.cat==='parts'||e.cat==='supplies')).map(e=>({id:e.id,who:e.who||CAT[e.cat][1],amt:n(e.amt)})),paidIn,hvOdo,renderLog,renderRep,fromJob,dropJob,mergeBooks,allBooks,after:()=>{try{syncNote();refresh()}catch(e){}}}})();
+ return{incs:ys=>ys.flatMap(y=>live(y)).filter(e=>e.k==='inc'&&bizOf(e)==='hvac'),handMi,dayParts:d=>live(yr(d)).filter(e=>e.k==='exp'&&e.d===d&&bizOf(e)==='hvac'&&(e.cat==='parts'||e.cat==='supplies')).map(e=>({id:e.id,who:e.who||CAT[e.cat][1],amt:n(e.amt)})),paidIn,hvOdo,renderLog,renderRep,fromJob,dropJob,mergeBooks,allBooks,after:()=>{try{syncNote();refresh()}catch(e){}}}})();
 
 /* ================= DIAGNOSTIC REPORT (MeasureQuick-style, with photos) ================= */
 const DG=(()=>{
@@ -3747,6 +3780,69 @@ const SF=(()=>{
  $('#sfBlank').onclick=()=>{if(!window.jspdf)return toast('PDF tool still loading. Try again in a moment.');out(onPdf({},true),'Blank safety sign-on sheet.pdf')};
  return{draw}})();
 
+/* ---------- Dashboard (2027-01-01): reads what the app already keeps, changes nothing by itself ---------- */
+const DASH=(()=>{let wk=0,cur=null;
+ const hide=()=>!!store.get('erh.dashHide',0),$n=v=>hide()?'$•••':(v<-.5?'−':'')+'$'+Math.abs(Math.round(n(v))).toLocaleString('en-US');
+ const D=s=>new Date(s+'T12:00'),iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'),sh=(s,o)=>D(s).toLocaleDateString('en-US',o||{month:'short',day:'numeric'});
+ const MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+ // saved jobs, with the job on screen in its newest form
+ const all=()=>{const has=hasContent(draft),L=jobs().filter(x=>x&&x.inv&&!x.inv.canceled).map(x=>x.id===draft.id?{...x,inv:I,cost:C,total:calcI().total}:x);
+  if(has&&!I.canceled&&!L.some(x=>x.id===draft.id))L.unshift({id:draft.id,inv:I,cost:C,total:calcI().total,live:1});return L};
+ const isO=x=>!!(x.inv.open||x.live),warr=i=>!!(i.warSvc||i.warInst),nm=i=>i.billTo||i.jobName||'(no name)';
+ // same cost sheet math as the Job cost sheet screen
+ const costOf=x=>{const a=I,b=C;try{I=x.inv;C=Object.assign(blankCost(),x.cost||{});return calcC()}catch(e){return null}finally{I=a;C=b}};
+ const days=x=>{const i=x.inv,t=[...new Set(jobTrips(i).map(k=>tripDay(k,i)))];
+  if(isO(x)){if(i.datePromised&&(!t.length||i.datePromised>t[t.length-1]))t.push(i.datePromised)}else if(!t.length){const d=i.dateCompleted||i.datePromised;if(d)t.push(d)}return t};
+ const when=(x,d)=>{const i=x.inv,c=i.calId&&store.get('erh.calT',{})[i.calId];if(c&&c.slice(0,10)===d){const t=new Date(c);if(!isNaN(t))return t.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}return d===i.datePromised&&i.ampm?(i.ampm==='AM'?'Morning':'Afternoon'):''};
+ // finished invoices with no payment marked on the invoice and none confirmed in the records
+ const unpaid=(L,inc)=>L.filter(x=>!isO(x)&&!warr(x.inv)&&n(x.total)>0&&!x.inv.payM&&!inc.some(e=>!e.due&&(e.man||e.src!=='job')&&(e.id==='ji'+x.id||(x.inv.no&&new RegExp('\\bI-'+String(x.inv.no).replace(/\W/g,'')+'(?!\\d)').test(e.who||'')))));
+ const tile=(t,v,s,go,c)=>`<button type="button" class="dbk${c?' '+c:''}" data-dbgo="${go}"><small>${t}</small><b>${v}</b><span>${s}</span></button>`;
+ const plur=(k,w)=>k+' '+w+(k===1?'':'s');
+ const chart=inc=>{const now=D(today()),M=[];for(let k=11;k>=0;k--){const x=new Date(now.getFullYear(),now.getMonth()-k,1,12),key=iso(x).slice(0,7);M.push({key,l:MO[x.getMonth()],y:x.getFullYear(),v:inc.filter(e=>!e.due&&e.d.slice(0,7)===key).reduce((s,e)=>s+n(e.amt),0)})}
+  const mx=Math.max(...M.map(x=>x.v),1),p=Math.pow(10,Math.floor(Math.log10(mx/3))),st=[1,2,2.5,5,10].map(k=>k*p).find(s=>s*4>=mx)||mx,tp=Math.ceil(mx/st)*st,nr=innerWidth<=760,W=600,H=nr?244:230,X0=nr?64:52,Y1=196,Y0=22,sw=(W-X0)/12,y=v=>Y1-(Y1-Y0)*v/tp,hi=M.reduce((a,b)=>b.v>a.v?b:a);
+  const ax=v=>hide()?'':tp>=1e4||nr?'$'+(v/1000).toLocaleString('en-US')+'K':'$'+Math.round(v).toLocaleString('en-US');let g='';
+  for(let v=0;v<=tp+1e-6;v+=st)g+=`<line x1="${X0}" x2="${W}" y1="${y(v)}" y2="${y(v)}" class="gl"/><text x="${X0-8}" y="${y(v)+4}" text-anchor="end">${ax(v)}</text>`;
+  const b=M.map((o,i)=>{const cx=X0+sw*i+sw/2,bw=24,h=o.v>0?Math.max(3,Y1-y(o.v)):0,r=Math.min(4,h);return `<g class="mb${i===11?' now':''}" data-dbm="${i}">`+(h?`<path d="M${cx-bw/2} ${Y1}V${Y1-h+r}q0 ${-r} ${r} ${-r}h${bw-2*r}q${r} 0 ${r} ${r}V${Y1}z"/>`:'')+(h&&(i===11||o===hi)?`<text x="${i===11&&nr?W:cx}" y="${Y1-h-6}" text-anchor="${i===11&&nr?'end':'middle'}" class="v">${$n(o.v)}</text>`:'')+`<text x="${cx}" y="${Y1+18}" text-anchor="middle"${i===11?' class="v"':''}>${o.l}</text>${i===0||o.l==='Jan'?`<text x="${cx}" y="${Y1+(nr?40:32)}" text-anchor="middle">${o.y}</text>`:''}<rect x="${cx-sw/2}" y="0" width="${sw}" height="${H}" fill="transparent"/></g>`}).join('');
+  return{M,h:`<div class="dbch"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Money in by month, last 12 months. The numbers are in the table below.">${g}${b}</svg><div class="dbtip" id="dbTip" hidden></div></div><details><summary class="sum2">Show the numbers</summary>${M.slice().reverse().map(o=>`<div class="dbr"><span>${o.l} ${o.y}</span><b>${$n(o.v)}</b></div>`).join('')}</details>`}};
+ let MM=[];
+ const draw=()=>{const t=today(),now=D(t),y=now.getFullYear(),inc=BK.incs([y-1,y]),L=all(),op=L.filter(isO),un=unpaid(L,inc),due=inc.filter(e=>e.due),mo=t.slice(0,7),pm=iso(new Date(y,now.getMonth()-1,1,12)).slice(0,7),mi=k=>inc.filter(e=>!e.due&&e.d.slice(0,7)===k).reduce((s,e)=>s+n(e.amt),0);
+  const c90=new Date(now);c90.setDate(c90.getDate()-90);const dn=L.filter(x=>!isO(x)&&!warr(x.inv)&&n(x.total)>0&&(x.inv.dateCompleted||'')>=iso(c90)),owe=un.reduce((s,x)=>s+n(x.total),0)+due.reduce((s,e)=>s+n(e.amt),0),ow=un.length+due.length;
+  const nx=op.flatMap(x=>days(x).filter(d=>d>=t).map(d=>[d,x])).sort((a,b)=>a[0].localeCompare(b[0]))[0];
+  $('#dbDay').textContent=now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});$('#dbHide').textContent=hide()?'Show $':'Hide $';
+  const hc=hasContent(draft);$('#dbCont').hidden=!hc;if(hc)$('#dbCont').textContent='Back to '+(I.no?'I-'+I.no+' ':'')+(I.billTo||'');
+  $('#dbK').innerHTML=tile('Money in, '+now.toLocaleDateString('en-US',{month:'long'}),$n(mi(mo)),MO[(now.getMonth()+11)%12]+' was '+$n(mi(pm)),'#reports')
+   +tile('No payment marked',$n(owe),ow?plur(ow,'invoice')+' to check':'All invoices marked paid','dbOwe',ow?'warn':'')
+   +tile('Open jobs',op.length,nx?'Next: '+(nx[0]===t?'today':sh(nx[0],{weekday:'short',month:'short',day:'numeric'})):op.length?'No date coming up':'Nothing open','dbOpen')
+   +tile('Average invoice',dn.length?$n(dn.reduce((s,x)=>s+n(x.total),0)/dn.length):'None yet',dn.length?plur(dn.length,'invoice')+', last 90 days':'last 90 days','dbProf');
+  // week board
+  const mon=new Date(now);mon.setDate(mon.getDate()-((mon.getDay()+6)%7)+wk*7);const W=[...Array(7)].map((_,i)=>{const x=new Date(mon);x.setDate(x.getDate()+i);return iso(x)}),by={};L.forEach(x=>days(x).forEach(d=>{if(W.includes(d))(by[d]=by[d]||[]).push(x)}));
+  $('#dbWk').textContent=sh(W[0])+' to '+sh(W[6],{month:'short',day:'numeric',year:'numeric'});$('#dbNow').disabled=!wk;
+  const card=(x,d)=>{const i=x.inv,ty=warr(i)?['wr','Warranty']:i.pm?['pm','PM']:i.bid?['in','Install / bid']:['sv','Service'],w=when(x,d);return `<button type="button" class="dbj ${ty[0]}${isO(x)?'':' dn'}" data-dbj="${x.id}"><small>${w?esc(w)+' · ':''}${isO(x)?'':'✓ '}${ty[1]}</small><b>${esc(nm(i))}</b>${i.city||i.jobName?`<span>${esc(i.jobName||i.city)}</span>`:''}</button>`};
+  $('#dbWeek').innerHTML=W.map(d=>`<div class="dbd${d===t?' td':''}${by[d]?'':' no'}"><h4>${sh(d,{weekday:'short'})} <span>${D(d).getDate()}</span></h4>${by[d]?by[d].map(x=>({x,k:(w=>/:/.test(w)?new Date('2000/01/01 '+w).getHours()+1:w==='Afternoon'?13:w==='Morning'?1:0)(when(x,d))})).sort((a,b)=>a.k-b.k).map(o=>card(o.x,d)).join(''):'<p>No jobs</p>'}</div>`).join('');
+  const ch=chart(inc);MM=ch.M;$('#dbChart').innerHTML=ch.h;
+  // set-asides
+  const b=SA.bal(),sa=set0.sa||{},g=n(sa.g),x14=new Date(now);x14.setDate(x14.getDate()+14);const bl=(sa.bills||[]).filter(z=>z.n&&z.due&&z.due<=iso(x14)).sort((p,q)=>p.due.localeCompare(q.due));
+  $('#dbSa').innerHTML=[['Tax',b.tax],['Reserve',b.res],['Bills',b.bills]].map(r=>`<div class="dbr"><span>${r[0]}</span><b class="${r[1]<0?'bad':''}">${$n(r[1])}</b></div>`).join('')+(g>0?`<div class="sabar"><i style="width:${Math.max(0,Math.min(100,b.res/g*100))}%"></i></div><p class="muted" style="margin-top:0">Reserve goal: ${$n(b.res)} of ${$n(g)}</p>`:'')+(bl.length?'<h4>Bills due soon</h4>'+bl.map(z=>`<div class="dbr"><span>${esc(z.n)}<small class="${z.due<t?'bad':''}">${z.due<t?'Past due, ':'Due '}${sh(z.due)}</small></span><b>${$n(z.amt)}</b></div>`).join(''):'<p class="muted">No bills with a due date in the next 14 days.</p>');
+  // profit by finished job
+  const lo=n(set0.tLo),pr=L.filter(x=>!isO(x)).sort((p,q)=>String(q.inv.dateCompleted||'').localeCompare(String(p.inv.dateCompleted||''))).slice(0,6).map(x=>[x,costOf(x)]).filter(r=>r[1]&&(r[1].chg||r[1].cost));
+  $('#dbProf').innerHTML=pr.length?`<div class="dbp hd"><span>Job</span><span>Billed</span><span>Profit</span><span></span></div>`+pr.map(([x,c])=>{const p=c.chg-c.cost,pc=c.chg?p/c.chg*100:0;return `<button type="button" class="dbp" data-dbj="${x.id}"><span><b>${esc(nm(x.inv))}</b><small>${x.inv.no?'I-'+esc(x.inv.no)+' · ':''}${x.inv.dateCompleted?sh(x.inv.dateCompleted):''}</small></span><span>${$n(c.chg)}</span><span>${$n(p)}</span><span class="${!c.chg?'':p<0?'bad':pc<lo?'mid':'ok'}">${!c.chg?'No charge':p<0?'Lost money':Math.round(pc)+'%'+(pc<lo?' low':'')}</span></button>`}).join('')+`<p class="muted">After parts, your wage, overhead and miles. Your target is ${lo}% or more. Sales tax is left out.</p>`:'<p class="muted">Finished jobs with a cost sheet show up here.</p>';
+  $('#dbOpen').innerHTML=op.length?op.map(x=>{const ds=days(x),nd=ds.find(d=>d>=t),ld=ds[ds.length-1];return `<button type="button" class="dbl" data-dbj="${x.id}"><span><b>${esc(nm(x.inv))}</b><small>${esc(x.inv.jobName||'')}</small></span><i>${x.live?'On screen':nd?(nd===t?'Today':sh(nd,{weekday:'short',month:'short',day:'numeric'})):ld?'Last '+sh(ld):'No date'}</i></button>`}).join(''):'<p class="muted">No open jobs.</p>';
+  $('#dbOwe').innerHTML=ow?un.map(x=>`<button type="button" class="dbl" data-dbj="${x.id}"><span><b>${esc(nm(x.inv))}</b><small>${x.inv.no?'I-'+esc(x.inv.no)+' · ':''}${x.inv.dateCompleted?sh(x.inv.dateCompleted):''}</small></span><i>${$n(x.total)}</i></button>`).join('')+due.map(e=>`<div class="dbl"><span><b>${esc(e.who||'Invoice')}</b><small>Billed ${sh(e.d)}</small></span><i>${$n(e.amt)}</i><button class="b" type="button" data-pd="${esc(e.id)}">Paid</button></div>`).join('')+(un.length?'<p class="muted">If one was paid, open it and mark how. Saved invoices are already counted in Money in and Reports.</p>':''):'<p class="muted">Every finished invoice has a payment marked.</p>'};
+ const find=id=>all().find(x=>String(x.id)===String(id));
+ const show=id=>{const x=find(id);if(!x)return;cur=x.id;const i=x.inv,pl=invPlace(i),ph=String(i.phone||'').replace(/[^\d+]/g,'');
+  $('#ddT').textContent=(i.no?'I-'+i.no+' ':'')+nm(i);$('#ddB').innerHTML=[i.jobName&&esc(i.jobName),i.desc&&esc(i.desc).slice(0,300),pl&&`<a href="${esc(mapsUrl(pl))}" target="_blank" rel="noopener">📍 ${esc(pl)}</a>`,ph&&`<a href="tel:${esc(ph)}">📞 ${esc(i.phone)}</a>`].filter(Boolean).map(s=>'<p>'+s+'</p>').join('');
+  $('#ddN').hidden=!!(i.no||x.live);$('#dDash').showModal()};
+ const openJob=h=>{const x=find(cur);$('#dDash').close();if(!x)return;if(draft.id!==x.id){const s=jobs().find(v=>v.id===x.id);if(!s)return;SAFE.load(s);if(!I.no){I.no=String(n(set0.nextInv)||1);C.no=I.no;save();fill()}}location.hash=h;scrollTo(0,0)};
+ $('#ddInv').onclick=()=>openJob('#invoice');$('#ddCost').onclick=()=>openJob('#cost');$('#ddX').onclick=()=>$('#dDash').close();
+ $('#dbPrev').onclick=()=>{wk--;draw()};$('#dbNext').onclick=()=>{wk++;draw()};$('#dbNow').onclick=()=>{wk=0;draw()};
+ $('#dbHide').onclick=()=>{store.set('erh.dashHide',hide()?0:1);draw()};
+ $('#dbCont').onclick=()=>{location.hash='#invoice'};$('#dbNew').onclick=()=>{if(hasContent(draft))newJob();location.hash='#invoice';scrollTo(0,0)};$('#dbSaved').onclick=()=>$('#bJobs').click();
+ const tip=g=>{const t=$('#dbTip');if(!t)return;if(!g){t.hidden=true;return}const o=MM[+g.dataset.dbm];t.textContent=o.l+' '+o.y+': '+$n(o.v);t.hidden=false;const s=g.ownerSVGElement.getBoundingClientRect(),r=g.getBoundingClientRect();t.style.left=Math.max(64,Math.min(s.width-64,r.left-s.left+r.width/2))+'px'};
+ const v=$('#vDash');v.addEventListener('pointerover',e=>tip(e.target.closest&&e.target.closest('[data-dbm]')));
+ v.addEventListener('click',e=>{const j=e.target.closest('[data-dbj]'),g=e.target.closest('[data-dbgo]'),b=e.target.closest('[data-dbm]');if(b)return tip(b);if(j)return show(j.dataset.dbj);if(g){const t=g.dataset.dbgo;if(t[0]==='#')location.hash=t;else $('#'+t).closest('.dbc').scrollIntoView({behavior:'smooth',block:'center'})}});
+ return{draw}})();
+
+if(!location.hash&&!hasContent(draft)){try{history.replaceState(null,'','#dash')}catch(e){}}
 drawTiers();fill();route();
 if(!set0.book.length&&!localStorage.getItem('erh.skipStart')&&!localStorage.getItem('erh.syncUrl')){const fr=$('#firstRun');fr.hidden=false;$('#bkFile').addEventListener('change',()=>fr.remove())}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
