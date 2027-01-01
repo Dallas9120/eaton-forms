@@ -223,6 +223,8 @@ nav.tabs svg{display:none}
 .dbtt{align-items:center}.dbtt>span{flex:1 1 0;min-width:0}.dbtt>b{flex:none;white-space:nowrap}.dbup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;align-items:start}.dbup h4{margin:0 0 2px}.db2.mn{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.dbl .nd{color:var(--warn)}
 #dDay h2{margin:0 0 6px}#dDay h4,#dDash h4{margin:14px 0 4px}#dDay p{margin:6px 0}#dDay .qbtns{margin-top:14px}
 @media(max-width:760px){.dbup,.db2.mn{grid-template-columns:minmax(0,1fr)}.dbup>div+div{margin-top:14px}.dbdh{grid-row:1/99}.dbd>.dbdh{grid-column:1}.db2.mn>div:last-child{order:-1}.dbws small{font-size:12px}.dbws button{font-size:13px}.sbrow{grid-template-columns:1fr 1fr!important}}
+.sacl{position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:5;height:0;text-align:right}.sacl .b{box-shadow:0 2px 8px rgba(0,0,0,.25)}#vMoney>.sacl+.bar{padding-right:120px}#vMoney fieldset{scroll-margin-top:64px}
+.dbfh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.dbfh h3{margin:0}
 </style>
 </head>
 <body>
@@ -253,7 +255,7 @@ nav.tabs svg{display:none}
   <div class="dbks" id="dbK"></div>
   <div class="dbc"><div class="dbwh"><h3>Schedule</h3><span id="dbWk"></span><label class="b dbgo">Go to date<input type="date" id="dbGo" aria-label="Go to a date"></label><button class="b" type="button" id="dbPrev" aria-label="Week before">‹</button><button class="b" type="button" id="dbNow">This week</button><button class="b" type="button" id="dbNext" aria-label="Next week">›</button></div><div class="dbw" id="dbWeek"></div><div class="dbws" id="dbWks"></div></div>
   <div class="dbc"><h3>Upcoming jobs</h3><div id="dbOpen" class="dbup"></div></div>
-  <div class="db2 mn"><div><div class="dbc"><h3>Money in by month</h3><div id="dbChart"></div></div><div class="dbc"><h3>Profit on your last jobs</h3><div id="dbProf"></div></div><div class="dbc"><h3>No payment marked</h3><div id="dbOwe"></div></div></div><div><div class="dbc"><h3>Bills and taxes due</h3><div id="dbBl"></div></div><div class="dbc"><h3>Set-asides</h3><div id="dbSa"></div></div></div></div>
+  <div class="db2 mn"><div><div class="dbc"><h3>Money in by month</h3><div id="dbChart"></div></div><div class="dbc"><h3>Profit on your last jobs</h3><div id="dbProf"></div></div><div class="dbc"><h3>No payment marked</h3><div id="dbOwe"></div></div></div><div><div class="dbc"><div class="dbfh"><h3>Bills and taxes due</h3><button class="b" type="button" data-dbf="dbBl" aria-controls="dbBl">Hide</button></div><div id="dbBl"></div></div><div class="dbc"><div class="dbfh"><h3>Set-asides</h3><button class="b" type="button" data-dbf="dbSa" aria-controls="dbSa">Hide</button></div><div id="dbSa"></div></div></div></div>
 </section>
 <!-- ================= INVOICE ================= -->
 <section id="vInv" class="sheet">
@@ -682,6 +684,7 @@ nav.tabs svg{display:none}
 </section>
 <!-- ================= SET-ASIDES ================= -->
 <section id="vMoney" class="sheet" hidden>
+  <div class="sacl"><button class="b p" type="button" id="saClose">✕ Close</button></div>
   <div class="bar"><div><h2>Set-asides</h2><span class="muted">Each Friday: move money to Tax, Reserve and Bills, then tap the green button.</span></div></div>
   <div class="tiles" id="saTiles"></div>
   <div id="saGoal" style="margin-top:12px"></div>
@@ -3877,6 +3880,11 @@ const DASH=(()=>{let wk=0,cur=null;
  const tip=g=>{const t=$('#dbTip');if(!t)return;if(!g){t.hidden=true;return}const o=MM[+g.dataset.dbm];t.textContent=o.l+' '+o.y+': '+$n(o.v);t.hidden=false;const s=g.ownerSVGElement.getBoundingClientRect(),r=g.getBoundingClientRect();t.style.left=Math.max(64,Math.min(s.width-64,r.left-s.left+r.width/2))+'px'};
  const v=$('#vDash');v.addEventListener('pointerover',e=>tip(e.target.closest&&e.target.closest('[data-dbm]')));
  v.addEventListener('click',e=>{const j=e.target.closest('[data-dbj]'),g=e.target.closest('[data-dbgo]'),b=e.target.closest('[data-dbm]');if(b)return tip(b);if(j)return show(j.dataset.dbj);const dy=e.target.closest('[data-dbd]'),w=e.target.closest('[data-dbw]');if(w){wk=+w.dataset.dbw;return draw()}if(dy)return showDay(dy.dataset.dbd);if(g){const t=g.dataset.dbgo;if(t==='bills'){location.hash='#money';setTimeout(()=>$('#sbList').closest('fieldset').scrollIntoView({block:'start'}),80);return}if(t[0]==='#')location.hash=t;else $('#'+t).closest('.dbc').scrollIntoView({behavior:'smooth',block:'center'})}});
+ let back=0;const fold=()=>{const F=store.get('erh.dashFold',{});$$('#vDash [data-dbf]').forEach(b=>{const k=b.dataset.dbf,h=!!F[k];$('#'+k).hidden=h;b.textContent=h?'Show':'Hide';b.setAttribute('aria-expanded',String(!h))})};
+ v.addEventListener('click',e=>{const b=e.target.closest('[data-dbf]');if(b){const F=store.get('erh.dashFold',{});F[b.dataset.dbf]=F[b.dataset.dbf]?0:1;store.set('erh.dashFold',F);fold()}});
+ // remember the spot on the Dashboard, so Close on the Set-asides screen goes back to it
+ v.addEventListener('click',e=>{if(e.target.closest('[data-dbgo]'))back=scrollY},true);
+ $('#saClose').onclick=()=>{const y=back;back=0;location.hash='#dash';setTimeout(()=>scrollTo(0,y),80)};fold();
  return{draw}})();
 
 if(!location.hash&&!hasContent(draft)){try{history.replaceState(null,'','#dash')}catch(e){}}
