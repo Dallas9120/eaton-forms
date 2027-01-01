@@ -661,7 +661,7 @@ nav.tabs svg{display:none}
   <fieldset><legend>Vehicle and mileage settings: <span id="rBizLbl"></span> <span id="rYearLbl"></span></legend>
     <div class="g">
       <label class="f">Vehicle<input id="sVeh" placeholder="Truck 121"></label>
-      <label class="f">IRS standard mileage rate, $ per mile<input id="sRate" class="num" inputmode="decimal"></label>
+      <label class="f">Mileage rate, $ per mile (IRS rate fills in)<input id="sRate" class="num" inputmode="decimal"></label>
       <label class="f">Odometer on Jan 1 (or first day used)<input id="sOdo1" class="num" inputmode="numeric"></label>
       <label class="f">Odometer on Dec 31 (or last day used)<input id="sOdo2" class="num" inputmode="numeric"></label>
       <label class="f full">How the truck is deducted<select id="sMeth">
@@ -2526,7 +2526,20 @@ $('#pbAdd').onclick=()=>{const cat=$('#pbCat').value,g=cat&&cat!==FLAG?cat:'Othe
 $('#labMore').onclick=()=>{totals.labOpen=1;totals();const i=document.querySelector('[data-i="mechHrs"]');i&&i.focus()};
 /* ================= MILES, EXPENSES, REPORTS (synced to the Claude account when available) ================= */
 const BK=(()=>{
-const RATES={2023:.655,2024:.67,2025:.70,2026:.725};
+/* IRS business rates by year: [first month it applies, $ per mile]. 2026 changed on July 1 (irs.gov IR-2026-155). Each trip uses the rate for its own date. */
+const RATES={2023:[[1,.655]],2024:[[1,.67]],2025:[[1,.70]],2026:[[1,.725],[7,.76]],2027:[[1,.765]]};
+const LASTR=Math.max(...Object.keys(RATES)),irsOf=y=>RATES[y]||[[1,RATES[LASTR][RATES[LASTR].length-1][1]]];
+const IRSALL=Object.values(RATES).flat().map(x=>x[1]);
+/* a saved rate counts as his own only if it is not one of the IRS numbers: older versions saved .725 by themselves */
+const ownRate=(y,v)=>n(v)>0&&!(RATES[y]&&IRSALL.includes(n(v)))?n(v):0;
+const MO3=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+/* rate periods of a year: {a first month, z last month, r rate, t 'Jan 1 to Jun 30'} */
+const segsOf=(y,own)=>{const R=own?[[1,own]]:irsOf(y);return R.map(([a,r],i)=>{const z=i+1<R.length?R[i+1][0]-1:12;return{a,z,r,t:MO3[a-1]+' 1 to '+MO3[z-1]+' '+new Date(y,z,0).getDate()}})};
+/* miles and dollars for a list of trips, one line per rate */
+const milePay=(y,S,trips,mo)=>{const all=segsOf(y,S.own).map(g=>{const mi=sum(trips.filter(e=>{const k=+e.d.slice(5,7);return k>=g.a&&k<=g.z}),'mi');return{...g,mi,ded:r2(mi*g.r)}});
+ const inMo=g=>!mo||(+mo>=g.a&&+mo<=g.z),use=all.filter(g=>g.mi&&inMo(g));const L=use.length?use:all.filter(inMo).slice(-1);return{L,ded:r2(sum(L,'ded'))}};
+const payTxt=(L,w)=>L.map(g=>fmtMi(g.mi)+' '+(w||'mi')+' × $'+g.r).join(' + ');
+const ratesTxt=(y,own)=>{const G=segsOf(y,own);return G.length>1?G.map((g,i)=>'$'+g.r+(i?' ':' per mile ')+g.t).join(', '):'$'+G[0].r+' per mile'};
 const CATS=[
  ['parts','Parts for jobs','Part III, line 36: Purchases (cost of goods sold)'],
  ['supplies','Shop supplies / stock','Line 22: Supplies'],
@@ -2566,7 +2579,7 @@ const keep=y=>store.set(lk(y),{items:B[y].items,pend:B[y].pend});
 const live=y=>Object.values(Y(y).items).filter(e=>!e.del&&(e.k==='mile'||e.k==='exp'||e.k==='inc')&&e.d);
 const BIZN={hvac:'HVAC',del:'Delivery'},bizOf=e=>e&&e.biz==='del'?'del':'hvac',setId=b=>b==='del'?'settings-del':'settings';
 let biz=store.get('erh.biz','hvac')==='del'?'del':'hvac';
-const setDoc=(y,b)=>{b=b||'hvac';const s=Y(y).items[setId(b)]||{};return{veh:s.veh??(b==='del'?'2012 Kia':'Truck 121'),rate:s.rate??(RATES[y]??RATES[2026]),odo1:s.odo1??'',odo2:s.odo2??'',meth:s.meth||'std'}};
+const setDoc=(y,b)=>{b=b||'hvac';const s=Y(y).items[setId(b)]||{};return{veh:s.veh??(b==='del'?'2012 Kia':'Truck 121'),own:ownRate(y,s.rate),odo1:s.odo1??'',odo2:s.odo2??'',meth:s.meth||'std'}};
 const pendN=()=>Object.values(B).reduce((s,b)=>s+Object.keys(b.pend).length,0);
 const syncNote=()=>{const p=pendN(),t=dbState==='off'?'Saved on this phone only. Save a backup file from Reports once a month.'
  :dbState==='on'?(p?'Saving to your Claude account… ('+p+' waiting)':'✓ Saved to your Claude account. Opens on any phone or computer where you sign in to Claude.')
@@ -2695,7 +2708,7 @@ const itemHtml=e=>{const auto=(e.src==='job'?' · from invoice':'')+(bizOf(e)===
 const renderLog=reset=>{const now=today(),mo=now.slice(0,7),y=yr(now);drawOT();try{mapLog()}catch(x){}
  if(reset&&!editId){['#mDate','#eDate','#iDate'].forEach(k=>$(k).value=now);setMode(mode)}
  const LY=live(y).concat(y===String(cy)?live(cy-1).filter(e=>e.k==='inc'&&e.due):[]),es=LY.filter(e=>(e.d.slice(0,7)===mo||(e.k==='inc'&&e.due))&&bizOf(e)===biz).sort((a,b)=>b.d.localeCompare(a.d)||(b.u||0)-(a.u||0)),S=setDoc(y,biz),mi=sum(es.filter(e=>e.k==='mile'),'mi');
- $('#logTiles').innerHTML=tile('Business miles',fmtMi(mi),'worth '+m(mi*n(S.rate))+' at '+(n(S.rate)*100).toFixed(1)+'¢')+tile('Spent',m(sum(es.filter(e=>e.k==='exp'),'amt')))+tile('Income',m(sum(es.filter(e=>e.k==='inc'&&!e.due),'amt')),biz==='del'?'delivery pay':'paid invoices + other');
+ $('#logTiles').innerHTML=tile('Business miles',fmtMi(mi),(P=>'worth '+m(P.ded)+' at '+P.L.map(g=>(g.r*100).toFixed(1)+'¢').join(' and '))(milePay(y,S,es.filter(e=>e.k==='mile'),mo.slice(5))))+tile('Spent',m(sum(es.filter(e=>e.k==='exp'),'amt')))+tile('Income',m(sum(es.filter(e=>e.k==='inc'&&!e.due),'amt')),biz==='del'?'delivery pay':'paid invoices + other');
  const owe=LY.filter(e=>e.k==='inc'&&e.due&&bizOf(e)===biz);if(owe.length)$('#logTiles').insertAdjacentHTML('beforeend',tile('Not paid yet',m(sum(owe,'amt')),owe.length+' invoice'+(owe.length>1?'s':''),'owe'));
  $('#logList').innerHTML=es.length?es.slice(0,logLimit).map(itemHtml).join(''):'<li class="muted">'+(biz==='del'?'No delivery entries this month yet.':'Nothing logged this month yet. Saved invoices with miles on their cost sheet show up here by themselves.')+'</li>';
  if(!S.odo1)$('#logList').insertAdjacentHTML('beforeend','<li class="muted">Once a year: write down the '+esc(S.veh)+' odometer in Reports → Vehicle settings ('+BIZN[biz]+'). The IRS asks for total miles driven.</li>');
@@ -2716,28 +2729,28 @@ const per=()=>({y:$('#rYear').value,mo:$('#rMonth').value,b:$('#rBiz').value==='
 const perLbl=p=>p.mo?MON[+p.mo-1]+' '+p.y:'January – December '+p.y;
 const calc=p=>{const S=setDoc(p.y,p.b),es=live(p.y).filter(e=>(!p.mo||e.d.slice(5,7)===p.mo)&&bizOf(e)===(p.b||'hvac'));
  const mi=es.filter(e=>e.k==='mile'),ex=es.filter(e=>e.k==='exp'),inc=es.filter(e=>e.k==='inc'&&!e.due),owed=sum(es.filter(e=>e.k==='inc'&&e.due),'amt');
- const miles=sum(mi,'mi'),rate=n(S.rate),mileDed=r2(miles*rate),byCat={};ex.forEach(e=>{const c=CAT[e.cat]?e.cat:'other';byCat[c]=(byCat[c]||0)+n(e.amt)});
+ const miles=sum(mi,'mi'),mp=milePay(p.y,S,mi,p.mo),mileDed=mp.ded,byCat={};ex.forEach(e=>{const c=CAT[e.cat]?e.cat:'other';byCat[c]=(byCat[c]||0)+n(e.amt)});
  const incApp=sum(inc.filter(e=>e.src==='job'),'amt'),incOther=sum(inc.filter(e=>e.src!=='job'),'amt'),income=incApp+incOther,cogs=byCat.parts||0;
  const carActual=(byCat.fuel||0)+(byCat.truck||0),park=byCat.parking||0,std=S.meth!=='act',vehicle=(std?mileDed:carActual)+park;
  const lines=CATS.filter(c=>c[0]!=='parts'&&c[3]!=='car'&&c[0]!=='parking'&&byCat[c[0]]).map(c=>[c[1],byCat[c[0]],c[2]]);
  const opex=vehicle+lines.reduce((s,l)=>s+l[1],0),gross=income-cogs,net=gross-opex;
  const tot=n(S.odo2)-n(S.odo1),bizPct=n(S.odo1)&&tot>0?Math.min(100,miles/tot*100):null;
- return{b:p.b||'hvac',S,es,mi,ex,inc,owed,miles,rate,mileDed,byCat,incApp,incOther,income,cogs,carActual,park,std,vehicle,lines,opex,gross,net,spent:sum(ex,'amt'),tot,bizPct}};
-const vehLbl=c=>c.std?(c.S.veh||'Vehicle')+': '+fmtMi(c.miles)+' business mi × $'+c.rate+(c.park?' + parking & tolls':''):(c.S.veh||'Vehicle')+': fuel, repairs'+(c.park?', parking & tolls':'')+' (actual)';
+ return{b:p.b||'hvac',S,es,mi,ex,inc,owed,miles,mp:mp.L,mileDed,byCat,incApp,incOther,income,cogs,carActual,park,std,vehicle,lines,opex,gross,net,spent:sum(ex,'amt'),tot,bizPct}};
+const vehLbl=c=>c.std?(c.S.veh||'Vehicle')+': '+payTxt(c.mp,c.mp.length>1?'mi':'business mi')+(c.park?' + parking & tolls':''):(c.S.veh||'Vehicle')+': fuel, repairs'+(c.park?', parking & tolls':'')+' (actual)';
 const renderRep=()=>{const p=per(),c=calc(p),S=c.S;$('#rYearLbl').textContent=p.y;$('#rBizLbl').textContent=p.b==='del'?'Delivery,':'HVAC,';
- $('#repTiles').innerHTML=tile('Income',m(c.income))+tile('Spent',m(c.spent),'all receipts')+tile('Business miles',fmtMi(c.miles),'= '+m(c.mileDed)+' at $'+c.rate)+tile('Net profit',m(c.net),'',' net');
+ $('#repTiles').innerHTML=tile('Income',m(c.income))+tile('Spent',m(c.spent),'all receipts')+tile('Business miles',fmtMi(c.miles),'= '+m(c.mileDed)+' at '+c.mp.map(g=>'$'+g.r).join(' and '))+tile('Net profit',m(c.net),'',' net');
  $('#repNote').textContent=p.b==='del'?'Delivery driving only. Income = delivery pay you logged. Net profit = income − expenses − vehicle deduction.':'HVAC only. Income = invoices marked paid (by the day paid) plus other income you logged. Net profit = income − parts − expenses − truck deduction.';
  const cr=(a,b,s,cls)=>`<div class="crow ${cls||''}"><span>${esc(a)}</span><span>${m(b)}</span>${s?`<small>${esc(s)}</small>`:''}</div>`;
  $('#repCats').innerHTML=(p.b==='del'?cr('Delivery pay',c.incOther):cr('Invoices from this app',c.incApp)+cr('Other income',c.incOther))+cr('Total income',c.income,'','tot')+cr('Parts for jobs',c.cogs,CAT.parts[2])+cr(vehLbl(c),c.vehicle,'Line 9: Car and truck expenses')
   +c.lines.map(l=>cr(l[0],l[1],l[2])).join('')+cr('Total expenses (with parts)',c.opex+c.cogs,'','tot')+cr('Net profit',c.net,'','tot')
   +(c.std&&c.carActual?cr('Fuel & truck repairs (records only)',c.carActual,'Not added: the standard mileage rate already covers them.'):'');
- $('#sVeh').value=S.veh;$('#sRate').value=S.rate;$('#sOdo1').value=S.odo1;$('#sOdo2').value=S.odo2;$('#sMeth').value=S.meth;
- $('#sMethNote').textContent=(RATES[p.y]?'IRS rate for '+p.y+': '+(RATES[p.y]*100).toFixed(1)+'¢ per business mile. ':'Check irs.gov for the '+p.y+' rate and enter it above. ')
+ $('#sVeh').value=S.veh;{const G=segsOf(p.y);$('#sRate').value=S.own||(G.length>1?'':G[0].r);$('#sRate').placeholder=G.length>1?'IRS rates, set by trip date':''}$('#sOdo1').value=S.odo1;$('#sOdo2').value=S.odo2;$('#sMeth').value=S.meth;
+ $('#sMethNote').textContent=(RATES[p.y]?'IRS rate for '+p.y+': '+segsOf(p.y).map(g=>(g.r*100).toFixed(1)+'¢ per business mile'+(segsOf(p.y).length>1?' '+g.t:'')).join(', ')+'. '+(S.own?'You typed your own rate, so that is used instead. Clear the rate box to go back to the IRS rate. ':'Filled in for you by the date of each trip. '):'Check irs.gov for the '+p.y+' rate and enter it above. ')
   +(c.std?'Fuel and truck repairs are still logged for your records but not added, because the standard rate covers them. Parking and tolls are added.':'Fuel, truck repairs, parking and tolls are added. Only the business share counts; your preparer applies it.')
   +(c.bizPct!=null?' Business use from your odometer: '+c.bizPct.toFixed(1)+'% of '+fmtMi(c.tot)+' miles.':'')+' Which method to use is a choice for you and your tax preparer.'};
 $('#rYear').onchange=()=>{Y($('#rYear').value);renderRep()};$('#rMonth').onchange=renderRep;$('#rBiz').onchange=renderRep;
 const setSave=()=>{const y=$('#rYear').value,sid=setId(per().b),cur=Y(y).items[sid]||{id:sid,k:'set',d:y+'-01-01'};
- save({...cur,id:sid,k:'set',d:y+'-01-01',veh:$('#sVeh').value.trim(),rate:n($('#sRate').value)||RATES[y]||RATES[2026],odo1:$('#sOdo1').value.trim(),odo2:$('#sOdo2').value.trim(),meth:$('#sMeth').value});renderRep();toast('Saved')};
+ save({...cur,id:sid,k:'set',d:y+'-01-01',veh:$('#sVeh').value.trim(),rate:ownRate(y,$('#sRate').value)||(irsOf(y).length>1?null:irsOf(y)[0][1]),odo1:$('#sOdo1').value.trim(),odo2:$('#sOdo2').value.trim(),meth:$('#sMeth').value});renderRep();toast('Saved')};
 ['#sVeh','#sRate','#sOdo1','#sOdo2','#sMeth'].forEach(k=>$(k).addEventListener('change',setSave));
 
 /* ---------- PDFs ---------- */
@@ -2757,14 +2770,14 @@ const out=async(doc,name)=>{if(!dl){toast('Saving files is not available in this
  try{await dl.save({filename:name,data:doc instanceof Blob?doc:doc.output('blob')});toast('Saved: '+name)}catch(e){toast(e&&e.code==='declined'?'Save cancelled':'Could not save ('+(e&&e.code||'error')+')')}};
 const ready=()=>{if(!window.jspdf){toast('PDF tool still loading. Try again in a moment.');return false}return true};
 $('#pMiles').onclick=()=>{if(!ready())return;const p=per(),c=calc(p),S=c.S,d=newDoc();brandB(d,'MILEAGE LOG',(S.veh||'Vehicle')+' · '+perLbl(p),p.b);
- d.setFont('helvetica','normal');d.setFontSize(9);d.text('Business trips: date, miles and business purpose. IRS standard mileage rate for '+p.y+': $'+c.rate+' per mile.',36,114);
+ d.setFont('helvetica','normal');d.setFontSize(9);d.text('Business trips and purpose. '+(S.own?'Mileage':'IRS standard mileage')+' rate for '+p.y+': '+ratesTxt(p.y,S.own)+'.',36,114);
  const trips=c.mi.slice().sort((a,b)=>a.d.localeCompare(b.d)||(a.u||0)-(b.u||0)),rows=[];let curM='',mt=0;
  const close=()=>{if(curM)rows.push({v:['','',MON[+curM-1]+' total','','',fmtMi(mt)],b:1})};
  trips.forEach(t=>{const mo=t.d.slice(5,7);if(mo!==curM){close();curM=mo;mt=0;rows.push({v:[MON[+mo-1]+' '+p.y],b:1,navy:1,fill:1,span:1})}mt+=n(t.mi);rows.push({v:[fmtD(t.d),day(t.d),t.why||'',t.os||'',t.oe||'',fmtMi(n(t.mi))]})});close();
  if(!trips.length)rows.push({v:['','','No trips logged for this period.','','','']});
  let y=tbl(d,[['DATE',62],['DAY',34],['WHERE / WHY (BUSINESS PURPOSE)',276],['ODO START',56,'r'],['ODO END',56,'r'],['MILES',56,'r']],rows,124);
  if(y>640){d.addPage();y=40}y+=10;
- y=tbl(d,[['SUMMARY',400],['',140,'r']],[{v:['Total business miles',fmtMi(c.miles)],b:1},{v:['Standard mileage amount ('+fmtMi(c.miles)+' mi × $'+c.rate+')',m(c.mileDed)],b:1},
+ y=tbl(d,[['SUMMARY',400],['',140,'r']],[{v:['Total business miles',fmtMi(c.miles)],b:1},...(c.mp.length>1?c.mp.map(g=>({v:[g.t+': '+fmtMi(g.mi)+' mi × $'+g.r,m(g.ded)]})):[]),{v:['Standard mileage amount'+(c.mp.length>1?'':' ('+payTxt(c.mp)+')'),m(c.mileDed)],b:1},
   ...(p.mo?[]:[{v:['Odometer, start of year',S.odo1?fmtMi(n(S.odo1)):'—']},{v:['Odometer, end of year',S.odo2?fmtMi(n(S.odo2)):'—']},{v:['Total miles driven',c.tot>0?fmtMi(c.tot):'—']},{v:['Business use',c.bizPct!=null?c.bizPct.toFixed(1)+'%':'—']}])],y);
  foot(d,y+14,[p.b==='del'?'Delivery driving mileage, kept separately from HVAC work.':'Kept by Eaton Refrigeration Heating & Cooling. Trips from saved invoices use the round-trip miles on that job\'s cost sheet.']);
  out(wmB(d,p.b),(p.b==='del'?'Delivery ':'')+'Mileage log '+(S.veh||'')+' '+perLbl(p).replace(/[^\w ]+/g,'').replace(/\s+/g,' ')+'.pdf')};
@@ -2778,13 +2791,13 @@ $('#pPL').onclick=()=>{if(!ready())return;const p=per(),c=calc(p),d=newDoc();bra
  if(!p.mo){if(y>520){d.addPage();y=40}y+=14;const mr=MON.map((s,i)=>{const cc=calc({...p,mo:String(i+1).padStart(2,'0')});return{v:[s,m(cc.income),m(cc.cogs),m(cc.opex),m(cc.net)]}});
   mr.push({v:['Year',m(c.income),m(c.cogs),m(c.opex),m(c.net)],b:1,fill:1});y=tbl(d,[['MONTH',140],['INCOME',100,'r'],['PARTS',100,'r'],['EXPENSES',100,'r'],['NET',100,'r']],mr,y)}
  foot(d,y+14,['Income counts paid invoices and other income logged. Invoices marked "not paid yet" are left out'+(c.owed?' ('+m(c.owed)+' billed in this period and still unpaid)':'')+'; they count when paid.',
-  c.std?'Truck uses the IRS standard mileage rate ($'+c.rate+'/mile). Fuel and truck repairs recorded but not deducted: '+m(c.carActual)+'.':'Truck uses actual expenses. Only the business-use share is deductible.']);
+  c.std?'Truck uses the IRS standard mileage rate ('+c.mp.map(g=>'$'+g.r+(c.mp.length>1?' '+g.t:'/mile')).join(', ')+'). Fuel and truck repairs recorded but not deducted: '+m(c.carActual)+'.':'Truck uses actual expenses. Only the business-use share is deductible.']);
  out(wmB(d,p.b),(p.b==='del'?'Delivery ':'')+'Profit and loss '+perLbl(p).replace(/[^\w ]+/g,'').replace(/\s+/g,' ')+'.pdf')};
 $('#pSchC').onclick=()=>{if(!ready())return;const p={...per(),mo:''},c=calc(p),S=c.S,d=newDoc();brandB(d,'SCHEDULE C',(p.b==='del'?'Delivery · ':'')+'Worksheet · Tax year '+p.y,p.b);
  d.setFont('helvetica','normal');d.setFontSize(9);d.text('Totals from your field records, arranged by Schedule C line, for your tax preparer. This is not a tax return.',36,114);
  const lineNo=s=>{const mm=/line (\d+)([ab]?)/i.exec(s);return mm?[+mm[1],mm[2]]:[99,'']};
  const L2={};CATS.forEach(cc=>{if(cc[0]==='parts'||cc[3])return;const a=c.byCat[cc[0]];if(!a)return;const k=cc[2];(L2[k]=L2[k]||{t:0,names:[]}).t+=a;L2[k].names.push(cc[1])});
- L2['Line 9: Car and truck expenses']={t:c.vehicle,names:[c.std?fmtMi(c.miles)+' mi × $'+c.rate+(c.park?' + parking & tolls':''):'fuel, repairs, parking (actual)']};
+ L2['Line 9: Car and truck expenses']={t:c.vehicle,names:[c.std?payTxt(c.mp)+(c.park?' + parking & tolls':''):'fuel, repairs, parking (actual)']};
  const exp=Object.entries(L2).sort((a,b)=>{const x=lineNo(a[0]),z=lineNo(b[0]);return x[0]-z[0]||x[1].localeCompare(z[1])});
  const lbl=k=>{const mm=/^Line (\w+): (.*)$/.exec(k);return mm?[mm[1],mm[2]]:['',k]};
  const rows=[{v:['','PART I: INCOME'],b:1,navy:1,fill:1},{v:['1','Gross receipts or sales',m(c.income)]},
